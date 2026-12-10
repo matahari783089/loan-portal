@@ -12,6 +12,10 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v4
 
+      # Claude Code silently ignores an invalid settings file, which would turn off every deny rule.
+      - name: Validate Claude Code settings
+        run: jq empty .claude/settings.json
+
       - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
