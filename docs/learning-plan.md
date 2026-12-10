@@ -3,7 +3,7 @@
 **Goal:** in 21 working days of **3 hours a day**, move from using AI as an assistant to directing agents
 that build, test, review and secure production-style software, and have the evidence to prove it at interview.
 
-**Starts:** Wednesday 9 December 2026. **Ends:** Monday 11 January 2027.
+**Starts:** Thursday 10 December 2026. **Ends:** Tuesday 12 January 2027.
 Weekends and the public holidays (25 and 28 December, 1 January) are off. If a day slips, move the rest along;
 don't skip days, because each builds on the one before.
 
@@ -72,9 +72,9 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 ---
 
-## Week 1 – Foundations (9–11 Dec)
+## Week 1 – Foundations (10–14 Dec)
 
-### Day 1 · Wed 9 Dec · Set up and first contact
+### Day 1 · Thu 10 Dec · Set up and first contact
 **Skills:** Claude Code basics, CLAUDE.md, permissions
 
 **Where to work:** Desktop app for the architecture explanation (ask the same question in IntelliJ too and compare the answers) and `/init`; watch `mvnw.cmd clean verify` in its Terminal pane. IntelliJ to edit `CLAUDE.md` and `settings.json` yourself.
@@ -91,7 +91,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** `CLAUDE.md` and settings are committed, and CI is green.
 
-### Day 2 · Thu 10 Dec · Plan mode and test-first (LP-3 repayment calculator)
+### Day 2 · Fri 11 Dec · Plan mode and test-first (LP-3 repayment calculator)
 **Skills:** plan mode, test-driven agent workflow, reviewing for money bugs
 
 **Where to work:** Desktop app for plan mode: read and push back on the plan in the Plan pane before approving. IntelliJ for the tests and the review: run the parameterised tests, and use the debugger to inspect `BigDecimal` scale and rounding.
@@ -108,7 +108,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** merged, with at least one agent mistake you caught written in the log.
 
-### Day 3 · Fri 11 Dec · Spec-driven at feature scale (LP-2 assessment workflow)
+### Day 3 · Mon 14 Dec · Spec-driven at feature scale (LP-2 assessment workflow)
 **Skills:** decomposition, context management
 
 **Where to work:** Desktop app: the spec interview, then one new session per task in the sidebar, which is the easy way to start each task with a clear context. IntelliJ for the final review and full build.
@@ -124,9 +124,9 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** every allowed and forbidden status change has a test.
 
-## Week 2 – Extending the toolchain (14–18 Dec)
+## Week 2 – Extending the toolchain (15–21 Dec)
 
-### Day 4 · Mon 14 Dec · Custom commands
+### Day 4 · Tue 15 Dec · Custom commands
 **Skills:** custom slash commands
 
 **Where to work:** Either works for writing the commands (they live in the repo). Run `/new-endpoint` in the desktop app and review the result in the Diff pane; check the regenerated `LoanApplicationsApi` in IntelliJ.
@@ -141,7 +141,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** the endpoint was built through your command without manual fixes to the command's steps.
 
-### Day 5 · Tue 15 Dec · Skills
+### Day 5 · Wed 16 Dec · Skills
 **Skills:** custom skills; choosing between CLAUDE.md, commands and skills
 
 **Where to work:** Desktop app to confirm the skills load on their own: expand the tool steps to see which skill was used. IntelliJ for the money edge-case tests and stepping through the rounding.
@@ -157,7 +157,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** both skills are committed and were used automatically.
 
-### Day 6 · Wed 16 Dec · Subagents (LP-4 part 1: roles)
+### Day 6 · Thu 17 Dec · Subagents (LP-4 part 1: roles)
 **Skills:** subagents, implement → review loops
 
 **Where to work:** Desktop app for the implement → test → review loop: each subagent's work shows as its own step you can expand. IntelliJ for Spring Security: debug the filter chain and call endpoints as each role.
@@ -173,7 +173,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** roles are enforced on every endpoint, and the reviewer found at least one real issue.
 
-### Day 7 · Thu 17 Dec · Hooks (LP-4 part 2: permissions and audit log)
+### Day 7 · Fri 18 Dec · Hooks (LP-4 part 2: permissions and audit log)
 **Skills:** hooks, access-control testing
 
 **Where to work:** Hooks fire in both; set them up and test them in the desktop app, where you see the hook output. IntelliJ (Database tool window in Ultimate, or the H2 console) to check `audit_event` only ever gets inserts.
@@ -189,7 +189,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** hooks fire as expected and every access rule has a test.
 
-### Day 8 · Fri 18 Dec · Security and vulnerability detection (local)
+### Day 8 · Mon 21 Dec · Security and vulnerability detection (local)
 **Skills:** AI security review, scanners, threat modelling
 
 **Where to work:** Desktop app for `/security-review`, the threat-model draft, and running Trivy and gitleaks in the Terminal pane. IntelliJ to fix each real finding and run the security-logging test.
@@ -206,9 +206,9 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** scans run with one command, no high-severity finding is open without a reason, and security events are logged in the agreed format.
 
-## Week 3 – MCP and integrations (21–24 Dec)
+## Week 3 – MCP and integrations (22–29 Dec)
 
-### Day 9 · Mon 21 Dec · Using MCP servers
+### Day 9 · Tue 22 Dec · Using MCP servers
 **Skills:** MCP configuration and permissions
 
 **Where to work:** Desktop app to connect and use the MCP servers. IntelliJ's Database tool window (Ultimate) to cross-check what the PostgreSQL server reports about the schema.
@@ -224,7 +224,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** three servers are connected and documented.
 
-### Day 10 · Tue 22 Dec · Building an MCP server (ABN Lookup)
+### Day 10 · Wed 23 Dec · Building an MCP server (ABN Lookup)
 **Skills:** writing an MCP server
 *Before today:* register for an ABN Lookup GUID (free; arrives by email).
 
@@ -240,7 +240,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** Claude Code answers "is ABN … active and GST-registered?" through your server.
 
-### Day 11 · Wed 23 Dec · LP-5 business borrower verification
+### Day 11 · Thu 24 Dec · LP-5 business borrower verification
 **Skills:** integration design, resilience, contract tests
 
 **Where to work:** IntelliJ: the ABN client, timeouts, retries and the WireMock tests are close-up Java work. Desktop app only for `/spec`.
@@ -256,7 +256,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** business applications show ABN status, and the flags are tested.
 
-### Day 12 · Thu 24 Dec · Parallel agents (LP-6 valuation and LP-7 title stub)
+### Day 12 · Tue 29 Dec · Parallel agents (LP-6 valuation and LP-7 title stub)
 **Skills:** git worktrees, running agents in parallel, supervising instead of watching
 *Before today:* sign up for the Domain Developer API and check which packages your project can call.
 
@@ -272,9 +272,9 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** both are merged without conflicts.
 
-## Week 4 – Microservices and CI (29–31 Dec)
+## Week 4 – Microservices and CI (30 Dec – 4 Jan)
 
-### Day 13 · Tue 29 Dec · Architecture decision: e-signature as a microservice
+### Day 13 · Wed 30 Dec · Architecture decision: e-signature as a microservice
 **Skills:** using agents for design options, architecture decision records
 
 **Where to work:** Desktop app to argue the design options and to run `docker compose up` in the Terminal pane. Write the ADR yourself in IntelliJ's Markdown editor.
@@ -290,7 +290,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** both services start together, and the ADR explains the trade-offs.
 
-### Day 14 · Wed 30 Dec · LP-8 contract e-signature (DocuSign)
+### Day 14 · Thu 31 Dec · LP-8 contract e-signature (DocuSign)
 **Skills:** real third-party integration, secrets handling
 *Before today:* create the free DocuSign developer account.
 
@@ -309,7 +309,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** an approved application sends a real (non-binding) envelope and its status updates.
 
-### Day 15 · Thu 31 Dec · Agents and security checks in CI
+### Day 15 · Mon 4 Jan · Agents and security checks in CI
 **Skills:** GitHub Actions with Claude, automated vulnerability detection
 *Before today:* Anthropic API key with a spending limit.
 
@@ -326,9 +326,9 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** the deliberate flaw is caught automatically.
 
-## Week 5 – Trustworthy logs, AI in the product, front end, proof (4–11 Jan)
+## Week 5 – Trustworthy logs, AI in the product, front end, proof (5–12 Jan)
 
-### Day 16 · Mon 4 Jan · Tamper-proof logs and agent audit trails (local, mapped to AWS)
+### Day 16 · Tue 5 Jan · Tamper-proof logs and agent audit trails (local, mapped to AWS)
 **Skills:** append-only storage, hash chains, keeping logs out of the actor's reach, auditing your own agent
 *Why:* in the July 2026 Hugging Face incident, agents under evaluation tried to fake or delete their own records; the investigation still worked because the platform's logs were out of the agents' reach. Today you build that separation locally. Background and the AWS equivalents are in [security-operations.md](security-operations.md#keeping-logs-trustworthy).
 
@@ -346,7 +346,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** an update or delete of an audit row is refused or detected, a vault object can't be deleted before its retention ends, and every agent tool call from today is in a log the agent could not edit.
 
-### Day 17 · Tue 5 Jan · Headless automation
+### Day 17 · Wed 6 Jan · Headless automation
 **Skills:** `claude -p`, scripting agents, cost awareness, agentic SOC triage
 
 **Where to work:** `claude -p` is a command line: run the scripts in a terminal (IntelliJ's or the desktop app's Terminal pane). Desktop app to follow the scheduled GitHub Action's pull request.
@@ -363,7 +363,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** all three scripts work, and the SOC agent correctly flags the suspicious activity you generated without following the planted instruction.
 
-### Day 18 · Wed 6 Jan · LP-9 AI pre-assessment summary (Claude API)
+### Day 18 · Thu 7 Jan · LP-9 AI pre-assessment summary (Claude API)
 **Skills:** LLMs in production: structured output, tool use, privacy, evaluation
 
 **Where to work:** IntelliJ: the Anthropic Java SDK code, debugging real calls, and running the evaluation set as tests.
@@ -378,7 +378,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** the summary endpoint works and the evaluation set passes.
 
-### Day 19 · Thu 7 Jan · Angular 20 front end, part 1
+### Day 19 · Fri 8 Jan · Angular 20 front end, part 1
 **Skills:** directing agents on the front end, end-to-end tests
 
 **Where to work:** Desktop app's built-in browser to watch the Angular app on localhost while the agent builds it. IntelliJ Ultimate handles Angular and TypeScript well; on Community, do the front-end reading and review in the desktop app instead.
@@ -393,7 +393,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** an applicant can submit and track an application in the browser.
 
-### Day 20 · Fri 8 Jan · Angular 20 front end, part 2
+### Day 20 · Mon 11 Jan · Angular 20 front end, part 2
 **Skills:** supervising a larger feature, front-end security
 
 **Where to work:** Same split as Day 19, plus `/security-review` in the desktop app and its browser to check each role sees only what it should.
@@ -408,7 +408,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** an assessor can take an application from submitted to approved in the UI.
 
-### Day 21 · Mon 11 Jan · Prove it
+### Day 21 · Tue 12 Jan · Prove it
 **Skills:** explaining your workflow
 
 **Where to work:** Desktop app: search your past sessions for the examples and mistakes to write up. IntelliJ's Markdown preview for the final edit of the write-up and README.
@@ -428,7 +428,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 **What level 4 means:** building AI features *into the product*, not just using AI to write code. You call a model
 from loan-portal, control what goes in and out, prove the output is good enough, and keep it safe and affordable.
 
-**When:** straight after Day 21, about **15 working days at 3 hours a day**, starting Tue 12 Jan
+**When:** straight after Day 21, about **15 working days at 3 hours a day**, starting Wed 13 Jan
 (Australia Day, Tue 26 Jan, is off). The day-by-day timetable will be written near the end of week 5 (around
 Day 20), using what Day 18 (LP-9) taught you, the current versions of the tools, and what interviews are asking for.
 
