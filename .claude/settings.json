@@ -31,7 +31,38 @@
       "PowerShell(git ls-files *)",
       "PowerShell(git blame *)",
       "PowerShell(git remote -v)",
-      "PowerShell(git check-ignore *)"
+      "PowerShell(git check-ignore *)",
+
+      "Bash(gh pr view *)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr status *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh run list *)",
+      "Bash(gh run view *)",
+      "Bash(gh issue list *)",
+      "Bash(gh issue view *)",
+      "Bash(gh repo view *)",
+      "Bash(gh auth status)",
+      "PowerShell(gh pr view *)",
+      "PowerShell(gh pr list *)",
+      "PowerShell(gh pr status *)",
+      "PowerShell(gh pr checks *)",
+      "PowerShell(gh pr diff *)",
+      "PowerShell(gh run list *)",
+      "PowerShell(gh run view *)",
+      "PowerShell(gh issue list *)",
+      "PowerShell(gh issue view *)",
+      "PowerShell(gh repo view *)",
+      "PowerShell(gh auth status)"
+    ],
+    "ask": [
+      "Bash(gh pr create *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh pr close *)",
+      "PowerShell(gh pr create *)",
+      "PowerShell(gh pr merge *)",
+      "PowerShell(gh pr close *)"
     ],
     "deny": [
       "Read(./.env)",
@@ -71,7 +102,20 @@
       "PowerShell(git restore *)",
       "PowerShell(git branch -D *)",
       "PowerShell(git stash drop *)",
-      "PowerShell(git stash clear)"
+      "PowerShell(git stash clear)",
+
+      "Bash(gh auth token *)",
+      "Bash(gh repo delete *)",
+      "Bash(gh repo archive *)",
+      "Bash(gh release delete *)",
+      "Bash(gh secret *)",
+      "Bash(gh run delete *)",
+      "PowerShell(gh auth token *)",
+      "PowerShell(gh repo delete *)",
+      "PowerShell(gh repo archive *)",
+      "PowerShell(gh release delete *)",
+      "PowerShell(gh secret *)",
+      "PowerShell(gh run delete *)"
     ]
   }
 }
