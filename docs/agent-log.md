@@ -38,7 +38,7 @@ What it got wrong (and how I caught it):
 - **Its `gh` install froze the laptop.** `winget source update` failed with "Access is denied" but reported
   success, and the follow-up install never returned; the laptop needed an emergency shutdown. Asked a new session to
   find out what happened: it read the previous transcript and the Windows event logs, traced the failure to
-  something holding winget's downloaded files (most likely NordVPN Threat Protection), cleaned up, and installed
+  security software holding winget's downloaded files, cleaned up, and installed
   `gh` from GitHub's MSI after checking its checksum and signature. Lesson: put a time limit on installers the agent
   runs, and don't let it retry a failing system tool blindly.
 - **Garbled `application.properties`.** It appended `spring.jpa.open-in-view=false` to a file that already ended
