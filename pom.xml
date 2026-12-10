@@ -118,6 +118,26 @@
 				</configuration>
 			</plugin>
 			<plugin>
+				<!-- Sets a property per dependency jar path, e.g. ${org.mockito:mockito-core:jar}, used by Surefire below. -->
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<goals>
+							<goal>properties</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<!-- Load Mockito as a Java agent at startup; the JDK will stop it attaching itself at runtime. -->
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<argLine>-javaagent:${org.mockito:mockito-core:jar}</argLine>
+				</configuration>
+			</plugin>
+			<plugin>
 				<!-- Generates the API interfaces from api.yml; controllers implement them. -->
 				<groupId>org.openapitools</groupId>
 				<artifactId>openapi-generator-maven-plugin</artifactId>
@@ -148,6 +168,9 @@
 								<useSpringBoot4>true</useSpringBoot4>
 								<useJackson3>true</useJackson3>
 								<openApiNullable>false</openApiNullable>
+								<!-- Pin today's defaults; Jackson's global ObjectMapper decides inclusion and null handling. -->
+								<generateJsonIncludeAnnotations>false</generateJsonIncludeAnnotations>
+								<generateJsonSetterNullsAnnotations>false</generateJsonSetterNullsAnnotations>
 								<annotationLibrary>none</annotationLibrary>
 								<documentationProvider>none</documentationProvider>
 							</configOptions>
