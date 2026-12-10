@@ -31,6 +31,14 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - Surefire loads Mockito as a Java agent using the jar path set by `maven-dependency-plugin:properties`; keep both.
 - CI (`.github/workflows/build.yml`) runs `./mvnw -B verify` on every push and pull request.
 
+## Pull requests
+
+- Work on a branch, never commit to `main` directly; open a pull request with `gh pr create`.
+- Pull request titles start with the ticket number, like commits: `LP-3: Add repayment calculator`.
+- The `Build` workflow must pass before merging; check with `gh pr checks`.
+- Merge with `gh pr merge --squash`. The remote branch is deleted automatically on merge.
+
+
 ## Architecture
 
 - Contract-first: `openapi-generator-maven-plugin` (`spring` generator, `interfaceOnly`) generates
