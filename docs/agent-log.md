@@ -65,6 +65,12 @@ What it got wrong (and how I caught it):
 - **It wrote `settings.json` itself**, although the plan says to edit it myself in IntelliJ. _TODO: decide whether
   that matters._
 
+What I did wrong:
+- **Pushed straight to `main`** (`f35a653`, a one-line edit to this log), breaking the CLAUDE.md rule that every
+  change goes through a branch and a pull request. Nothing stopped it: the rule is only written down for the agent,
+  and `main` has no branch protection yet. Day 15 adds that. Lesson: a rule that only the agent follows doesn't
+  cover me; GitHub has to enforce it for both of us.
+
 Prompt or command worth keeping:
 - "do any of the commands overlap": a short question that made the agent audit its own work.
 - "should we add unit tests for this": the answer was no, but it led to a CI step (`jq empty .claude/settings.json`)
