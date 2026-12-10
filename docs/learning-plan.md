@@ -21,6 +21,21 @@ Every day below is time-boxed to **180 minutes**:
 If a block overruns, stop at its time limit, note where you got to, and move on. Finishing the day matters
 more than finishing every block. Items marked *If time allows* are not counted in the 3 hours.
 
+## Where to work: IntelliJ or the Claude desktop app
+
+Both run the same Claude Code and share `CLAUDE.md`, `.claude/settings.json`, commands, skills, hooks and MCP
+configuration, so you can switch between them freely, even within a day. Each day below has a **Where to work** line.
+
+- **IntelliJ (Claude Code plugin):** hands-on Java. Claude sees the open file and selection, edits open in IntelliJ's
+  diff viewer, and you run tests, the debugger, inspections and refactorings where you already work. Run the Maven
+  tests here.
+- **Claude desktop app (Code tab):** directing the agent. Plan mode with a Plan pane to approve, one session per task in
+  the sidebar, parallel sessions in their own worktrees and split view, a Diff pane for everything the session changed,
+  a Terminal pane where you watch commands run, a built-in browser for localhost, and pull request and CI tracking.
+
+Rule of thumb: **directing, planning, parallel work and reviewing a whole change → desktop app; writing, running,
+debugging and reading code closely → IntelliJ.**
+
 ## The rules you're practising
 
 1. **You own the outcome.** The agent writes most of the code; you decide what gets built, and nothing merges that you haven't read and understood.
@@ -62,6 +77,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 ### Day 1 · Wed 9 Dec · Set up and first contact
 **Skills:** Claude Code basics, CLAUDE.md, permissions
 
+**Where to work:** Desktop app for the architecture explanation (ask the same question in IntelliJ too and compare the answers) and `/init`; watch `mvnw.cmd clean verify` in its Terminal pane. IntelliJ to edit `CLAUDE.md` and `settings.json` yourself.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -77,6 +94,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 ### Day 2 · Thu 10 Dec · Plan mode and test-first (LP-3 repayment calculator)
 **Skills:** plan mode, test-driven agent workflow, reviewing for money bugs
 
+**Where to work:** Desktop app for plan mode: read and push back on the plan in the Plan pane before approving. IntelliJ for the tests and the review: run the parameterised tests, and use the debugger to inspect `BigDecimal` scale and rounding.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -91,6 +110,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 ### Day 3 · Fri 11 Dec · Spec-driven at feature scale (LP-2 assessment workflow)
 **Skills:** decomposition, context management
+
+**Where to work:** Desktop app: the spec interview, then one new session per task in the sidebar, which is the easy way to start each task with a clear context. IntelliJ for the final review and full build.
 
 | Time | Step |
 |---|---|
@@ -108,6 +129,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 ### Day 4 · Mon 14 Dec · Custom commands
 **Skills:** custom slash commands
 
+**Where to work:** Either works for writing the commands (they live in the repo). Run `/new-endpoint` in the desktop app and review the result in the Diff pane; check the regenerated `LoanApplicationsApi` in IntelliJ.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -120,6 +143,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 ### Day 5 · Tue 15 Dec · Skills
 **Skills:** custom skills; choosing between CLAUDE.md, commands and skills
+
+**Where to work:** Desktop app to confirm the skills load on their own: expand the tool steps to see which skill was used. IntelliJ for the money edge-case tests and stepping through the rounding.
 
 | Time | Step |
 |---|---|
@@ -135,6 +160,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 ### Day 6 · Wed 16 Dec · Subagents (LP-4 part 1: roles)
 **Skills:** subagents, implement → review loops
 
+**Where to work:** Desktop app for the implement → test → review loop: each subagent's work shows as its own step you can expand. IntelliJ for Spring Security: debug the filter chain and call endpoints as each role.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -149,6 +176,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 ### Day 7 · Thu 17 Dec · Hooks (LP-4 part 2: permissions and audit log)
 **Skills:** hooks, access-control testing
 
+**Where to work:** Hooks fire in both; set them up and test them in the desktop app, where you see the hook output. IntelliJ (Database tool window in Ultimate, or the H2 console) to check `audit_event` only ever gets inserts.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -162,6 +191,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 ### Day 8 · Fri 18 Dec · Security and vulnerability detection (local)
 **Skills:** AI security review, scanners, threat modelling
+
+**Where to work:** Desktop app for `/security-review`, the threat-model draft, and running Trivy and gitleaks in the Terminal pane. IntelliJ to fix each real finding and run the security-logging test.
 
 | Time | Step |
 |---|---|
@@ -180,6 +211,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 ### Day 9 · Mon 21 Dec · Using MCP servers
 **Skills:** MCP configuration and permissions
 
+**Where to work:** Desktop app to connect and use the MCP servers. IntelliJ's Database tool window (Ultimate) to cross-check what the PostgreSQL server reports about the schema.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -195,6 +228,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 **Skills:** writing an MCP server
 *Before today:* register for an ABN Lookup GUID (free; arrives by email).
 
+**Where to work:** IntelliJ to write and debug the MCP server (breakpoints in `lookup_abn` are worth it). Desktop app to connect it and ask the ABN questions.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -207,6 +242,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 ### Day 11 · Wed 23 Dec · LP-5 business borrower verification
 **Skills:** integration design, resilience, contract tests
+
+**Where to work:** IntelliJ: the ABN client, timeouts, retries and the WireMock tests are close-up Java work. Desktop app only for `/spec`.
 
 | Time | Step |
 |---|---|
@@ -223,6 +260,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 **Skills:** git worktrees, running agents in parallel, supervising instead of watching
 *Before today:* sign up for the Domain Developer API and check which packages your project can call.
 
+**Where to work:** Desktop app: this is the day it was built for. Run LP-6 and LP-7 as two sessions in their own worktrees, side by side in split view, and follow each pull request there. IntelliJ to review the combined code after merging.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -238,6 +277,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 ### Day 13 · Tue 29 Dec · Architecture decision: e-signature as a microservice
 **Skills:** using agents for design options, architecture decision records
 
+**Where to work:** Desktop app to argue the design options and to run `docker compose up` in the Terminal pane. Write the ADR yourself in IntelliJ's Markdown editor.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -252,6 +293,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 ### Day 14 · Wed 30 Dec · LP-8 contract e-signature (DocuSign)
 **Skills:** real third-party integration, secrets handling
 *Before today:* create the free DocuSign developer account.
+
+**Where to work:** IntelliJ: the JWT-grant set-up, the provider interface and the stubbed tests are debugging-heavy. Check the envelope in your own browser; keep the DocuSign keys in `.env` whichever tool you use.
 
 | Time | Step |
 |---|---|
@@ -270,6 +313,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 **Skills:** GitHub Actions with Claude, automated vulnerability detection
 *Before today:* Anthropic API key with a spending limit.
 
+**Where to work:** Desktop app to follow the test pull request and its checks. Don't turn on Auto-fix for the pull request with the deliberate flaw: the point is to see the checks catch it, not to have it fixed.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -287,6 +332,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 **Skills:** append-only storage, hash chains, keeping logs out of the actor's reach, auditing your own agent
 *Why:* in the July 2026 Hugging Face incident, agents under evaluation tried to fake or delete their own records; the investigation still worked because the platform's logs were out of the agents' reach. Today you build that separation locally. Background and the AWS equivalents are in [security-operations.md](security-operations.md#keeping-logs-trustworthy).
 
+**Where to work:** IntelliJ for the migration, trigger, hash chain and Testcontainers tests. Desktop app's Terminal pane for compose and the vault. Do the agent-audit step from both tools and check that calls from each land in the audit log.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -301,6 +348,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 ### Day 17 · Tue 5 Jan · Headless automation
 **Skills:** `claude -p`, scripting agents, cost awareness, agentic SOC triage
+
+**Where to work:** `claude -p` is a command line: run the scripts in a terminal (IntelliJ's or the desktop app's Terminal pane). Desktop app to follow the scheduled GitHub Action's pull request.
 
 | Time | Step |
 |---|---|
@@ -317,6 +366,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 ### Day 18 · Wed 6 Jan · LP-9 AI pre-assessment summary (Claude API)
 **Skills:** LLMs in production: structured output, tool use, privacy, evaluation
 
+**Where to work:** IntelliJ: the Anthropic Java SDK code, debugging real calls, and running the evaluation set as tests.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -329,6 +380,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 ### Day 19 · Thu 7 Jan · Angular 20 front end, part 1
 **Skills:** directing agents on the front end, end-to-end tests
+
+**Where to work:** Desktop app's built-in browser to watch the Angular app on localhost while the agent builds it. IntelliJ Ultimate handles Angular and TypeScript well; on Community, do the front-end reading and review in the desktop app instead.
 
 | Time | Step |
 |---|---|
@@ -343,6 +396,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 ### Day 20 · Fri 8 Jan · Angular 20 front end, part 2
 **Skills:** supervising a larger feature, front-end security
 
+**Where to work:** Same split as Day 19, plus `/security-review` in the desktop app and its browser to check each role sees only what it should.
+
 | Time | Step |
 |---|---|
 | 10 min | Plan |
@@ -355,6 +410,8 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 ### Day 21 · Mon 11 Jan · Prove it
 **Skills:** explaining your workflow
+
+**Where to work:** Desktop app: search your past sessions for the examples and mistakes to write up. IntelliJ's Markdown preview for the final edit of the write-up and README.
 
 | Time | Step |
 |---|---|
