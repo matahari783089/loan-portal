@@ -65,6 +65,13 @@ The platform must be secure by default and stay that way.
 - A software bill of materials (SBOM) is produced on each build.
 - Known OWASP Top 10 risks have tests (e.g. one applicant cannot read another's application).
 
+## LP-16 API contract conformance
+The published API contract (api.yml) is a promise to every client, so the service must keep it.
+- The build fails when a response doesn't match the contract: an undocumented status code, a wrong content type, a missing required field or a value of the wrong type.
+- Error responses are checked too: 400, 404 and 409 return problem details exactly as documented.
+- Requests the tests send are checked against the contract as well, so tests can't pass by relying on behaviour the contract doesn't describe.
+- Every operation in the contract is covered, and a new operation without a conformance test is noticed.
+
 ---
 
 # Level 4 – AI integration (after the current plan)
