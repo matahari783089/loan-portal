@@ -69,7 +69,10 @@ GET /api/repaymentEstimates?amount=25000&annualRate=6.5&termMonths=48
 An amount too small for the term (the repayment would round to $0.00) is a 400. The spec is in
 [`docs/specs/LP-3-repayment-calculator/`](docs/specs/LP-3-repayment-calculator/acceptance-criteria.md).
 
-A Postman collection with all requests is in [`postman/`](postman/loan-applications.postman_collection.json).
+Postman collections with tests for each endpoint are in `postman/`:
+[loan applications](postman/loan-applications.postman_collection.json) and
+[repayment estimates](postman/repayment-estimates.postman_collection.json) (success and error cases, named by their
+LP-3 test case IDs).
 
 On Windows PowerShell, `curl` is an alias for a different command. Use `curl.exe`, or:
 
@@ -97,11 +100,44 @@ In IntelliJ, if generated classes show as missing, run **Maven → Generate Sour
 
 ## Run with Docker
 
+By default the app uses an in-memory H2 database, which is created at startup and lost when the app stops. That
+applies to `spring-boot:run` and to the plain image:
+
 ```shell
 ./mvnw clean package -DskipTests     # build the jar
 docker build -t loan-portal .        # build the image
-docker run -p 8080:8080 loan-portal  # start on http://localhost:8080
+docker run -p 8080:8080 loan-portal  # start on http://localhost:8080, with H2
 ```
+
+### With PostgreSQL (Docker Compose, e.g. Rancher Desktop)
+
+`compose.yaml` runs the app with PostgreSQL 16, the version the tests use. The `postgres` Spring profile
+(`application-postgres.properties`) points the app at it. The data is kept in a Docker volume between runs.
+
+1. Set `POSTGRES_PASSWORD` in `.env` (copy `.env.example`) or in the environment. Choose any value.
+2. Build, deploy and smoke-test in one step (Windows PowerShell):
+
+   ```powershell
+   .\scripts\deploy-local.ps1             # build with tests, build the image, start, smoke-test
+   .\scripts\deploy-local.ps1 -SkipTests  # the same without the tests
+   ```
+
+   Without the script: `./mvnw clean package`, then `docker compose up -d --build --wait`.
+3. The app is on http://localhost:8080 and PostgreSQL on `localhost:5432` (database and user `loanportal`).
+   If another PostgreSQL already uses port 5432, set `POSTGRES_PORT` (and `APP_PORT` for 8080) in `.env`.
+
+```shell
+docker compose logs -f app   # follow the app's log
+docker compose down          # stop; the database volume is kept
+docker compose down -v       # stop and delete the database
+```
+
+To run the app from IntelliJ or Maven against the compose database, start only PostgreSQL
+(`docker compose up -d postgres`), set `DB_PASSWORD` to the same password, and use the `postgres` profile:
+`./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres`.
+
+There are no database migrations yet: with the `postgres` profile, Hibernate creates and updates the tables
+(`ddl-auto=update`).
 
 ## Conventions
 

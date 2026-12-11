@@ -1,0 +1,755 @@
+{
+  "info": {
+    "name": "Loan Portal - Repayment Estimates",
+    "description": "Requests for GET /api/repaymentEstimates (LP-3; see src/main/resources/api.yml and docs/specs/LP-3-repayment-calculator/test-cases.md).\n\nStart the app with `./mvnw spring-boot:run`, then run the whole collection (Run collection). The requests don't depend on each other.\n\nSuccess requests use the worked examples W-1 to W-9; each request name gives the W and TC IDs it checks. Error requests follow test cases TC-5.1 to TC-9.2.\n\nA collection-level test checks every response: a 200 is JSON with the four required fields, and a 400 is an RFC 9457 problem detail. Range and decimal-places errors only check for the 400, because the spec doesn't say what their detail text is (AC-6 to AC-9).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Runs after every request in this collection.",
+          "if (pm.response.code === 200) {",
+          "    pm.test('Estimate is JSON with amount, annualRate, termMonths and monthlyRepayment', () => {",
+          "        pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+          "        const body = pm.response.json();",
+          "        pm.expect(body.amount).to.be.a('number');",
+          "        pm.expect(body.annualRate).to.be.a('number');",
+          "        pm.expect(body.termMonths).to.be.a('number');",
+          "        pm.expect(body.monthlyRepayment).to.be.a('number');",
+          "    });",
+          "} else if (pm.response.code === 400) {",
+          "    pm.test('Error is a problem detail for this endpoint', () => {",
+          "        pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+          "        const problem = pm.response.json();",
+          "        pm.expect(problem.status).to.eql(400);",
+          "        pm.expect(problem.title).to.eql('Bad Request');",
+          "        pm.expect(problem.instance).to.eql('/api/repaymentEstimates');",
+          "        pm.expect(problem.detail).to.be.a('string').and.not.empty;",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Success",
+      "item": [
+        {
+          "name": "W-1 $25,000 at 6.50% over 48 months rounds down to 592.87 (TC-1.1, TC-4.1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Monthly repayment is 592.87', () => pm.expect(pm.response.json().monthlyRepayment).to.eql(592.87));",
+                  "pm.test('Echoes the inputs, money with 2 decimal places', () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('\"amount\":25000.00');",
+                  "    pm.expect(text).to.include('\"annualRate\":6.50');",
+                  "    pm.expect(text).to.include('\"termMonths\":48');",
+                  "    pm.expect(text).to.include('\"monthlyRepayment\":592.87');",
+                  "});",
+                  "// D-8: the schedule fields come on Day 5; until then they are left out, not null. Remove this test then.",
+                  "pm.test('Schedule fields are not returned yet', () => {",
+                  "    const body = pm.response.json();",
+                  "    ['numberOfRepayments', 'finalRepayment', 'totalRepayments', 'totalInterest']",
+                  "        .forEach(field => pm.expect(body).to.not.have.property(field));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=25000.00&annualRate=6.50&termMonths=48",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "25000.00" },
+                { "key": "annualRate", "value": "6.50" },
+                { "key": "termMonths", "value": "48" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-2 $300,000 at 6.59% over 360 months rounds up to 1,914.00 (TC-2.1, TC-4.2, TC-8.5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Monthly repayment is 1914.00', () => {",
+                  "    pm.expect(pm.response.json().monthlyRepayment).to.eql(1914);",
+                  "    pm.expect(pm.response.text()).to.include('\"monthlyRepayment\":1914.00');",
+                  "});",
+                  "pm.test('A whole-dollar amount is echoed with 2 decimal places', () => {",
+                  "    pm.expect(pm.response.text()).to.include('\"amount\":300000.00');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=300000&annualRate=6.59&termMonths=360",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "300000" },
+                { "key": "annualRate", "value": "6.59" },
+                { "key": "termMonths", "value": "360" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-3 $10,000 at 0% over 12 months is 833.33 (TC-3.1, TC-7.3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Monthly repayment is 833.33', () => pm.expect(pm.response.json().monthlyRepayment).to.eql(833.33));",
+                  "pm.test('A 0% rate is echoed as 0.00', () => pm.expect(pm.response.text()).to.include('\"annualRate\":0.00'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=10000&annualRate=0&termMonths=12",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "10000" },
+                { "key": "annualRate", "value": "0" },
+                { "key": "termMonths", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-4 $1,000 at 0% over the minimum 6 months is 166.67 (TC-3.2, TC-8.4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Monthly repayment is 166.67', () => pm.expect(pm.response.json().monthlyRepayment).to.eql(166.67));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=1000&annualRate=0&termMonths=6",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "1000" },
+                { "key": "annualRate", "value": "0" },
+                { "key": "termMonths", "value": "6" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-5 $1,000 at 5% over 6 months is 169.11 (TC-4.3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Monthly repayment is 169.11', () => pm.expect(pm.response.json().monthlyRepayment).to.eql(169.11));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=1000&annualRate=5&termMonths=6",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "1000" },
+                { "key": "annualRate", "value": "5" },
+                { "key": "termMonths", "value": "6" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-6 $500,000 at the maximum 25% over 360 months is 10,422.89 (TC-4.3, TC-7.4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Monthly repayment is 10422.89', () => pm.expect(pm.response.json().monthlyRepayment).to.eql(10422.89));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=500000&annualRate=25&termMonths=360",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "500000" },
+                { "key": "annualRate", "value": "25" },
+                { "key": "termMonths", "value": "360" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-7 $100,000 at 0.01% over 360 months uses the formula, not the 0% path: 278.20 (TC-4.3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Monthly repayment is 278.20, not 277.78 (the 0% result)', () => {",
+                  "    pm.expect(pm.response.json().monthlyRepayment).to.eql(278.2);",
+                  "    pm.expect(pm.response.text()).to.include('\"monthlyRepayment\":278.20');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=100000&annualRate=0.01&termMonths=360",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "100000" },
+                { "key": "annualRate", "value": "0.01" },
+                { "key": "termMonths", "value": "360" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-8 $600,000, above the loan application limit, is still estimated: 3,827.99 (TC-4.3, TC-6.3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Monthly repayment is 3827.99', () => pm.expect(pm.response.json().monthlyRepayment).to.eql(3827.99));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=600000&annualRate=6.59&termMonths=360",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "600000" },
+                { "key": "annualRate", "value": "6.59" },
+                { "key": "termMonths", "value": "360" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-9 $50 at 0% over 6 months is 8.33 (TC-3.3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Monthly repayment is 8.33', () => pm.expect(pm.response.json().monthlyRepayment).to.eql(8.33));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=50&annualRate=0&termMonths=6",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "50" },
+                { "key": "annualRate", "value": "0" },
+                { "key": "termMonths", "value": "6" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errors: missing parameter",
+      "item": [
+        {
+          "name": "TC-5.1 amount missing is a 400 naming amount",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Detail names amount', () => pm.expect(pm.response.json().detail).to.include(\"'amount'\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?annualRate=5&termMonths=12",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "annualRate", "value": "5" },
+                { "key": "termMonths", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-5.2 annualRate missing is a 400 naming annualRate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Detail names annualRate', () => pm.expect(pm.response.json().detail).to.include(\"'annualRate'\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=1000&termMonths=12",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "1000" },
+                { "key": "termMonths", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-5.3 termMonths missing is a 400 naming termMonths",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Detail names termMonths', () => pm.expect(pm.response.json().detail).to.include(\"'termMonths'\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=1000&annualRate=5",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "1000" },
+                { "key": "annualRate", "value": "5" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errors: amount",
+      "item": [
+        {
+          "name": "TC-6.1 amount 0 is a 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=0&annualRate=5&termMonths=12",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "0" },
+                { "key": "annualRate", "value": "5" },
+                { "key": "termMonths", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-6.2 amount -1.00 is a 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=-1.00&annualRate=5&termMonths=12",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "-1.00" },
+                { "key": "annualRate", "value": "5" },
+                { "key": "termMonths", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-6.4 $1.00 at 0% over 360 months is too small for the term",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Detail says the amount is too small for the term', () => {",
+                  "    pm.expect(pm.response.json().detail).to.include('too small for the term');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=1.00&annualRate=0&termMonths=360",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "1.00" },
+                { "key": "annualRate", "value": "0" },
+                { "key": "termMonths", "value": "360" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-6.5 $0.01 at 0% over 6 months is too small for the term",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Detail says the amount is too small for the term', () => {",
+                  "    pm.expect(pm.response.json().detail).to.include('too small for the term');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=0.01&annualRate=0&termMonths=6",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "0.01" },
+                { "key": "annualRate", "value": "0" },
+                { "key": "termMonths", "value": "6" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-9.1 amount with 3 decimal places (100.001) is a 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=100.001&annualRate=5&termMonths=12",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "100.001" },
+                { "key": "annualRate", "value": "5" },
+                { "key": "termMonths", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "amount that is not a number is a 400 naming amount",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Not in the spec's test cases: shows how the API answers a value that can't be parsed.",
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Detail names amount', () => pm.expect(pm.response.json().detail).to.include(\"'amount'\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=abc&annualRate=5&termMonths=12",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "abc" },
+                { "key": "annualRate", "value": "5" },
+                { "key": "termMonths", "value": "12" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errors: annualRate",
+      "item": [
+        {
+          "name": "TC-7.1 rate -0.01 is a 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=1000&annualRate=-0.01&termMonths=12",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "1000" },
+                { "key": "annualRate", "value": "-0.01" },
+                { "key": "termMonths", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-7.2 rate 25.01 is a 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=1000&annualRate=25.01&termMonths=12",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "1000" },
+                { "key": "annualRate", "value": "25.01" },
+                { "key": "termMonths", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-9.2 rate with 3 decimal places (6.505) is a 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=1000&annualRate=6.505&termMonths=12",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "1000" },
+                { "key": "annualRate", "value": "6.505" },
+                { "key": "termMonths", "value": "12" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errors: termMonths",
+      "item": [
+        {
+          "name": "TC-8.1 term 5 is a 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=1000&annualRate=5&termMonths=5",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "1000" },
+                { "key": "annualRate", "value": "5" },
+                { "key": "termMonths", "value": "5" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-8.2 term 361 is a 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=1000&annualRate=5&termMonths=361",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "1000" },
+                { "key": "annualRate", "value": "5" },
+                { "key": "termMonths", "value": "361" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-8.3 term 12.5 is a 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/repaymentEstimates?amount=1000&annualRate=5&termMonths=12.5",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "repaymentEstimates" ],
+              "query": [
+                { "key": "amount", "value": "1000" },
+                { "key": "annualRate", "value": "5" },
+                { "key": "termMonths", "value": "12.5" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
