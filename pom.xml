@@ -150,6 +150,8 @@
 						<configuration>
 							<inputSpec>${project.basedir}/src/main/resources/api.yml</inputSpec>
 							<generatorName>spring</generatorName>
+							<!-- Overrides of individual generator templates; see the comment at the top of each file. -->
+							<templateDirectory>${project.basedir}/src/main/openapi-templates</templateDirectory>
 							<apiPackage>com.example.loanportal.api</apiPackage>
 							<modelPackage>com.example.loanportal.api.model</modelPackage>
 							<generateApiTests>false</generateApiTests>
