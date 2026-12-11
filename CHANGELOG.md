@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Local deployment with PostgreSQL: `compose.yaml` (app and PostgreSQL 16), a `postgres` Spring profile, and
+  `scripts/deploy-local.ps1`, which builds the jar and the image, starts both containers and smoke-tests the app.
+  Without the profile the app still uses in-memory H2
+- `.dockerignore`: the image build context holds only the jar
+
 ## 0.0.2 – 2026-12-11
 - Repayment estimate (LP-3, part 1): `GET /api/repaymentEstimates` returns the monthly repayment for an amount,
   annual interest rate and term, using exact decimal arithmetic rounded to cents; invalid input is a 400 problem
