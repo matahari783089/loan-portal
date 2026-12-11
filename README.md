@@ -4,6 +4,10 @@ A Spring Boot service for submitting and managing loan applications. It is also 
 features are built **agentically with Claude Code**, following the plan in
 [docs/learning-plan.md](docs/learning-plan.md).
 
+> **Not for production use.** This is a learning project, provided as is under the [MIT License](LICENSE).
+> Repayment figures are estimates for illustration only, not financial advice or a loan offer. To report a security
+> problem, see [SECURITY.md](SECURITY.md).
+
 The REST API is defined contract-first in [`api.yml`](src/main/resources/api.yml); the API interface
 and request/response models are generated from it at build time.
 
@@ -148,6 +152,7 @@ There are no database migrations yet: with the `postgres` profile, Hibernate cre
 
 ## Project docs
 
+- [SECURITY.md](SECURITY.md): how to report a vulnerability, and the security settings in place
 - [docs/learning-plan.md](docs/learning-plan.md): the day-by-day plan (about 3 hours a day)
 - [docs/backlog.md](docs/backlog.md): features to build, written as business requirements
 - [docs/integrations.md](docs/integrations.md): free sandbox APIs for ABN, e-signature, valuation and title services

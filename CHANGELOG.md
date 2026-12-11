@@ -5,6 +5,8 @@
   `scripts/deploy-local.ps1`, which builds the jar and the image, starts both containers and smoke-tests the app.
   Without the profile the app still uses in-memory H2
 - `.dockerignore`: the image build context holds only the jar
+- MIT licence, `SECURITY.md` (private vulnerability reporting) and a "not for production use" note in the README;
+  Dependabot alerts and security updates turned on for the repository
 
 ## 0.0.2 – 2026-12-11
 - Repayment estimate (LP-3, part 1): `GET /api/repaymentEstimates` returns the monthly repayment for an amount,
