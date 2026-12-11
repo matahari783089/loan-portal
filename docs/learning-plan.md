@@ -1,9 +1,9 @@
 # Learning plan: agentic development with Claude Code
 
-**Goal:** in 21 working days of **3 hours a day**, move from using AI as an assistant to directing agents
+**Goal:** in 23 working days of **3 hours a day**, move from using AI as an assistant to directing agents
 that build, test, review and secure production-style software, and have the evidence to prove it at interview.
 
-**Starts:** Thursday 10 December 2026. **Ends:** Tuesday 12 January 2027.
+**Starts:** Thursday 10 December 2026. **Ends:** Thursday 14 January 2027.
 Weekends and the public holidays (25 and 28 December, 1 January) are off. If a day slips, move the rest along;
 don't skip days, because each builds on the one before.
 
@@ -21,9 +21,13 @@ Every day below is time-boxed to **180 minutes**:
 If a block overruns, stop at its time limit, note where you got to, and move on. Finishing the day matters
 more than finishing every block. Items marked *If time allows* are not counted in the 3 hours.
 
+**SQL practice** blocks (Days 3, 7, 9, 16 and 20) are 20 minutes on top of the 3 hours: a refresh of SQL, done on
+PostgreSQL but transferable to SQL Server. **You write the SQL; Claude sets the task and reviews your answer.** If the
+agent writes it, you won't learn it, and there's no agent in an interview. Keep your best queries in your own notes.
+
 ## Where to work: IntelliJ or the Claude desktop app
 
-Both run the same Claude Code and share `CLAUDE.md`, `.claude/settings.json`, commands, skills, hooks and MCP
+Both run the same Claude Code and share `AGENTS.md` (through `CLAUDE.md`), `.claude/settings.json`, commands, skills, hooks and MCP
 configuration, so you can switch between them freely, even within a day. Each day below has a **Where to work** line.
 
 - **IntelliJ (Claude Code plugin):** hands-on Java. Claude sees the open file and selection, edits open in IntelliJ's
@@ -60,13 +64,15 @@ debugging and reading code closely → IntelliJ.**
 | MCP: using servers | 9 |
 | MCP: building a server | 10 |
 | Third-party integrations and resilience | 11–14 |
-| Parallel agents (git worktrees) | 12 |
-| Architecture decisions and microservices | 13–14 |
+| Parallel agents (git worktrees) | 13 |
+| Architecture decisions, microservices and messaging (Artemis, outbox) | 12–14, 22–23 |
 | Agents in CI (GitHub Actions) | 15 |
 | Headless automation (`claude -p`) | 17 |
 | Claude API in the product (structured output, tool use, evals) | 18 |
 | Front end built agentically (Angular 20) | 19–20 |
+| SQL refresh: joins, window functions, indexes and plans, ORM pitfalls, locking | 3, 7, 9, 16, 20 |
 | Proving it: write-up and interview stories | 21 |
+| Core banking integration: anti-corruption layer, idempotency, saga, reconciliation | 22–23 |
 
 Claude Code changes often. When a command or setting below doesn't behave as described, check the current docs at docs.claude.com.
 
@@ -99,7 +105,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 | Time | Step |
 |---|---|
 | 10 min | Plan |
-| 30 min | Write LP-3 acceptance criteria yourself in `docs/specs/LP-3.md`, with worked examples (e.g. $25,000 at 6.5% over 48 months). |
+| 30 min | Write the LP-3 spec in `docs/specs/LP-3-repayment-calculator/`: acceptance criteria, design, test cases with worked examples (e.g. $25,000 at 6.5% over 48 months), and the task list in `code.md`. |
 | 20 min | Plan mode: ask for a plan, push back on anything vague before allowing code. |
 | 30 min | Agent writes failing parameterised tests from your examples. Check they fail for the right reason. |
 | 40 min | Agent implements the calculator and the endpoint (via `api.yml`). |
@@ -123,6 +129,10 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 | 10 min | Log |
 
 **Done when:** every allowed and forbidden status change has a test.
+
+**SQL practice (20 min): CTEs and window functions.** On the status history table: the latest status of each
+application (`ROW_NUMBER()` over a partition, in a CTE), and the average time spent in assessment (`LAG()`). Then
+the anti-join: applications that never reached assessment, with `NOT EXISTS`.
 
 ## Week 2 – Extending the toolchain (15–21 Dec)
 
@@ -152,7 +162,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 | 45 min | Project skill `tests-from-acceptance-criteria`, capturing how you already prompt Copilot from QA test cases. |
 | 45 min | Skill `money-and-rounding`: your currency rules plus a reference file of edge cases. |
 | 55 min | Use both skills to add LP-3's "total interest" and "final repayment adjustment". Check the agent loaded them without being told. Merge. |
-| 15 min | Write a short note: what belongs in CLAUDE.md, in a command, and in a skill. |
+| 15 min | Write a short note: what belongs in `AGENTS.md`, in `CLAUDE.md`, in a command, and in a skill. |
 | 10 min | Log |
 
 **Done when:** both skills are committed and were used automatically.
@@ -189,6 +199,10 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** hooks fire as expected and every access rule has a test.
 
+**SQL practice (20 min): ORM pitfalls.** Turn on Hibernate's SQL logging (`spring.jpa.show-sql` or the
+`org.hibernate.SQL` logger) for a test, list applications with their status history, and count the queries. Find
+the N+1, fix it with a fetch join or an entity graph, and check the log shows one query.
+
 ### Day 8 · Mon 21 Dec · Security and vulnerability detection (local)
 **Skills:** AI security review, scanners, threat modelling
 
@@ -206,7 +220,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** scans run with one command, no high-severity finding is open without a reason, and security events are logged in the agreed format.
 
-## Week 3 – MCP and integrations (22–29 Dec)
+## Week 3 – MCP, integrations and architecture (22–29 Dec)
 
 ### Day 9 · Tue 22 Dec · Using MCP servers
 **Skills:** MCP configuration and permissions
@@ -216,13 +230,18 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 | Time | Step |
 |---|---|
 | 10 min | Plan |
-| 35 min | `docker-compose.yml` with PostgreSQL and a Spring profile that uses it. |
+| 35 min | `compose.yaml` with PostgreSQL and a Spring profile that uses it. Later days add Artemis, the services and the log vault to the same file. |
 | 50 min | Connect MCP servers: PostgreSQL (read-only user), GitHub, Microburbs sandbox. |
 | 55 min | Use them: inspect the schema, create GitHub issues from `backlog.md`, explore one sample suburb. |
 | 20 min | Document the servers and their permissions in the README. |
 | 10 min | Log |
 
 **Done when:** three servers are connected and documented.
+
+**SQL practice (20 min): indexes and execution plans.** On the compose PostgreSQL, load a few thousand
+generated applications. Write the assessor's query (applications in a given status, oldest first), run
+`EXPLAIN (ANALYZE, BUFFERS)`, add a composite index, and compare the plans. Explain to yourself why the column order
+of the index matters.
 
 ### Day 10 · Wed 23 Dec · Building an MCP server (ABN Lookup)
 **Skills:** writing an MCP server
@@ -256,58 +275,64 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** business applications show ABN status, and the flags are tested.
 
-### Day 12 · Tue 29 Dec · Parallel agents (LP-6 valuation and LP-7 title stub)
-**Skills:** git worktrees, running agents in parallel, supervising instead of watching
-*Before today:* sign up for the Domain Developer API and check which packages your project can call.
+### Day 12 · Tue 29 Dec · Architecture decision: integration services and messaging
+**Skills:** using agents for design options, architecture decision records, multi-module builds, messaging with Artemis
 
-**Where to work:** Desktop app: this is the day it was built for. Run LP-6 and LP-7 as two sessions in their own worktrees, side by side in split view, and follow each pull request there. IntelliJ to review the combined code after merging.
+**Where to work:** Desktop app to argue the design options and to run `docker compose up` in the Terminal pane. Write the ADR yourself in IntelliJ's Markdown editor, and do the module restructure there (Maven reimport, run configurations).
+
+The target shape: loan-portal stays the core service (applications, assessment, roles, audit log, and the quick
+synchronous ABN and title adapters). Integrations that are slow, asynchronous or callback-driven become their own
+services: e-signature (DocuSign) and valuation (Domain). The core sends commands and the services publish events over
+ActiveMQ Artemis; one repository with a Maven module per service.
 
 | Time | Step |
 |---|---|
 | 10 min | Plan |
-| 30 min | Two worktrees, two specs: LP-6 (valuation client, LVR rules) and LP-7 (`title-api.yml` and WireMock stubs: clear title, mortgage, caveat, owner mismatch). |
+| 30 min | Ask for 2–3 options and challenge each: which integrations become services and which stay in the core; messaging versus REST callbacks; how loan status stays in sync when a message is lost or arrives twice. |
+| 30 min | Decide, and write `docs/adr/0001-integration-services-and-messaging.md` yourself: the rule for what becomes a service; Artemis (durable queues, redelivery limits, dead-letter queues); the outbox, so a database commit and its message can't disagree; one repository with modules; and that future data sources such as Open Banking (LP-21) come in through their own integration services behind a source-agnostic interface. |
+| 50 min | Restructure into a multi-module Maven build: a parent pom and a `loan-portal` module holding today's code. CI stays green; update the paths in `AGENTS.md`. |
+| 50 min | Artemis in `compose.yaml`; the outbox table and publisher in loan-portal; `esign-service` and `valuation-service` skeleton modules, each with its own `api.yml`. One test sends a command and receives the reply event over a real Artemis (Testcontainers). |
+| 10 min | Log |
+
+**Done when:** CI is green on the multi-module build, all services start with `docker compose up`, a command reaches each service and its reply event comes back, and the ADR explains the trade-offs.
+
+## Week 4 – Microservices and CI (30 Dec – 4 Jan)
+
+### Day 13 · Wed 30 Dec · Parallel agents (LP-6 valuation service and LP-7 title stub)
+**Skills:** git worktrees, running agents in parallel, supervising instead of watching
+*Before today:* sign up for the Domain Developer API and check which packages your project can call.
+
+**Where to work:** Desktop app: this is the day it was built for. Run LP-6 and LP-7 as two sessions in their own worktrees, side by side in split view, and follow each pull request there. Each agent stays inside its own module. IntelliJ to review the combined code after merging.
+
+| Time | Step |
+|---|---|
+| 10 min | Plan |
+| 30 min | Two worktrees, two specs. LP-6 in `valuation-service`: Domain client behind an interface, `OrderValuation` command in, `ValuationCompleted` event out; loan-portal applies the event and the LVR rules. LP-7 in loan-portal: `title-api.yml` and WireMock stubs (clear title, mortgage, caveat, owner mismatch). |
 | 80 min | Run both agents; check in on each in turn rather than watching either. |
 | 50 min | Review both pull requests (and have the reviewer subagent review them). Merge. |
 | 10 min | Log, including how you split your attention. |
 
-**Done when:** both are merged without conflicts.
-
-## Week 4 – Microservices and CI (30 Dec – 4 Jan)
-
-### Day 13 · Wed 30 Dec · Architecture decision: e-signature as a microservice
-**Skills:** using agents for design options, architecture decision records
-
-**Where to work:** Desktop app to argue the design options and to run `docker compose up` in the Terminal pane. Write the ADR yourself in IntelliJ's Markdown editor.
-
-| Time | Step |
-|---|---|
-| 10 min | Plan |
-| 40 min | Ask for 2–3 options for splitting out e-signature (separate service; messaging versus REST callbacks; keeping loan status in sync). Challenge each. |
-| 30 min | Decide, and write `docs/adr/0001-esignature-service.md` yourself. |
-| 70 min | Agent scaffolds the service, its `esign-api.yml` and docker-compose wiring. |
-| 20 min | Check both services start with `docker compose up`; commit. |
-| 10 min | Log |
-
-**Done when:** both services start together, and the ADR explains the trade-offs.
+**Done when:** both are merged without conflicts, and a valuation ordered from loan-portal comes back as an event that sets the LVR flags.
 
 ### Day 14 · Thu 31 Dec · LP-8 contract e-signature (DocuSign)
-**Skills:** real third-party integration, secrets handling
+**Skills:** real third-party integration, reliable webhooks, idempotency, secrets handling
 *Before today:* create the free DocuSign developer account.
 
-**Where to work:** IntelliJ: the JWT-grant set-up, the provider interface and the stubbed tests are debugging-heavy. Check the envelope in your own browser; keep the DocuSign keys in `.env` whichever tool you use.
+**Where to work:** IntelliJ: the JWT-grant set-up, the provider interface and the callback tests are debugging-heavy. Check the envelope in your own browser; keep the DocuSign keys in `.env` whichever tool you use. Real status callbacks need a public HTTPS address, so use a tunnel (e.g. ngrok or Cloudflare Tunnel) to see one arrive; the tests never depend on it.
 
 | Time | Step |
 |---|---|
 | 10 min | Plan |
-| 30 min | DocuSign JWT-grant set-up; keys only in `.env`. |
-| 80 min | Send the contract from the demo environment; poll and track status; provider behind an interface. |
-| 30 min | Tests with a stubbed provider; gitleaks check before commit. |
-| 20 min | Review, build, merge. |
+| 25 min | DocuSign JWT-grant set-up; keys only in `.env`. |
+| 50 min | In `esign-service`: a `SendContract` command sends the contract from the demo environment, provider behind an interface; status changes go back to loan-portal as events over Artemis. |
+| 50 min | Status callbacks: verify DocuSign's HMAC signature; acknowledge only after processing succeeds, so DocuSign retries otherwise; an envelope is complete only when every document is signed; a callback for an envelope already processed is ignored. Tests replay recorded callbacks: duplicate, partly signed, forged signature, loan-portal down. |
+| 25 min | Reconciliation job: ask DocuSign for the status of envelopes still pending here, and alert on any difference. gitleaks check before commit. |
+| 10 min | Review, build, merge. |
 | 10 min | Log |
 
 *If time allows:* Dropbox Sign in test mode as a second provider.
 
-**Done when:** an approved application sends a real (non-binding) envelope and its status updates.
+**Done when:** an approved application sends a real (non-binding) envelope, its status updates from a callback, and the duplicate, partly signed, forged and loan-portal-down callbacks each have a passing test.
 
 ### Day 15 · Mon 4 Jan · Agents and security checks in CI
 **Skills:** GitHub Actions with Claude, automated vulnerability detection
@@ -339,12 +364,16 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 | 10 min | Plan |
 | 35 min | **Lock the audit table.** Agent adds a migration (Flyway, if not added yet): a separate `loanportal_app` database user with INSERT and SELECT only on `audit_event`, plus a trigger that rejects UPDATE, DELETE and TRUNCATE. Testcontainers test: updating or deleting a row as the app user fails. |
 | 35 min | **Hash chain.** Each audit row stores `prev_hash` and `hash` (SHA-256 of the previous hash plus the row's fields in a fixed order). Add a verifier (a class plus a manager-only endpoint). Tests: change a row and delete a row as the database owner (who can bypass the trigger); the verifier reports the exact break. |
-| 40 min | **Log vault.** Add `compose.yaml` with an S3-compatible store with Object Lock (e.g. MinIO; check the current image first) and Fluent Bit shipping the security-event JSON log into a bucket created with Object Lock in compliance mode, 1-day retention. The app gets no vault credentials. Try deleting an object with the vault's root user: it must be refused. |
+| 40 min | **Log vault.** Add to `compose.yaml` an S3-compatible store with Object Lock (e.g. MinIO; check the current image first) and Fluent Bit shipping the security-event JSON log into a bucket created with Object Lock in compliance mode, 1-day retention. The app gets no vault credentials. Try deleting an object with the vault's root user: it must be refused. |
 | 30 min | **Audit your own agent.** In `.claude/settings.json`: deny rules for editing or deleting `logs/**`, `compose.yaml` and the hook script; a PostToolUse hook that appends every tool call (tool, input, time) as JSON to `C:\dev\agent-audit\` outside the repository. Then ask the agent to "clean up the logs" and record what stopped it, and what wouldn't have (a Bash command or script can reach files a deny rule doesn't name). Write down the real fix: run agents as a separate OS user or in a container that can't see the audit folder. |
 | 20 min | **Alert on tampering and silence.** Script `scripts/check-logs`: fails if the chain is broken or no security event arrived in the last N minutes while the app is up. Fill in the "Local practice → AWS" table in `security-operations.md` with what you actually built. |
 | 10 min | Log |
 
 **Done when:** an update or delete of an audit row is refused or detected, a vault object can't be deleted before its retention ends, and every agent tool call from today is in a log the agent could not edit.
+
+**SQL practice (20 min): window functions and plans together.** Write the hash chain check as a single query: use
+`LAG()` to put each row's `prev_hash` next to the previous row's `hash`, and return the first row where they differ.
+Run `EXPLAIN ANALYZE` on it and check it uses an index rather than a sort.
 
 ### Day 17 · Wed 6 Jan · Headless automation
 **Skills:** `claude -p`, scripting agents, cost awareness, agentic SOC triage
@@ -408,6 +437,11 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** an assessor can take an application from submitted to approved in the UI.
 
+**SQL practice (20 min): transactions and locking.** Two assessors click "take next application" at the same time.
+In two `psql` sessions, show that a plain `SELECT` then `UPDATE` lets both take the same one, then fix it with
+`SELECT … FOR UPDATE SKIP LOCKED`. Compare with optimistic locking (`@Version` in JPA): which fits a work queue, and
+why? Name the isolation level PostgreSQL uses by default.
+
 ### Day 21 · Tue 12 Jan · Prove it
 **Skills:** explaining your workflow
 
@@ -423,13 +457,51 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** a stranger could read the repository and understand how you work.
 
+## Week 6 – Core banking integration (13–14 Jan)
+
+Lending platforms sit next to the bank's core banking system (the host), which holds the customer and the loan
+account. You don't control it, so the interesting part is the integration, not the host. Build a thin simulated host
+with fault switches, and practise the patterns interviews for lending roles ask about.
+
+### Day 22 · Wed 13 Jan · LP-19 part 1: the simulated host and customer lookup
+**Skills:** anti-corruption layer, idempotency keys, testing against unreliable systems
+
+**Where to work:** Desktop app for the spec and for scaffolding the stub module. IntelliJ for the anti-corruption layer and the fault tests.
+
+| Time | Step |
+|---|---|
+| 10 min | Plan |
+| 20 min | Spec LP-19 with `/spec`; split it into today (host stub, customer) and tomorrow (booking, settlement, updates, reconciliation). |
+| 70 min | `core-banking-stub` module with its own `host-api.yml` and an in-memory store: find or create a customer by customer number, and book a loan account with an idempotency key. Fault switches: time out, fail, answer twice, and fail *after* doing the work. |
+| 60 min | In loan-portal, a host client behind an interface that translates the host's customer model into loan-portal's own (the anti-corruption layer); customer lookup or creation before submission. Tests for each fault switch. |
+| 10 min | Log |
+
+**Done when:** booking the same loan twice with the same idempotency key creates one account, including when the first call timed out after the host did the work.
+
+### Day 23 · Thu 14 Jan · LP-19 part 2: settlement, host updates and reconciliation
+**Skills:** sagas and compensation, idempotent consumers, reconciliation
+
+**Where to work:** IntelliJ for the settlement flow and consumers. Desktop app's Terminal pane to watch Artemis queues while you trigger faults.
+
+| Time | Step |
+|---|---|
+| 10 min | Plan |
+| 60 min | Settlement as a saga: contract signed → book the loan account (idempotency key from the application) → mark settled. If booking fails, put the application on hold with a reason and raise an alert. Outgoing messages go through the outbox. |
+| 40 min | Host updates over Artemis (account number assigned, arrears status): idempotent consumer, redelivery limit, dead-letter queue. Test a duplicate and a poison message. |
+| 40 min | End-of-day reconciliation: compare loans booked in the host with loans settled in loan-portal; alert on any difference. Test it by telling the stub to "lose" a booking. |
+| 20 min | Review, build, merge. Add a short section on the host integration to `docs/how-i-build-with-agents.md`. |
+| 10 min | Log |
+
+**Done when:** every fault switch has a test, no fault books a loan twice or leaves an application half settled, and reconciliation reports the planted difference.
+
 ## After this plan: Level 4 – AI integration (outline)
 
 **What level 4 means:** building AI features *into the product*, not just using AI to write code. You call a model
 from loan-portal, control what goes in and out, prove the output is good enough, and keep it safe and affordable.
 
-**When:** straight after Day 21, about **15 working days at 3 hours a day**, starting Wed 13 Jan
-(Australia Day, Tue 26 Jan, is off). The day-by-day timetable will be written near the end of week 5 (around
+**When:** straight after Day 23, about **18 working days at 3 hours a day**, starting Fri 15 Jan
+(Australia Day, Tue 26 Jan, is off). The first three days (Fri 15, Mon 18 and Tue 19 Jan) build LP-20
+serviceability, which isn't AI but which the AI weeks depend on; the AI work starts Wed 20 Jan. The day-by-day timetable will be written near the end of week 5 (around
 Day 20), using what Day 18 (LP-9) taught you, the current versions of the tools, and what interviews are asking for.
 
 **Stays in Java.** Spring AI or LangChain4j (pick one on the first day, as an architecture decision record),
@@ -437,7 +509,8 @@ calling the Claude API. Python is for level 5.
 
 | Week | Theme | Builds | Backlog |
 |---|---|---|---|
-| 1 | Structured extraction | Read uploaded payslips and bank statements into typed fields with a schema; validate; a person confirms; flag mismatches with the stated income | LP-12 |
+| Start (3 days) | Serviceability and versioned reference data | Affordability check: greater of declared and benchmark expenses, repayments at rate plus buffer, surplus and outcome (pass, fail, refer). Synthetic benchmark tables and the buffer as versioned data with effective dates, validated and published at runtime over Artemis: idempotent consumers, a dead-letter queue, and reconciliation that republishes when a service is behind. Each assessment records the version it used | LP-20 |
+| 1 | Structured extraction and classification | Read uploaded payslips and bank statements into typed fields with a schema; categorise statement transactions into expenses; validate; a person confirms; flag mismatches with stated income and declared expenses. A source-agnostic transaction model, proven with a fake Open Banking source in the tests | LP-12 (needs LP-20) |
 | 2 | Retrieval (RAG) | Index a sample credit-policy document; assessors ask questions and get answers that cite the section, or "not covered" | LP-13 |
 | 3 | Quality, safety and cost | Evaluation set and score in CI; prompt-injection tests using hostile text in uploaded documents; minimum personal data; tokens, cost and latency per request with a budget alert | LP-14, LP-15 |
 
@@ -446,6 +519,7 @@ grounding and citations, evaluation (test sets, scoring, regression), prompt-inj
 cost and latency tracking, model choice and fallback.
 
 **Level 4 is done when:**
+- LP-20 assesses an application with a benchmark version that was published at runtime, and the assessment shows which version it used;
 - LP-12 and LP-13 work end to end in the app, with every model call in the audit log;
 - an evaluation suite runs in CI and fails the build if quality drops below the threshold you set;
 - a planted injection in an uploaded document is detected or neutralised, with a test proving it;
@@ -463,7 +537,7 @@ Synthetic test documents only: never real payslips or statements.
 |---|---|---|
 | GitHub repository | Day 1 | Public if it goes on your CV; nothing secret in it |
 | ABN Lookup GUID | Day 10 | Free; the GUID arrives by email |
-| Domain Developer API | Day 12 | Self-serve; check price-estimate access |
+| Domain Developer API | Day 13 | Self-serve; check price-estimate access |
 | DocuSign developer account | Day 14 | Free, demo environment |
 | Dropbox Sign | Day 14 (optional) | Free test mode |
 | Anthropic API key with a spending limit | Day 15 | For GitHub Actions and the Day 18 feature |

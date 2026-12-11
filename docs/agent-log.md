@@ -6,7 +6,7 @@ One entry per day. This is your evidence for interviews: what you asked, what th
 ## Day N – <date> – <topic>
 Goal / done when:
 What I asked the agent to do:
-What it got wrong (and how I caught it):
+What it got wrong (and how I caught it): (log each in ai-incident.md and give its INC-n ID here)
 Prompt or command worth keeping:
 Time / cost:
 ```
