@@ -117,6 +117,13 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Where to work:** Desktop app: the spec interview, then one new session per task in the sidebar, which is the easy way to start each task with a clear context. IntelliJ for the final review and full build.
 
+- [ ] **15 min**: Carried over from Day 2: fix the local deployment (INC-16). The running app uses in-memory H2, not
+  PostgreSQL: its image was built from the LP-3 branch, which didn't have `application-postgres.properties`.
+  Uncomment `POSTGRES_PORT=5433` in `.env`, run `.\scripts\deploy-local.ps1 -SkipTests` on `main` to rebuild the
+  image, and check that `docker compose logs app` shows `jdbc:postgresql`, not `jdbc:h2`. Point DBeaver at
+  `localhost:5433` (the compose database); port 5432 is the older `loan-portal-db` container, which can then be
+  removed. Run the Postman collections again and check the rows appear.
+- [ ] **40 min**: Carried over from Day 2: the line-by-line review of PR #7 (see Day 2).
 - [ ] **10 min**: Plan
 - [ ] **25 min**: Ask the agent to interview you about LP-2; it writes the spec from your answers. Edit it.
 - [ ] **15 min**: Split into tasks an agent can each finish alone: state machine, persistence and history, API, tests.
