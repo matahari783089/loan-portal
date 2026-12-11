@@ -1,0 +1,100 @@
+# AGENTS.md
+
+Instructions for AI coding agents working in this repository, whichever tool runs them (Claude Code reads this file
+through `CLAUDE.md`). Tool-specific settings live with each tool, e.g. `.claude/` for Claude Code.
+
+loan-portal is a Spring Boot 4 / Java 25 service for submitting and managing loan applications, built as a learning
+project for agentic development. Features come from `docs/backlog.md`; the day-by-day plan is `docs/learning-plan.md`.
+
+## Rules
+
+- API changes start in `src/main/resources/api.yml`: edit the contract, regenerate, then update the controller,
+  service, mapper, tests and the README's API table.
+- Never edit generated code (`target/generated-sources/**`, `*MapperImpl`); change `api.yml` or the mapper interface.
+- Money is `BigDecimal` with an explicit scale and rounding mode, never `double` or `float`.
+- Commit messages start with a ticket number, e.g. `LP-12: Add repayment calculator`.
+- Each version gets a `CHANGELOG.md` entry summarising its main changes.
+- Never read, print or commit `.env`. Secrets come from environment variables; `.env.example` lists the names.
+
+## Specs and changes
+
+- `docs/backlog.md` says what to build and why, in business language. Each feature being built has a folder
+  `docs/specs/LP-n-<name>/` with four files, linked by IDs:
+  - `acceptance-criteria.md`: user story, inputs, `AC-n`, out of scope, and the status (Draft, Approved, Implemented);
+  - `design.md`: rules, API change and decisions, `D-n`, each naming the ACs it serves;
+  - `test-cases.md`: worked examples `W-n` and test cases `TC-n.m`, each naming its AC; a test's display name starts
+    with its TC ID;
+  - `code.md`: the task list and short implementation notes.
+- Once a spec exists, it decides the behaviour, not the backlog or the existing code. A change to one file flows to the
+  others: an AC change updates design, test cases, tests and code.
+- Decide which kind of change a task is before starting, and say which:
+  - **New feature:** write the spec first and stop for approval; then failing tests from its acceptance criteria and
+    worked examples; then code. Commit the spec before the code.
+  - **Behaviour change** to an existing feature: update the spec and the code in the same pull request. If the code
+    was changed by hand on purpose, propose the spec changes as a diff and wait for approval.
+  - **Fix with no change of intent** (the code doesn't do what the spec says, a refactor, a dependency bump): change the
+    code and add a regression test that names the acceptance criterion it protects. Don't change the spec.
+- Never change an acceptance criterion, a worked example or an expected value in a test to make a test pass. If the
+  spec looks wrong, stop and say so.
+- Don't build anything a spec lists as out of scope.
+
+## AI incidents
+
+- When a mistake by an AI agent is found, by a test, a review, the user or the agent itself, add a row to
+  `docs/ai-incident.md`: the next `INC-n` ID, date, feature, one tag (`DRIFT`, `WRONG`, `SCOPE`, `RULE` or
+  `SECURITY`), what happened, and what caught it. Say so in the reply.
+- Don't change the AI configuration (this file, `CLAUDE.md`, and tool settings such as `.claude/` commands, skills,
+  agents, hooks and settings) unless the user asks; when they do, record it under Configuration changes with the
+  incident it responds to.
+- Never edit or delete earlier rows; add a new row to correct one.
+
+## Commands
+
+Use the Maven wrapper (`mvnw.cmd` on Windows, `./mvnw` elsewhere); there is no separate Maven install.
+
+```shell
+mvnw.cmd clean verify                                       # generate code, compile, run all tests
+mvnw.cmd test -Dtest=LoanApplicationServiceTest             # one test class
+mvnw.cmd test -Dtest=LoanApplicationServiceTest#methodName  # one test method
+mvnw.cmd generate-sources                                   # regenerate the API interface and models from api.yml
+mvnw.cmd spring-boot:run                                    # start on http://localhost:8080 with in-memory H2
+```
+
+- Docker must be running for `LoanApplicationRepositoryTest`, which starts PostgreSQL 16 with Testcontainers.
+- Surefire loads Mockito as a Java agent using the jar path set by `maven-dependency-plugin:properties`; keep both.
+- CI (`.github/workflows/build.yml`) runs `./mvnw -B verify` on every push and pull request.
+
+## Pull requests
+
+- Work on a branch, never commit to `main` directly; open a pull request with `gh pr create`.
+- Pull request titles start with the ticket number, like commits: `LP-3: Add repayment calculator`.
+- The `Build` workflow must pass before merging; check with `gh pr checks`.
+- Merge with `gh pr merge --squash`. The remote branch is deleted automatically on merge.
+
+## Architecture
+
+- Contract-first: `openapi-generator-maven-plugin` (`spring` generator, `interfaceOnly`) generates
+  `com.example.loanportal.api.LoanApplicationsApi` and the DTOs in `com.example.loanportal.api.model` from `api.yml`
+  on every build. The DTOs carry Bean Validation annotations derived from the limits in `api.yml`.
+- `LoanApplicationController` implements the generated interface and declares no mappings itself, so a contract
+  change it doesn't match is a compile error.
+- `LoanApplicationService` owns transactions and business rules: new applications are `SUBMITTED`, and only
+  `SUBMITTED` applications can be updated (otherwise 409). Time comes from an injected `Clock`.
+- `LoanApplicationMapper` is a MapStruct interface; its implementation is generated at compile time. It converts
+  `Instant` to UTC `OffsetDateTime`.
+- There are two `LoanStatus` enums, the entity's and the one generated from `api.yml`, mapped by constant name. A new
+  status must be added to both.
+- The `LoanApplication` entity has no setters (changes go through methods such as `updateDetails()`) and never leaves
+  the service layer; the API only sees the generated DTOs.
+- Errors are RFC 9457 problem details. Exceptions in `loan/exception` extend `ErrorResponseException`; there is no
+  `@ControllerAdvice`. `ProblemDetail` in `api.yml` maps to Spring's class rather than a generated one.
+- Packages are by feature, then layer: `com.example.loanportal.loan.{controller,service,mapper,entity,repository,exception}`.
+
+## Tests
+
+- Service and controller: Mockito unit tests.
+- Controller with validation and error responses: `@WebMvcTest` with `@MockitoBean`.
+- Mapper: plain unit tests.
+- Repository: `@DataJpaTest` against Testcontainers PostgreSQL, with `ddl-auto=create` on purpose (see the comment in
+  the test).
+- Application context: one `@SpringBootTest`.
