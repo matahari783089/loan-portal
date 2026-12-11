@@ -45,8 +45,12 @@ Each design item names the acceptance criteria it serves. Status and phasing: se
   ```
 
 - **D-7 Errors** (AC-5 to AC-9, AC-14). 400 as `application/problem+json`, like the rest of the API, naming the field
-  or saying the amount is too small for the term. The limits in the inputs table go into `api.yml`, so the generated
-  models validate them; the too-small checks (D-4) are business rules in the service.
+  or saying the amount is too small for the term. All the limits in the inputs table go into `api.yml`, so the
+  generated code validates them before the controller runs. Ranges use `minimum` and `maximum`. "At most 2 decimal
+  places" uses the standard `multipleOf: 0.01`, which the generator doesn't turn into validation by itself: a project
+  constraint `@MultipleOf` (in `com.example.loanportal.validation`, reusable by any feature) and a small override of
+  the generator's Bean Validation template add it wherever `api.yml` has `multipleOf`. The too-small checks (D-4)
+  depend on more than one input, so they stay business rules in the service.
 - **D-8 Phasing the contract** (AC-10 to AC-13). The response defines all fields from Day 2, so the contract doesn't
   change on Day 5. Until Day 5, `numberOfRepayments`, `finalRepayment`, `totalRepayments` and `totalInterest` are
   optional and left out of the response; on Day 5 they become required.

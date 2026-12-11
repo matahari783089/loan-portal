@@ -22,7 +22,8 @@ decimal arithmetic. Test cases refer to them by W-number.
 
 ## Day 2: monthly repayment
 
-Level: **calc** = calculator unit test; **web** = `@WebMvcTest` against the endpoint.
+Level: **calc** = calculator unit test; **web** = `@WebMvcTest` against the endpoint; **unit** = another plain unit
+test, such as the `@MultipleOf` validator.
 
 | ID | AC | Level | Input | Expected |
 |---|---|---|---|---|
@@ -53,6 +54,7 @@ Level: **calc** = calculator unit test; **web** = `@WebMvcTest` against the endp
 | TC-8.5 | AC-8 | web | W-2 (term 360) | 200 |
 | TC-9.1 | AC-9 | web | amount 100.001 | 400 |
 | TC-9.2 | AC-9 | web | rate 6.505 | 400 |
+| TC-9.3 | AC-9 | unit | `@MultipleOf("0.01")` on 100, 100.1, 100.00, 100.001, 6.505 | first three accepted, last two rejected; a missing value is left to the required check |
 
 ## Day 5: totals and final repayment
 
