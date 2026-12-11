@@ -80,3 +80,107 @@ Prompt or command worth keeping:
   `git branch -D`, which the rules block for the agent.
 
 Time / cost: _TODO_
+
+## Day 2 – Fri 11 Dec – Plan mode and test-first (LP-3 repayment calculator)
+Goal / done when: merged, with at least one agent mistake I caught written in the log. Done: PR #7 squash-merged into
+`main` as `584e64a` with the Build workflow green; INC-11 is a mistake I caught. Not done: my line-by-line review, postponed to the next session (PR #7 was merged
+before it).
+
+What I asked the agent to do:
+- Morning, Claude Desktop:
+  - Asked whether `backlog.md` is a convention, and what Kiro calls it. Then set up spec-driven development the Kiro
+    way, with Claude doing the work: each feature gets `docs/specs/LP-n-<name>/` with `acceptance-criteria.md`,
+    `design.md`, `test-cases.md` and `code.md`, linked by IDs (AC-n, D-n, W-n, TC-n.m). That's close to the classic
+    SDLC and gives a better control loop. The backlog stays, for the why in business language.
+  - Discussed spec drift. I had thought keeping documentation current was the selling point of SDD; the agent called
+    drift its main failure mode. Agreed rule: a behaviour change updates the spec and the code in the same PR, and a
+    deliberate hand change to the code gets its spec change proposed as a diff for approval first.
+  - Moved the project instructions into a tool-agnostic `AGENTS.md`, imported by `CLAUDE.md` (CHG-4). Added
+    `docs/ai-incident.md` with five tags (`DRIFT`, `WRONG`, `SCOPE`, `RULE`, `SECURITY`), and the rule that every agent
+    mistake gets a row.
+  - Backlog: Artemis for messaging and microservices, since it's what I've worked with; DocuSign and valuations as
+    separate services to show integration patterns; core banking (host) integration (LP-19); serviceability with
+    living costs (LP-20); an Open Banking provider as a test fake behind an interface (LP-21); and verifying income
+    and expenses from uploaded bank statements for Level 4. Asked whether to swap PostgreSQL for SQL Server; kept
+    PostgreSQL and added SQL practice to the plan, since my SQL needs a refresh either way.
+  - Kept interview stories in a private document outside the repository, and asked whether the AI configuration work
+    could be a STAR story.
+  - Committed it all as LP-1 (PR #6). Tried to review the PR inside the desktop app; signing in to GitHub there didn't
+    work.
+- Midday, Claude Code in IntelliJ:
+  - Connect IntelliJ's Database tool window to PostgreSQL. There was nothing to connect to: the app runs on in-memory
+    H2, and PostgreSQL only exists while the Testcontainers test runs. The agent started a `loan-portal-db` container
+    and ran the app against it once so Hibernate created the tables.
+  - Asked whether Testcontainers could go, since Rancher Desktop has to run anyway. The agent said to keep it: the
+    repository test recreates its schema and would wipe a shared database. It suggested `compose.yaml` instead.
+  - Fix the table formatting in the learning plan, and turn the daily steps into checkboxes.
+- Afternoon, LP-3 in plan mode, then test-first:
+  - Pushed back on how "at most 2 decimal places" is checked: I wanted a validator driven by `api.yml`, through the
+    generator's mustache templates. Result: `multipleOf` in `api.yml` becomes the project constraint `@MultipleOf`
+    through a template override (D-7, TC-9.3).
+  - Asked for the top 3 designs for the decimal check (generated annotation, hand-written annotation, request
+    interceptor) before going on; kept the generated annotation.
+  - Failing tests first (`5bf33da`), then the calculator and the endpoint (`5096b00`), then the README and CHANGELOG
+    (`05f6afb`); PR #7.
+  - While implementing, the agent found that invalid query parameters gave a 500, not a 400: the generated
+    interfaces carried `@Validated`. Fixed with `useSpringBuiltInValidation`.
+- Late afternoon, a new session after IntelliJ restarted:
+  - "Where were we", then my unanswered question: how can range errors name the field? The agent tested its own
+    answer against the running app, found it was wrong (INC-14), and found the setting that works. Naming the field is
+    a behaviour change to AC-6 to AC-9, so it waits for a spec change.
+  - Postman tests for the repayment API: 24 requests from the worked examples and test cases. To run them from the
+    terminal: installed nvm-windows (winget's package source was broken, so from GitHub), Node 26, then newman. Had
+    to allow local PowerShell scripts for npm (`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`).
+  - A script to build and deploy to Rancher Desktop with PostgreSQL: `compose.yaml`, a `postgres` Spring profile and
+    `scripts/deploy-local.ps1` (PR #8). This covers Day 9's compose step early.
+  - Merged PR #7, merged `main` into the LP-1 branch, and merged PR #8.
+  - Asked whether I'm liable for a public repository. Added an MIT licence, `SECURITY.md` and a "not for production
+    use" note (PR #9), and turned on Dependabot alerts and security updates and private vulnerability reporting. All
+    free for public repositories. Set my git email to the GitHub no-reply address.
+  - Noticed that the loan-applications Postman collection had no amount validation tests: its only error case broke
+    all four fields at once. Added an "Amount limits" folder: the boundaries 1000 and 500000 are accepted, and below,
+    above, negative, missing and non-numeric amounts are each a 400. Testing it showed a real gap: a loan application
+    accepts and stores `25000.123`, because its amount has no `multipleOf: 0.01` in `api.yml`. Added to the backlog
+    as LP-22, not fixed.
+  - Noticed that some repayment errors give a useful detail and others only "Validation failure". Decided to fix it
+    with the LP-3 totals work on Day 5, which reopens the spec, and added it to the LP-3 backlog item.
+  - Postponed my line-by-line review of PR #7 to the next session; the plan's task now links to the PR's diff.
+- Also in Claude Desktop, late afternoon: asked whether my Pro subscription covers this learning plan, and the
+  cheapest way to use the Claude API.
+
+What it got wrong (and how I caught it):
+- **INC-10: a wrong worked example.** A first draft of the spec template gave $3,457.76 total interest for $25,000
+  at 6.5% over 48 months; the right figure is $3,457.98. It caught this itself by recalculating with exact decimals.
+  In a test, it would have locked in the wrong answer.
+- **INC-11: the new path above the existing ones in `api.yml`.** I rejected the edit by accident while asking why
+  `/api/loanApplications` didn't come first. New entries go after existing ones.
+- **INC-12: quoting on Windows PowerShell.** Text with double quotes passed as a command-line argument (a PR body, a
+  commit message) gets split, and the command failed twice. Lesson: pass multi-line text through a file.
+- **INC-13: "I don't carry memory between sessions."** Asked where we were, it rebuilt the state from git and the PR
+  instead of reading the previous session's transcript, and missed my unanswered question. Caught by asking "do you
+  not have a log?".
+- **INC-14: advice it hadn't tried.** It recommended a `problemDetail.*` message key that has no effect. It found this
+  itself when I asked whether the fix would show the field name, and it tested before writing any code.
+- **INC-15: wrong about where a container came from.** It said I had started `loan-portal-db` by hand; the earlier
+  session's agent had. It found this while drafting this entry.
+- **Unclear instructions for `.env`.** "Copy `.env.example` to `.env` and set POSTGRES_PASSWORD" led to the password
+  going into `.env.example`, the committed template. Caught before any commit. Lesson: say which file gets the value
+  and which must stay empty.
+
+What I did wrong:
+- **Renamed `.env.example` to `.env` in IntelliJ** instead of copying it. The rename refactoring also rewrote every
+  reference, including the rule in `AGENTS.md` ("`.env` lists the names"). The agent noticed the changed references
+  before starting the containers, and restored the template and references. Lesson: IntelliJ's rename changes more
+  than the file; check the diff.
+
+Prompt or command worth keeping:
+- "What are the top 3 best designs?": made the agent compare options before building one.
+- "will option 1 provide the problem field name and the problem in the rest api response?": a yes/no question that
+  made the agent test its own advice, and it was wrong.
+- "I was asking a question when intellij restarted, do you not have a log?": transcripts are in
+  `%USERPROFILE%\.claude\projects\`, one folder per working directory and one `.jsonl` file per session. Claude
+  Desktop sessions started in `C:\dev` are under `C--dev`, not `C--dev-loan-portal`.
+- `newman run postman/repayment-estimates.postman_collection.json`: runs a Postman collection from the terminal.
+- `.\scripts\deploy-local.ps1 -SkipTests`: builds and starts the app with PostgreSQL in Rancher Desktop.
+
+Time / cost: 6 hours

@@ -204,6 +204,223 @@
             }
           }
         }
+            ]
+    },
+    {
+      "name": "Amount limits",
+      "description": "api.yml allows 1000 to 500000 for a loan application amount. Each request breaks only the amount, so a 400 can only come from it. The two boundary requests create applications.",
+      "item": [
+        {
+          "name": "Amount 1000.00, the minimum, is accepted (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\u0027Status is 201 Created\u0027, () =\u003e pm.response.to.have.status(201));",
+                  "pm.test(\u0027The amount is stored as sent\u0027, () =\u003e pm.expect(pm.response.json().amount).to.eql(1000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicantName\": \"Ada King\",\n  \"email\": \"ada@example.com\",\n  \"amount\": 1000.00,\n  \"termMonths\": 48\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "loanApplications" ]
+            }
+          }
+        },
+        {
+          "name": "Amount 500000.00, the maximum, is accepted (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\u0027Status is 201 Created\u0027, () =\u003e pm.response.to.have.status(201));",
+                  "pm.test(\u0027The amount is stored as sent\u0027, () =\u003e pm.expect(pm.response.json().amount).to.eql(500000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicantName\": \"Ada King\",\n  \"email\": \"ada@example.com\",\n  \"amount\": 500000.00,\n  \"termMonths\": 48\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "loanApplications" ]
+            }
+          }
+        },
+        {
+          "name": "Amount 999.99, below the minimum (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\u0027Status is 400 Bad Request\u0027, () =\u003e pm.response.to.have.status(400));",
+                  "pm.test(\u0027Body is a problem detail\u0027, () =\u003e {",
+                  "    pm.expect(pm.response.headers.get(\u0027Content-Type\u0027)).to.include(\u0027application/problem+json\u0027);",
+                  "    pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicantName\": \"Ada King\",\n  \"email\": \"ada@example.com\",\n  \"amount\": 999.99,\n  \"termMonths\": 48\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "loanApplications" ]
+            }
+          }
+        },
+        {
+          "name": "Amount 500000.01, above the maximum (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\u0027Status is 400 Bad Request\u0027, () =\u003e pm.response.to.have.status(400));",
+                  "pm.test(\u0027Body is a problem detail\u0027, () =\u003e {",
+                  "    pm.expect(pm.response.headers.get(\u0027Content-Type\u0027)).to.include(\u0027application/problem+json\u0027);",
+                  "    pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicantName\": \"Ada King\",\n  \"email\": \"ada@example.com\",\n  \"amount\": 500000.01,\n  \"termMonths\": 48\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "loanApplications" ]
+            }
+          }
+        },
+        {
+          "name": "Amount -5000.00, negative (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\u0027Status is 400 Bad Request\u0027, () =\u003e pm.response.to.have.status(400));",
+                  "pm.test(\u0027Body is a problem detail\u0027, () =\u003e {",
+                  "    pm.expect(pm.response.headers.get(\u0027Content-Type\u0027)).to.include(\u0027application/problem+json\u0027);",
+                  "    pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicantName\": \"Ada King\",\n  \"email\": \"ada@example.com\",\n  \"amount\": -5000.00,\n  \"termMonths\": 48\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "loanApplications" ]
+            }
+          }
+        },
+        {
+          "name": "Amount missing (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\u0027Status is 400 Bad Request\u0027, () =\u003e pm.response.to.have.status(400));",
+                  "pm.test(\u0027Body is a problem detail\u0027, () =\u003e {",
+                  "    pm.expect(pm.response.headers.get(\u0027Content-Type\u0027)).to.include(\u0027application/problem+json\u0027);",
+                  "    pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicantName\": \"Ada King\",\n  \"email\": \"ada@example.com\",\n  \"termMonths\": 48\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "loanApplications" ]
+            }
+          }
+        },
+        {
+          "name": "Amount that is not a number (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\u0027Status is 400 Bad Request\u0027, () =\u003e pm.response.to.have.status(400));",
+                  "pm.test(\u0027Body is a problem detail\u0027, () =\u003e {",
+                  "    pm.expect(pm.response.headers.get(\u0027Content-Type\u0027)).to.include(\u0027application/problem+json\u0027);",
+                  "    pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicantName\": \"Ada King\",\n  \"email\": \"ada@example.com\",\n  \"amount\": \"abc\",\n  \"termMonths\": 48\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "loanApplications" ]
+            }
+          }
+        }
       ]
     }
   ]
