@@ -170,6 +170,9 @@
 								<useSpringBoot4>true</useSpringBoot4>
 								<useJackson3>true</useJackson3>
 								<openApiNullable>false</openApiNullable>
+								<!-- No @Validated on the interfaces: Spring MVC's own method validation then turns invalid query
+								     parameters into a 400 problem detail; with @Validated they became a 500. -->
+								<useSpringBuiltInValidation>true</useSpringBuiltInValidation>
 								<!-- Pin today's defaults; Jackson's global ObjectMapper decides inclusion and null handling. -->
 								<generateJsonIncludeAnnotations>false</generateJsonIncludeAnnotations>
 								<generateJsonSetterNullsAnnotations>false</generateJsonSetterNullsAnnotations>

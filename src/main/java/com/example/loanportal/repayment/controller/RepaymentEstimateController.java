@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
  * Implements {@link RepaymentEstimatesApi}, which is generated from {@code src/main/resources/api.yml}. Request
@@ -24,7 +25,10 @@ class RepaymentEstimateController implements RepaymentEstimatesApi {
 	@Override
 	public ResponseEntity<RepaymentEstimate> getRepaymentEstimate(BigDecimal amount, BigDecimal annualRate,
 			Integer termMonths) {
-		throw new UnsupportedOperationException("Not implemented yet");
+		BigDecimal monthlyRepayment = this.calculator.monthlyRepayment(amount, annualRate, termMonths);
+		// Echo the inputs with 2 decimals; UNNECESSARY can't round because @MultipleOf already allowed at most 2.
+		return ResponseEntity.ok(new RepaymentEstimate(amount.setScale(2, RoundingMode.UNNECESSARY),
+				annualRate.setScale(2, RoundingMode.UNNECESSARY), termMonths, monthlyRepayment));
 	}
 
 }

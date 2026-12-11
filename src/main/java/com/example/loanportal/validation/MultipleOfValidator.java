@@ -22,7 +22,8 @@ public class MultipleOfValidator implements ConstraintValidator<MultipleOf, BigD
 
 	@Override
 	public boolean isValid(BigDecimal value, ConstraintValidatorContext context) {
-		throw new UnsupportedOperationException("Not implemented yet");
+		// null is left to @NotNull; remainder() is exact, so 100.001 % 0.01 = 0.001, not a rounding artefact.
+		return value == null || value.remainder(this.step).signum() == 0;
 	}
 
 }
