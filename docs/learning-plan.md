@@ -95,7 +95,7 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 
 **Done when:** `CLAUDE.md` and settings are committed, and CI is green.
 
-### Day 2 · Fri 11 Dec · Plan mode and test-first (LP-3 repayment calculator)
+### Day 2 · Fri 11 Dec · Plan mode and test-first (LP-3 repayment calculator) 
 **Skills:** plan mode, test-driven agent workflow, reviewing for money bugs
 
 **Where to work:** Desktop app for plan mode: read and push back on the plan in the Plan pane before approving. IntelliJ for the tests and the review: run the parameterised tests, and use the debugger to inspect `BigDecimal` scale and rounding.
@@ -103,9 +103,11 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 - [x] **10 min**: Plan
 - [x] **30 min**: Write the LP-3 spec in `docs/specs/LP-3-repayment-calculator/`: acceptance criteria, design, test cases with worked examples (e.g. $25,000 at 6.5% over 48 months), and the task list in `code.md`.
 - [x] **20 min**: Plan mode: ask for a plan, push back on anything vague before allowing code.
-- [ ] **30 min**: Agent writes failing parameterised tests from your examples. Check they fail for the right reason.
-- [ ] **40 min**: Agent implements the calculator and the endpoint (via `api.yml`).
+- [x] **30 min**: Agent writes failing parameterised tests from your examples. Check they fail for the right reason.
+- [x] **40 min**: Agent implements the calculator and the endpoint (via `api.yml`).
 - [ ] **40 min**: Review line by line: `double`, missing rounding mode, tests changed to fit the code. Fix, build, merge.
+  Not done yet: PR #7 was merged before the review, so review the merged code in its "Files changed" tab:
+  https://github.com/matahari783089/loan-portal/pull/7/files
 - [ ] **10 min**: Log
 
 **Done when:** merged, with at least one agent mistake you caught written in the log.
@@ -152,6 +154,7 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
 - [ ] **45 min**: Project skill `tests-from-acceptance-criteria`, capturing how you already prompt Copilot from QA test cases.
 - [ ] **45 min**: Skill `money-and-rounding`: your currency rules plus a reference file of edge cases.
 - [ ] **55 min**: Use both skills to add LP-3's "total interest" and "final repayment adjustment". Check the agent loaded them without being told. Merge.
+  Include the backlog's LP-3 item on validation errors that name the field (a behaviour change to AC-6 to AC-9, so spec and code in the same PR). A `messages.properties` fix was tried on Day 2: see INC-14 and the Day 2 log.
 - [ ] **15 min**: Write a short note: what belongs in `AGENTS.md`, in `CLAUDE.md`, in a command, and in a skill.
 - [ ] **10 min**: Log
 
@@ -212,7 +215,7 @@ the N+1, fix it with a fetch join or an entity graph, and check the log shows on
 **Where to work:** Desktop app to connect and use the MCP servers. IntelliJ's Database tool window (Ultimate) to cross-check what the PostgreSQL server reports about the schema.
 
 - [ ] **10 min**: Plan
-- [ ] **35 min**: `compose.yaml` with PostgreSQL and a Spring profile that uses it. Later days add Artemis, the services and the log vault to the same file.
+- [x] **35 min**: `compose.yaml` with PostgreSQL and a Spring profile that uses it. Later days add Artemis, the services and the log vault to the same file. (Done early on Fri 11 Dec, PR #8.)
 - [ ] **50 min**: Connect MCP servers: PostgreSQL (read-only user), GitHub, Microburbs sandbox.
 - [ ] **55 min**: Use them: inspect the schema, create GitHub issues from `backlog.md`, explore one sample suburb.
 - [ ] **20 min**: Document the servers and their permissions in the README.

@@ -25,6 +25,7 @@ Applicants want to see what their loan will cost.
 - Show total repayments and total interest.
 - Amounts are in dollars and cents; rounding must be exact and consistent (the last repayment absorbs any rounding difference).
 - Validate inputs: positive amount, rate between 0% and 25%, term within the existing 6–360 month limits.
+- When an input is rejected, the error names each field that is wrong and the rule it broke (e.g. "amount must be at least 0.01"). Today a missing or non-numeric value is named, but an amount, rate or term that is out of range or has too many decimal places only says "Validation failure". Do this with the totals work, which reopens the spec.
 
 ## LP-4 Users, roles and audit log
 Different people may do different things.
@@ -124,6 +125,12 @@ Applicants can share their bank transactions directly from their bank instead of
 - When a consent expires or is withdrawn, the data from it is deleted, and the deletion is in the audit log.
 - The assessor sees which figures came from Open Banking and which from uploaded documents.
 - Like other slow, callback-driven providers, it runs as its own integration service. Before building, check which aggregators currently offer a free sandbox with test data.
+
+## LP-22 Loan amounts in dollars and cents
+A loan amount is money, so it is always whole cents. Today the repayment estimate rejects an amount like $25,000.123, but a loan application accepts it and stores all three decimal places.
+- A loan application's amount has at most 2 decimal places, when it is created and when it is updated. A finer amount is rejected with the same kind of error as the other amount rules.
+- Amounts in loan applications are returned with exactly 2 decimal places ($1,000.00, not $1,000), as the repayment estimate already does.
+- Decide what happens to applications already stored with more than 2 decimal places: round them, flag them for review, or leave them. Today only test data has them.
 
 ---
 
