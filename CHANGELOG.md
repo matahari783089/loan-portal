@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.2 – 2026-12-11
+- Repayment estimate (LP-3, part 1): `GET /api/repaymentEstimates` returns the monthly repayment for an amount,
+  annual interest rate and term, using exact decimal arithmetic rounded to cents; invalid input is a 400 problem
+  detail. Totals and the final repayment follow in part 2.
+- `multipleOf` in `api.yml` is now enforced: the project's `@MultipleOf` constraint is added to generated code through
+  a generator template override in `src/main/openapi-templates/`
+- Invalid query parameters are a 400 problem detail, not a 500: the generated interfaces no longer carry `@Validated`
+  (`useSpringBuiltInValidation`)
+- Responses leave out fields that have no value instead of sending `null`
+- Specs, agent log and AI incident log under `docs/`; `AGENTS.md` holds the project instructions for any agent
+
 ## 0.0.1 – 2026-12-08
 - Imported the loan application service from the `demo-local` project and renamed it to `loan-portal`
   (package `com.example.loanportal`)

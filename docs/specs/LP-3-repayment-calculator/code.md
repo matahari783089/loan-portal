@@ -8,14 +8,42 @@ requests hold the history.
 
 Each small enough for one agent session. Tests come before code.
 
-- [ ] 1. Add the operation and response schema to `api.yml` (D-6, D-7, D-8); regenerate.
-- [ ] 2. Failing parameterised tests: calculator tests TC-1.1 to TC-4.3, web tests TC-5.1 to TC-9.2, validator test
+- [x] 1. Add the operation and response schema to `api.yml` (D-6, D-7, D-8); regenerate.
+- [x] 2. Failing parameterised tests: calculator tests TC-1.1 to TC-4.3, web tests TC-5.1 to TC-9.2, validator test
   TC-9.3.
-- [ ] 3. Calculator service in `com.example.loanportal.repayment` (D-1, D-2, D-4, D-5, D-9), then the controller
+- [x] 3. Calculator service in `com.example.loanportal.repayment` (D-1, D-2, D-4, D-5, D-9), then the controller
   implementing the generated interface.
-- [ ] 4. Update the README API table and `CHANGELOG.md`.
+- [x] 4. Update the README API table and `CHANGELOG.md`.
 - [ ] Day 5: schedule and totals (D-3, D-4) with TC-10.1 to TC-14.1.
 
 ## Implementation notes
 
-Not started.
+**Day 2 (11 Dec 2026): monthly repayment, AC-1 to AC-9.**
+
+| Design | Where |
+|---|---|
+| D-1, D-2, D-5 | `repayment/service/RepaymentCalculator`: `DECIMAL128` throughout, one `HALF_UP` rounding to cents; the 0% path is chosen with `signum()`, so `0` and `0.00` both take it |
+| D-4 (rounds to $0.00) | `RepaymentCalculator` throws `repayment/exception/AmountTooSmallForTermException` (400) |
+| D-6, D-8 | `api.yml` operation and `RepaymentEstimate` schema; `repayment/controller/RepaymentEstimateController` echoes `amount` and `annualRate` with scale 2 |
+| D-7 | Ranges from `minimum`/`maximum`; decimal places from `multipleOf` through `validation/MultipleOf` and the template override `src/main/openapi-templates/beanValidationCore.mustache` |
+| D-9 | Package `com.example.loanportal.repayment`, by layer |
+
+Changes made during coding:
+
+- **`useSpringBuiltInValidation=true`** in the generator config. With `@Validated` on the generated interfaces,
+  invalid query parameters failed with `ConstraintViolationException`, a 500. Without it, Spring MVC's own method
+  validation returns a 400 problem detail. Request bodies use `@Valid` and are not affected.
+- **`spring.jackson.default-property-inclusion=non_null`**, so the Day 5 fields are left out rather than sent as
+  `null` (D-8). Global, but every other response field is required.
+- **Web tests use the real calculator** (`@Import`), not a mock: several web cases expect computed values.
+- **The template is under `src/main/openapi-templates/`**, not `src/main/resources/`, so it isn't packaged into the
+  jar.
+
+Known limitations:
+
+- A range or decimal-places error has the generic detail "Validation failure" and doesn't name the field. The spec
+  only requires 400 there (AC-6 to AC-9); a missing parameter (AC-5) is named.
+- The template override must be compared with the generator's original on every generator upgrade.
+
+For the reviewer: check that no `double` or `float` appears, including in tests (D-5), and that the expected values in
+`RepaymentCalculatorTest` match the worked examples in `test-cases.md`.

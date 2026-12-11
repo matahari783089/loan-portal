@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.example</groupId>
 	<artifactId>loan-portal</artifactId>
-	<version>0.0.1</version>
+	<version>0.0.2</version>
 	<name>loan-portal</name>
 	<description>Loan origination portal: a learning project for agentic development with Claude Code</description>
 	<url/>
