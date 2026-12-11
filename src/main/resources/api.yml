@@ -1,9 +1,10 @@
 openapi: 3.1.0
 info:
   title: Loan Portal API
-  version: 0.0.1
+  version: 0.0.2
 tags:
   - name: LoanApplications
+  - name: RepaymentEstimates
 paths:
   /api/loanApplications:
     get:
@@ -90,6 +91,46 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+  /api/repaymentEstimates:
+    get:
+      operationId: getRepaymentEstimate
+      tags: [RepaymentEstimates]
+      summary: Estimate the monthly repayment for a principal and interest loan
+      parameters:
+        - name: amount
+          in: query
+          required: true
+          description: Amount borrowed in dollars, at most 2 decimal places
+          schema:
+            type: number
+            minimum: 0.01
+            multipleOf: 0.01
+        - name: annualRate
+          in: query
+          required: true
+          description: Interest rate in percent per year, at most 2 decimal places
+          schema:
+            type: number
+            minimum: 0
+            maximum: 25
+            multipleOf: 0.01
+        - name: termMonths
+          in: query
+          required: true
+          description: Loan term in months
+          schema:
+            type: integer
+            minimum: 6
+            maximum: 360
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepaymentEstimate'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
 components:
   responses:
     ValidationFailed:
@@ -160,3 +201,26 @@ components:
           type: string
         instance:
           type: string
+    RepaymentEstimate:
+      type: object
+      description: >-
+        numberOfRepayments, finalRepayment, totalRepayments and totalInterest are not returned yet; they will become
+        required when the repayment schedule is added.
+      required: [amount, annualRate, termMonths, monthlyRepayment]
+      properties:
+        amount:
+          type: number
+        annualRate:
+          type: number
+        termMonths:
+          type: integer
+        monthlyRepayment:
+          type: number
+        numberOfRepayments:
+          type: integer
+        finalRepayment:
+          type: number
+        totalRepayments:
+          type: number
+        totalInterest:
+          type: number

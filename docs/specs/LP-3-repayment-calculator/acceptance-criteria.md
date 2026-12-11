@@ -1,6 +1,6 @@
 # LP-3 Repayment calculator: acceptance criteria
 
-**Status:** Draft (Draft → Approved → Implemented). The status applies to all four files in this folder.
+**Status:** Approved (Draft → Approved → Implemented). The status applies to all four files in this folder.
 Related: [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-3.
 
 ## User story

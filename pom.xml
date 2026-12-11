@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.example</groupId>
 	<artifactId>loan-portal</artifactId>
-	<version>0.0.1</version>
+	<version>0.0.2</version>
 	<name>loan-portal</name>
 	<description>Loan origination portal: a learning project for agentic development with Claude Code</description>
 	<url/>
@@ -150,6 +150,8 @@
 						<configuration>
 							<inputSpec>${project.basedir}/src/main/resources/api.yml</inputSpec>
 							<generatorName>spring</generatorName>
+							<!-- Overrides of individual generator templates; see the comment at the top of each file. -->
+							<templateDirectory>${project.basedir}/src/main/openapi-templates</templateDirectory>
 							<apiPackage>com.example.loanportal.api</apiPackage>
 							<modelPackage>com.example.loanportal.api.model</modelPackage>
 							<generateApiTests>false</generateApiTests>
@@ -168,6 +170,9 @@
 								<useSpringBoot4>true</useSpringBoot4>
 								<useJackson3>true</useJackson3>
 								<openApiNullable>false</openApiNullable>
+								<!-- No @Validated on the interfaces: Spring MVC's own method validation then turns invalid query
+								     parameters into a 400 problem detail; with @Validated they became a 500. -->
+								<useSpringBuiltInValidation>true</useSpringBuiltInValidation>
 								<!-- Pin today's defaults; Jackson's global ObjectMapper decides inclusion and null handling. -->
 								<generateJsonIncludeAnnotations>false</generateJsonIncludeAnnotations>
 								<generateJsonSetterNullsAnnotations>false</generateJsonSetterNullsAnnotations>

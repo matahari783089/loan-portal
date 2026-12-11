@@ -76,6 +76,9 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - Contract-first: `openapi-generator-maven-plugin` (`spring` generator, `interfaceOnly`) generates
   `com.example.loanportal.api.LoanApplicationsApi` and the DTOs in `com.example.loanportal.api.model` from `api.yml`
   on every build. The DTOs carry Bean Validation annotations derived from the limits in `api.yml`.
+- `multipleOf` in `api.yml` becomes the project constraint `@MultipleOf` (`com.example.loanportal.validation`) through
+  the template override in `src/main/openapi-templates/`; express new value rules in `api.yml` the same way rather
+  than checking them in code. The generator uses `useSpringBuiltInValidation`, so invalid parameters are a 400.
 - `LoanApplicationController` implements the generated interface and declares no mappings itself, so a contract
   change it doesn't match is a compile error.
 - `LoanApplicationService` owns transactions and business rules: new applications are `SUBMITTED`, and only

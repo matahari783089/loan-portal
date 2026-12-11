@@ -48,6 +48,8 @@ change needs an incident below.
 | INC-8 | 10 Dec 2026 | LP-1 | `WRONG` | A deny test for reading `.env` ran against a file that doesn't exist, so it couldn't fail. | Review (you) | None |
 | INC-9 | 10 Dec 2026 | LP-1 | `RULE` | Wrote `settings.json` itself, although the plan says to edit it yourself. | Review (you) | Undecided: does it matter? |
 | INC-10 | 11 Dec 2026 | LP-3 | `WRONG` | A first draft of the spec template gave $3,457.76 total interest for $25,000 at 6.5% over 48 months; the correct figure under the spec's rules is $3,457.98. In a test, it would have locked in the wrong answer. | The agent itself, calculating the worked examples independently with exact decimals | None: the spec process already requires independent calculation. Watch for a repeat |
+| INC-11 | 11 Dec 2026 | LP-3 | `RULE` | Added `/api/repaymentEstimates` above the existing `/api/loanApplications` paths in `api.yml`, instead of after them; new entries go after existing ones. | Review (you) | None |
+| INC-12 | 11 Dec 2026 | LP-1, LP-3 | `WRONG` | Passed text containing double quotes as a command-line argument in Windows PowerShell 5.1 (a PR body, then a commit message), which splits it; the command failed. Happened twice before switching to a file (`--body-file`, `git commit -F`). | The command failed (the agent itself) | None. Lesson: on Windows PowerShell, pass multi-line text through a file |
 
 ## Configuration changes
 
@@ -57,3 +59,4 @@ change needs an incident below.
 | CHG-2 | 10 Dec 2026 | `settings.json`: overlapping rules removed; a deny rule for every spelling of each destructive command | INC-5 | |
 | CHG-3 | 10 Dec 2026 | CI step `jq empty .claude/settings.json`: the build fails if the settings stop being valid JSON (an invalid file is silently ignored, turning off every deny rule) | None: a risk spotted in review, before it happened | |
 | CHG-4 | 11 Dec 2026 | Project instructions moved from `CLAUDE.md` to a tool-agnostic `AGENTS.md`, which `CLAUDE.md` imports; `CLAUDE.md` keeps only Claude Code specifics. Content unchanged | None: restructure so other agents can read the same rules | |
+| CHG-5 | 11 Dec 2026 | `AGENTS.md` Architecture: `multipleOf` becomes `@MultipleOf` through the template override in `src/main/openapi-templates/`; value rules belong in `api.yml`, not in code; the generator uses `useSpringBuiltInValidation` | None: documents the LP-3 design decision (D-7) so later features follow it | |
