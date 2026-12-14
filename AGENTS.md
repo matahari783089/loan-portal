@@ -15,16 +15,25 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 - Commit messages start with a ticket number, e.g. `LP-12: Add repayment calculator`.
 - Each version gets a `CHANGELOG.md` entry summarising its main changes.
 - Never read, print or commit `.env`. Secrets come from environment variables; `.env.example` lists the names.
+- Markdown tables are formatted as IntelliJ formats them: cells padded so every column lines up, and a separator row
+  of dashes the full column width. After editing any table, run
+  `jshell -q -R-Dfiles="<file>;<file>" scripts/format-md-tables.jsh` on the changed files; don't pad by hand.
 
 ## Specs and changes
 
 - `docs/backlog.md` says what to build and why, in business language. Each feature being built has a folder
   `docs/specs/LP-n-<name>/` with four files, linked by IDs:
   - `acceptance-criteria.md`: user story, inputs, `AC-n`, out of scope, and the status (Draft, Approved, Implemented);
-  - `design.md`: rules, API change and decisions, `D-n`, each naming the ACs it serves;
+  - `design.md`: rules, API change and decisions, `D-n`, each naming the ACs it serves; plus these sections, each
+    filled in or saying why it doesn't apply: *Context and fit* (where the feature sits in `docs/architecture.md`,
+    which ADRs apply), *Security and privacy* (who may call it, personal data, input limits and abuse, logging and
+    audit), *Data* (what is stored, for how long) and *Non-functional* (performance, availability, observability);
   - `test-cases.md`: worked examples `W-n` and test cases `TC-n.m`, each naming its AC; a test's display name starts
     with its TC ID;
   - `code.md`: the task list and short implementation notes.
+- `docs/architecture.md` describes the whole system and its cross-cutting rules; a feature that changes any of it
+  updates it in the same pull request. A significant decision (architecture style, database, messaging, security
+  approach) gets an ADR in `docs/adr/`; an accepted ADR is never edited, only superseded by a new one.
 - Once a spec exists, it decides the behaviour, not the backlog or the existing code. A change to one file flows to the
   others: an AC change updates design, test cases, tests and code.
 - Decide which kind of change a task is before starting, and say which:
@@ -79,6 +88,9 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - `multipleOf` in `api.yml` becomes the project constraint `@MultipleOf` (`com.example.loanportal.validation`) through
   the template override in `src/main/openapi-templates/`; express new value rules in `api.yml` the same way rather
   than checking them in code. The generator uses `useSpringBuiltInValidation`, so invalid parameters are a 400.
+- Every number and string in a request has an upper bound in `api.yml`. Bean Validation runs every constraint, even
+  on a value another constraint rejects, so a constraint's own check must not get slower as the value grows (LP-3
+  D-10).
 - `LoanApplicationController` implements the generated interface and declares no mappings itself, so a contract
   change it doesn't match is a compile error.
 - `LoanApplicationService` owns transactions and business rules: new applications are `SUBMITTED`, and only

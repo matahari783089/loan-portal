@@ -1,0 +1,181 @@
+# Architecture
+
+How loan-portal is built, the decisions behind it, and the rules every feature follows. It describes the system as it
+is now and marks what is planned. Each feature's own design is in its spec (`docs/specs/LP-n-*/design.md`), which
+links back here; significant decisions are recorded as ADRs in [docs/adr/](adr/).
+
+Outline based on arc42, with C4-style diagrams. Keep it current: a feature that changes anything here updates this file
+in the same pull request.
+
+## 1. Purpose and quality goals
+
+loan-portal handles loan applications from submission through assessment to a signed contract and a settled loan.
+It is a learning project modelled on a real lending platform: not deployed, and holding synthetic data only (see
+[SECURITY.md](../SECURITY.md)).
+
+Quality goals, in priority order:
+
+| Goal                    | What it means here                                                                                                                      |
+|-------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| Correct money           | Amounts are exact to the cent; rounding is defined in the spec and tested against independently calculated examples.                    |
+| Security and privacy    | Applications hold personal and financial data. Only the people who need it see it, and inputs can't be used to attack the service.      |
+| Traceability            | Every decision on an application can be explained later: who did what, when, and under which rules.                                     |
+| Resilience to providers | A slow or failing third party (e-signature, valuation, core banking) never blocks or corrupts an application.                           |
+| Changeability           | Features are added one at a time by humans and AI agents, so the code must make the right change easy and the wrong one fail the build. |
+
+## 2. Constraints
+
+- Java 25, Spring Boot 4, Maven; PostgreSQL 16 ([ADR 0003](adr/0003-postgresql.md)).
+- Free sandboxes only for third parties; where none exists (title search, credit bureau, core banking), a simulator.
+- Synthetic data only: no real customers, documents or licensed benchmark data.
+
+## 3. Context
+
+Who uses the system and what it talks to. Dashed lines are planned.
+
+```mermaid
+flowchart LR
+    applicant([Applicant])
+    assessor([Assessor / Manager])
+    lp[loan-portal]
+    abn[ABN Lookup]
+    val[Valuation provider<br/>Domain API]
+    title[Title search<br/>simulated]
+    bureau[Credit bureau<br/>simulated]
+    esign[E-signature<br/>DocuSign, Dropbox Sign]
+    host[Core banking<br/>simulated]
+    cdr[Open Banking<br/>aggregator]
+    applicant --> lp
+    assessor -.-> lp
+    lp -.-> abn
+    lp -.-> val
+    lp -.-> title
+    lp -.-> bureau
+    lp -.-> esign
+    lp -.-> host
+    lp -.-> cdr
+```
+
+Today only the applicant-facing API exists, and no external system is connected. Integrations arrive with their
+features (LP-5 to LP-8, LP-19, LP-21, LP-23); [integrations.md](integrations.md) lists the free test options.
+
+## 4. Building blocks
+
+**Now:** one Spring Boot application, the core, organised by feature:
+
+| Package           | Responsibility                                                                                        |
+|-------------------|-------------------------------------------------------------------------------------------------------|
+| `loan`            | Loan applications: submit, read, update. Controller, service, mapper, entity, repository, exceptions. |
+| `repayment`       | Repayment estimates (LP-3): a pure calculation, nothing stored.                                       |
+| `validation`      | Constraints shared by features, such as `@MultipleOf`.                                                |
+| `api` (generated) | Interfaces and DTOs generated from `api.yml` on every build.                                          |
+
+Features depend on `validation` and the generated `api`, never on each other's internals; a feature that needs
+another's data goes through that feature's service.
+
+**Planned:** the core stays one deployable ([ADR 0001](adr/0001-modular-monolith.md)). Integrations with slow,
+callback-driven providers (e-signature, valuation, Open Banking) become separate services that talk to the core through
+ActiveMQ Artemis, with an outbox so a database commit and its message can't disagree. That decision is due in
+ADR 0004 (Day 13); synchronous lookups (ABN, title) stay adapters inside the core.
+
+```mermaid
+flowchart LR
+    core[core: loan-portal]
+    db[(PostgreSQL)]
+    mq{{Artemis}}
+    es[esign-service]
+    vs[valuation-service]
+    core --- db
+    core -.-> mq
+    mq -.-> es
+    mq -.-> vs
+```
+
+## 5. Runtime: how a request flows
+
+```
+HTTP request
+  → generated interface (from api.yml): binding and Bean Validation; invalid input is a 400 problem detail
+  → controller (implements the interface, no mappings of its own)
+  → service (transaction, business rules, Clock for time)
+  → repository (JPA) → database
+  ← DTO via the MapStruct mapper; entities never leave the service layer
+```
+
+Business rule violations are exceptions extending `ErrorResponseException` (for example 409 when an application can't
+be changed in its status), so every error is an RFC 9457 problem detail without a `@ControllerAdvice`.
+
+## 6. Deployment
+
+| Where                             | How                                                                  | Database                                                         |
+|-----------------------------------|----------------------------------------------------------------------|------------------------------------------------------------------|
+| IDE or `mvnw.cmd spring-boot:run` | one JVM                                                              | in-memory H2 (default) or PostgreSQL with the `postgres` profile |
+| Local containers                  | `compose.yaml`: app and PostgreSQL 16, ports bound to 127.0.0.1 only | PostgreSQL, data in a named volume                               |
+| CI                                | GitHub Actions: `./mvnw -B verify`, Testcontainers PostgreSQL        | throwaway                                                        |
+| Cloud                             | planned (AWS)                                                        |                                                                  |
+
+## 7. Cross-cutting concepts
+
+### API
+
+- Contract-first ([ADR 0002](adr/0002-contract-first-api.md)): `api.yml` is changed first; the generated interface
+  makes any mismatch a compile error.
+- Value rules (ranges, lengths, decimal places) are written in `api.yml`, not in code, so clients see them too.
+- Every number and string in a request has an upper bound, so the work one request causes is bounded. A rule's own
+  check must not cost more as the value grows (LP-3 D-10).
+- Errors are `application/problem+json`.
+
+### Money
+
+`BigDecimal` with an explicit scale and rounding mode, never `double` or `float`; intermediate results at
+`MathContext.DECIMAL128`; rounding only where the spec says.
+
+### Security
+
+| Concern          | Now                                                                                                      | Planned                                                                                                                        |
+|------------------|----------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| Authentication   | **None. Every endpoint is open.** Acceptable only because nothing is deployed and the data is synthetic. | LP-4: every endpoint requires a signed-in user, except an explicit allow list (the repayment estimate).                        |
+| Authorisation    | None.                                                                                                    | LP-4: roles Applicant, Assessor, Manager; applicants see only their own applications; checked in the service, tested per role. |
+| Input validation | Bean Validation from `api.yml` on every request; bounded inputs.                                         | LP-11: OWASP Top 10 tests.                                                                                                     |
+| Secrets          | Environment variables or a git-ignored `.env`; GitHub secret scanning with push protection.              | A secrets manager in the cloud.                                                                                                |
+| Transport        | Local only; container ports bound to 127.0.0.1.                                                          | TLS at the load balancer.                                                                                                      |
+| Dependencies     | Dependabot alerts and security updates.                                                                  | LP-11: scanning, SBOM and an AI security review on every pull request.                                                         |
+| Abuse            | None.                                                                                                    | Rate limiting at the gateway, with LP-4.                                                                                       |
+
+### Personal data and privacy
+
+Loan applications hold personal data (name, email) and, later, financial data (income, expenses, statements, credit
+reports). Rules: collect only what a feature needs; never log personal data beyond ids
+([security-operations.md](security-operations.md)); send a third party or an AI service only the fields it needs
+(LP-9, LP-12); delete data from a source when its consent ends (LP-21). Retention periods are decided with LP-4.
+
+### Logging, audit and time
+
+- Security events, their format and how they are kept tamper-evident: [security-operations.md](security-operations.md).
+- Every status change records before, after, who and when (LP-2); the audit log for sensitive actions comes with LP-4.
+- Time comes from an injected `Clock`, so tests control it and every timestamp is UTC.
+
+### Persistence
+
+JPA with Hibernate. The schema is created by Hibernate (`ddl-auto`) for now; versioned migrations (Flyway) replace it
+before any shared database. `open-in-view` is off, so no lazy loading happens outside a transaction.
+
+## 8. Decisions
+
+| ADR                                    | Decision                                                                    | Status        |
+|----------------------------------------|-----------------------------------------------------------------------------|---------------|
+| [0001](adr/0001-modular-monolith.md)   | Start as a modular monolith; extract a service only where it earns its keep | Accepted      |
+| [0002](adr/0002-contract-first-api.md) | Contract-first API from OpenAPI                                             | Accepted      |
+| [0003](adr/0003-postgresql.md)         | PostgreSQL rather than SQL Server                                           | Accepted      |
+| 0004                                   | Integration services and messaging (Artemis, outbox)                        | Due on Day 13 |
+
+## 9. Risks and technical debt
+
+| Item                                                       | Why it matters                                                 | Plan                                    |
+|------------------------------------------------------------|----------------------------------------------------------------|-----------------------------------------|
+| No authentication                                          | Anyone can read every application.                             | LP-4, before anything is deployed.      |
+| `email` has no maximum length in `api.yml`                 | Unbounded input, against the rule in 7.                        | Fix with LP-2's application changes.    |
+| Validation errors for ranges say only "Validation failure" | Clients can't tell which field is wrong.                       | Done with LP-3's totals work.           |
+| Schema created by Hibernate                                | No reviewable, repeatable schema changes.                      | Flyway before a shared database.        |
+| Generator template override                                | Must be compared with the original on every generator upgrade. | Checked on each upgrade (LP-3 code.md). |
+| Responses leave out null fields globally                   | A future optional field can't be sent as an explicit null.     | Revisit if a feature needs it.          |
