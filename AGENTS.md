@@ -62,6 +62,20 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
   incident it responds to.
 - Never edit or delete earlier rows; add a new row to correct one.
 
+## Working rules for agents
+
+- Before choosing a fix, search `docs/ai-incident.md` for the same approach: a fix that already failed once is
+  recorded there (INC-25 repeated INC-14).
+- Back every claim about how running code behaves with the evidence that decides it: the log line, the HTTP response,
+  the test result. A setting or profile that usually goes with it is not evidence (INC-16). Try a framework setting
+  in the running app before recommending it (INC-14).
+- Test a command or script in the shell that will run it. Project scripts run in Windows PowerShell 5.1, which drops
+  inner double quotes from arguments to native programs; pass multi-line text such as commit messages and pull
+  request bodies through a file (`git commit -F`, `gh pr create --body-file`) (INC-12, INC-20).
+- One branch and pull request per task, with follow-ups on the same branch. Check the current branch before every
+  commit (INC-22), and show the user the diff before each commit and the whole branch before each merge; commit or
+  merge only on their approval.
+
 ## Commands
 
 Use the Maven wrapper (`mvnw.cmd` on Windows, `./mvnw` elsewhere); there is no separate Maven install.
