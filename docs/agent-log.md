@@ -247,8 +247,9 @@ Prompt or command worth keeping:
 - `jshell -q -R-Dfrom=2026-12-14 scripts/session-time.jsh`: active time for a day.
 - `git branch -vv`: local branches whose remote branch is "gone" were merged and can be deleted.
 
-Time: planned 3 h; active 2 h 55 min from `scripts/session-time.jsh` (09:58 to 15:46, 5 h 47 min span), plus my
-time reviewing and testing in IntelliJ. Most of it was unplanned: the architecture documents, the security fix, the
-plan shift, splitting into seven pull requests, and Fix 1 of the review, which took about 40 minutes instead of 30
-because its first approach failed.
+Time: planned 3 h; active 3 h 48 min from `scripts/session-time.jsh` (09:58 to 16:41, 6 h 42 min span; +27%), plus
+my time reviewing and testing in IntelliJ. Most of it was unplanned: the architecture documents, the security fix,
+the plan shift, splitting into seven pull requests, and Fix 1 of the review, which took about 40 minutes instead of
+30 because its first approach failed. The last 53 minutes, after this entry was first written, went to branch
+cleanup, interview stories and a prompt lessons document.
 Cost: Pro subscription.
