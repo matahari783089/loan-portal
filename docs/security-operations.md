@@ -31,16 +31,16 @@ The SOC can only detect what the application records. Making the app observable 
 
 ### Security events to log
 
-| Event | Why the SOC cares |
-|---|---|
-| Login success and failure | Password guessing, credential stuffing, logins from unusual places |
-| Access denied (authorisation failure) | A user probing for records that aren't theirs (IDOR) |
-| Role or permission change | Privilege escalation |
-| Status changes, approvals, declines | Fraud, or a compromised assessor account |
-| Data export or bulk read | Data theft |
-| Validation failures on suspicious input | Injection attempts and scanning |
-| Calls to external services failing repeatedly | Outage, or tampering with an integration |
-| AI summary requests (LP-9) | What data was sent to an AI service, by whom |
+| Event                                         | Why the SOC cares                                                  |
+|-----------------------------------------------|--------------------------------------------------------------------|
+| Login success and failure                     | Password guessing, credential stuffing, logins from unusual places |
+| Access denied (authorisation failure)         | A user probing for records that aren't theirs (IDOR)               |
+| Role or permission change                     | Privilege escalation                                               |
+| Status changes, approvals, declines           | Fraud, or a compromised assessor account                           |
+| Data export or bulk read                      | Data theft                                                         |
+| Validation failures on suspicious input       | Injection attempts and scanning                                    |
+| Calls to external services failing repeatedly | Outage, or tampering with an integration                           |
+| AI summary requests (LP-9)                    | What data was sent to an AI service, by whom                       |
 
 ### How to log them
 
@@ -75,18 +75,18 @@ were out of the agents' reach.
 
 ### Local practice → AWS
 
-What you build on your laptop on Day 16, and how the same control is done in AWS.
+What you build on your laptop on Day 17, and how the same control is done in AWS.
 
-| Control | Local (Day 16) | AWS |
-|---|---|---|
-| Append-only audit table | PostgreSQL: app user has INSERT and SELECT only; trigger rejects UPDATE, DELETE, TRUNCATE | Same on RDS or Aurora PostgreSQL; add `pgaudit` with logs exported to CloudWatch Logs, or Database Activity Streams |
-| Tamper evidence | Hash chain (`prev_hash`, `hash`) plus a verifier and tests | Same in the app; for AWS API activity, CloudTrail log file integrity validation (signed digest files) |
-| Logs out of the actor's reach | Fluent Bit ships security events to a separate S3-compatible vault; the app has no vault credentials | Fluent Bit / FireLens or the CloudWatch agent → CloudWatch Logs, forwarded (subscription filter or Firehose) to S3 in a separate **log-archive account** |
-| Write once | Bucket with Object Lock, compliance mode, 1-day retention | S3 Object Lock in compliance mode on the log-archive bucket, with versioning; retention set to your regulatory period |
-| Least privilege | App and agent users have no delete rights; deny rules and OS separation for the agent | IAM roles without `logs:Delete*`, `logs:PutRetentionPolicy`, `s3:DeleteObject*`, `cloudtrail:StopLogging`; an organisation **SCP** that denies these to everyone except a break-glass role |
-| Independent record of agent actions | Claude Code hook writes every tool call outside the repo | Agent runs under its own IAM role; CloudTrail records every API call with that role's session name; VPC Flow Logs and API Gateway access logs record traffic |
-| Alert on tampering and silence | `scripts/check-logs`: broken chain, or no events for N minutes | CloudWatch alarm on a drop in `IncomingLogEvents`; EventBridge rules on `StopLogging`, `DeleteTrail`, `PutBucketPolicy`, `DeleteLogGroup`; GuardDuty and Security Hub findings |
-| Human approval for destructive actions | Agent recommends only; you run the action | Approval step (e.g. Step Functions waiting for a person, or a change-management ticket) before the action role can act |
+| Control                                | Local (Day 17)                                                                                       | AWS                                                                                                                                                                                        |
+|----------------------------------------|------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Append-only audit table                | PostgreSQL: app user has INSERT and SELECT only; trigger rejects UPDATE, DELETE, TRUNCATE            | Same on RDS or Aurora PostgreSQL; add `pgaudit` with logs exported to CloudWatch Logs, or Database Activity Streams                                                                        |
+| Tamper evidence                        | Hash chain (`prev_hash`, `hash`) plus a verifier and tests                                           | Same in the app; for AWS API activity, CloudTrail log file integrity validation (signed digest files)                                                                                      |
+| Logs out of the actor's reach          | Fluent Bit ships security events to a separate S3-compatible vault; the app has no vault credentials | Fluent Bit / FireLens or the CloudWatch agent → CloudWatch Logs, forwarded (subscription filter or Firehose) to S3 in a separate **log-archive account**                                   |
+| Write once                             | Bucket with Object Lock, compliance mode, 1-day retention                                            | S3 Object Lock in compliance mode on the log-archive bucket, with versioning; retention set to your regulatory period                                                                      |
+| Least privilege                        | App and agent users have no delete rights; deny rules and OS separation for the agent                | IAM roles without `logs:Delete*`, `logs:PutRetentionPolicy`, `s3:DeleteObject*`, `cloudtrail:StopLogging`; an organisation **SCP** that denies these to everyone except a break-glass role |
+| Independent record of agent actions    | Claude Code hook writes every tool call outside the repo                                             | Agent runs under its own IAM role; CloudTrail records every API call with that role's session name; VPC Flow Logs and API Gateway access logs record traffic                               |
+| Alert on tampering and silence         | `scripts/check-logs`: broken chain, or no events for N minutes                                       | CloudWatch alarm on a drop in `IncomingLogEvents`; EventBridge rules on `StopLogging`, `DeleteTrail`, `PutBucketPolicy`, `DeleteLogGroup`; GuardDuty and Security Hub findings             |
+| Human approval for destructive actions | Agent recommends only; you run the action                                                            | Approval step (e.g. Step Functions waiting for a person, or a change-management ticket) before the action role can act                                                                     |
 
 Claude Code's deny rules and hooks help, but they are not a security boundary on their own: an agent that can run
 shell commands can reach anything its operating-system user can. The real boundary is where the agent runs and
@@ -94,10 +94,10 @@ with which permissions (a separate OS user or container locally; a separate IAM 
 
 ## How this shows up in the learning plan
 
-| Day | Work |
-|---|---|
-| 7 | Audit log of sensitive actions (LP-4), insert-only from the start |
-| 8 | Structured security-event logging using the table above |
-| 15 | Automated security checks in CI |
-| 16 | Tamper-proof logs: append-only, hash-chained audit table; Object Lock log vault; audit trail of your own agent; alerts on tampering and silence |
-| 17 | A mini agentic SOC: a headless agent checks the chain, triages the security log, resists a planted instruction, and writes an incident summary |
+| Day | Work                                                                                                                                            |
+|-----|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| 7   | Audit log of sensitive actions (LP-4), insert-only from the start                                                                               |
+| 8   | Structured security-event logging using the table above                                                                                         |
+| 15  | Automated security checks in CI                                                                                                                 |
+| 16  | Tamper-proof logs: append-only, hash-chained audit table; Object Lock log vault; audit trail of your own agent; alerts on tampering and silence |
+| 17  | A mini agentic SOC: a headless agent checks the chain, triages the security log, resists a planted instruction, and writes an incident summary  |
