@@ -100,10 +100,11 @@ paths:
         - name: amount
           in: query
           required: true
-          description: Amount borrowed in dollars, at most 2 decimal places
+          description: Amount borrowed in dollars, up to 100,000,000.00, at most 2 decimal places
           schema:
             type: number
             minimum: 0.01
+            maximum: 100000000
             multipleOf: 0.01
         - name: annualRate
           in: query
