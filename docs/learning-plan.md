@@ -107,10 +107,10 @@ Claude Code changes often. When a command or setting below doesn't behave as des
 - [x] **20 min**: Plan mode: ask for a plan, push back on anything vague before allowing code.
 - [x] **30 min**: Agent writes failing parameterised tests from your examples. Check they fail for the right reason.
 - [x] **40 min**: Agent implements the calculator and the endpoint (via `api.yml`).
-- [ ] **40 min**: Review line by line: `double`, missing rounding mode, tests changed to fit the code. Fix, build, merge.
+- [x] **40 min**: Review line by line: `double`, missing rounding mode, tests changed to fit the code. Fix, build, merge.
   Not done yet: PR #7 was merged before the review, so review the merged code in its "Files changed" tab:
   https://github.com/matahari783089/loan-portal/pull/7/files
-- [ ] **10 min**: Log
+- [x] **10 min**: Log
 
 **Done when:** merged, with at least one agent mistake you caught written in the log.
 
@@ -131,10 +131,10 @@ day went to work that wasn't planned, started by questions in review:
   a git stash for its own pull request).
 - [x] Unplanned: `scripts/format-md-tables.jsh` and the table rule (INC-19, CHG-7); `scripts/session-time.jsh` for
   planned against actual time; `/eod` added to Day 5.
-- [ ] **15 min**: Run `RepaymentEstimateControllerTest` and `MultipleOfValidatorTest` in IntelliJ, then split the
+- [x] **15 min**: Run `RepaymentEstimateControllerTest` and `MultipleOfValidatorTest` in IntelliJ, then split the
   branch into pull requests: LP-3 security fix; LP-1 architecture documents; LP-1 plan and tooling. Commit the LP-2
   backlog rewrite from the stash as a fourth. Read each diff before merging.
-- [ ] **35 min**: Carried over from Day 2: fix the local deployment (INC-16), so old containers never outlive a new
+- [x] **35 min**: Carried over from Day 2: fix the local deployment (INC-16), so old containers never outlive a new
   deployment. The running app uses in-memory H2, not PostgreSQL: its image was built from the LP-3 branch, which
   didn't have `application-postgres.properties`. And `localhost:5432` belongs to `loan-portal-db`, an older container
   an agent started with `docker run` (INC-15), which compose doesn't know about. One pull request (LP-1):
@@ -146,9 +146,10 @@ day went to work that wasn't planned, started by questions in review:
   - You add a deny rule for `docker run` to `.claude/settings.json` yourself, and record the change (CHG) against
     INC-15 and INC-16.
   - Run `.\scripts\deploy-local.ps1 -SkipTests` on `main`; `POSTGRES_PORT` isn't needed, as 5432 is now free. Point
-    DBeaver at `localhost:5432`, run the Postman collections again and check the rows appear.
-- [ ] **40 min**: Carried over from Day 2: the line-by-line review of PR #7 (see Day 2).
-- [ ] **10 min**: Log, including the time report from `scripts/session-time.jsh`.
+    DBeaver at `localhost:5432`, run the Postman collections again and check the rows appear. (Deployed; the DBeaver
+    and Postman check is still yours.)
+- [x] **40 min**: Carried over from Day 2: the line-by-line review of PR #7 (see Day 2). Two findings, fixed in PR #19.
+- [x] **10 min**: Log, including the time report from `scripts/session-time.jsh`.
 
 **Done when:** the four pull requests are merged, the app runs on PostgreSQL with no stray containers, and PR #7 is
 reviewed.
@@ -185,7 +186,9 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
 - [ ] **50 min**: Use `/new-endpoint` to add `GET /api/loanApplications/{id}/history`.
 - [ ] **30 min**: Fix the commands wherever the agent misread them; rerun the step that went wrong; merge.
 - [ ] **20 min**: Write `/eod`, the end-of-day command, in `.claude/commands/eod.md` yourself. In order:
-  1. Loose ends: uncommitted changes, stashes, unpushed branches, open pull requests and their checks.
+  1. Loose ends: uncommitted changes, stashes, unpushed branches, open pull requests and their checks. Delete local
+     branches whose pull request is merged (git shows their remote branch as "gone"); list unmerged branches and
+     stashes and ask what to do with each, never deleting them.
   2. Security: review only today's changes (the diff since the day's first commit), and list open Dependabot alerts with `gh`. Report, don't fix.
   3. Rules: code changed without a spec update, `CHANGELOG.md` not updated, tables not formatted, an agent mistake from today not in `docs/ai-incident.md`.
   4. Learning plan: tick today's tasks that are done, with the evidence (commit, pull request or file); move unfinished ones to the next day. Show it as a proposed diff and wait for approval.
