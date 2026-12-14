@@ -162,8 +162,17 @@ reviewed.
 **Where to work:** Desktop app: the spec interview, then one new session per task in the sidebar, which is the easy way to start each task with a clear context. IntelliJ for the final review and full build.
 
 - [ ] **10 min**: Plan
+- [ ] **15 min**: Added on the day: a "Working rules for agents" section in `AGENTS.md`, so every tool follows what
+  only Claude's memory holds today: check `docs/ai-incident.md` before choosing a fix (INC-25); back every claim about
+  running behaviour with the deciding evidence, such as the log line or the response (INC-14, INC-16); test commands
+  in the shell that will run them (INC-12, INC-20); one branch and pull request per task, with each commit reviewed
+  before it's made, and the branch checked first (INC-22). Record it as CHG-11.
 - [ ] **25 min**: Ask the agent to interview you about LP-2, starting from the rewritten backlog item (open question: is On hold, from LP-19, a status of its own?); it writes the spec from your answers. Edit it.
 - [ ] **15 min**: Split into tasks an agent can each finish alone: state machine, persistence and history, API, tests.
+- [ ] **45 min**: Added on the day: Flyway, before LP-2 changes the schema. The `postgres` profile uses
+  `ddl-auto=update`, which can add columns but never rename or remove them. `V1` creates today's schema (compare it
+  with what Hibernate generated in PostgreSQL), and Hibernate switches to `validate`; LP-2's persistence task then adds
+  `V2`. Keep the repository test's own schema setting and its reason (see the comment in the test).
 - [ ] **100 min**: Build the tasks one per session (about 25 min each): clear the context between tasks, start each with the spec and the task, review before moving on.
 - [ ] **20 min**: Full build, final review, merge.
 - [ ] **10 min**: Log
@@ -186,6 +195,9 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
   only) with `docs/specs/`: what its spec, plan and task templates and its "constitution" cover that yours don't, and
   what to borrow into `spec`. Use the feature prompt from your prompt lessons doc as the other input. Read only:
   don't install Spec Kit or any of its community extensions.
+- [ ] **15 min**: A spec template in `docs/specs/_template/`: the four files with their required headings, and
+  placeholders for EARS acceptance criteria and properties `P-n`. The `spec` command starts every spec from it, so none
+  starts without a slot for architecture or security (INC-18).
 - [ ] **60 min**: Write three commands in `.claude/commands/`: `spec` (backlog item → acceptance criteria and spec), `new-endpoint` (api.yml → generate → controller → tests → CHANGELOG), `commit` (writes an `LP-n:` message from the diff).
 - [ ] **50 min**: Use `/new-endpoint` to add `GET /api/loanApplications/{id}/history`.
 - [ ] **30 min**: Fix the commands wherever the agent misread them; rerun the step that went wrong; merge.
@@ -202,6 +214,9 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
   7. Summary: done, open, and the first thing tomorrow.
 
   Guardrails in the command: never commit, push or merge; don't run Maven tests (ask you to run them in IntelliJ); change nothing in step 4 or 6 without your approval. It is AI configuration, so record it as a CHG.
+- [ ] **20 min**: Write `/start-day`, the partner of `/eod`, in `.claude/commands/start-day.md`: list the deny rules in
+  effect (and stop if there are none, as in INC-21); git state and open pull requests; yesterday's open items from the
+  log and the plan; today's tasks; and the past incidents that apply to them. Report only. Record it as a CHG.
 - [ ] **10 min**: Log, by running `/eod` for the first time. Fix anything it got wrong in the command, not by hand.
 
 **Done when:** the endpoint was built through your command without manual fixes to the command's steps, and `/eod` produced today's log draft and plan update.
@@ -219,6 +234,11 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
   with jqwik property-based tests, e.g. the final repayment never exceeds the monthly one, and the repayments add up
   to the amount plus the total interest. (The field-named errors were done on Day 3, PR #19.)
 - [ ] **15 min**: Write a short note: what belongs in `AGENTS.md`, in `CLAUDE.md`, in a command, and in a skill.
+- [ ] **30 min**: `scripts/check-traceability.jsh`, run in CI: fails if a `TC-n.m` or `P-n` in a spec's
+  `test-cases.md` has no test whose display name starts with it, or a test names an ID the spec doesn't have. Spec
+  drift then breaks the build instead of waiting for a review.
+- [ ] **10 min**: `.github/pull_request_template.md`: the kind of change (new feature, behaviour change, fix), spec
+  updated, `CHANGELOG.md`, incident or CHG rows, and tests run in IntelliJ.
 - [ ] **10 min**: Log
 
 **Done when:** both skills are committed and were used automatically.
@@ -230,6 +250,11 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
 
 - [ ] **10 min**: Plan
 - [ ] **30 min**: `.claude/agents/code-reviewer.md` (strict, read-only tools) and `test-writer.md` (tests from acceptance criteria only, never production code).
+  The reviewer's checklist includes the Day 3 lesson: call the endpoint with bad input, recompute a worked example,
+  check that tests assert the details and not just the status, and that the TC IDs match the spec.
+- [ ] **45 min**: ArchUnit tests for the `AGENTS.md` architecture rules: packages by feature, then layer; the entity
+  never leaves the service layer; `error/ApiExceptionHandler` is the only `@RestControllerAdvice`; controllers declare
+  no mappings of their own. A broken rule then fails the build, whichever agent broke it.
 - [ ] **20 min**: Write the LP-4 spec for roles.
 - [ ] **70 min**: Spring Security with Applicant, Assessor and Manager roles: main agent implements, test-writer writes tests.
 - [ ] **40 min**: Reviewer subagent reviews, then you do. Fix, build, merge.
