@@ -47,24 +47,29 @@ class RepaymentEstimateControllerTest {
 			.andExpect(jsonPath("$.detail").value(containsString(detail)));
 	}
 
+	/**
+	 * Each 400 names the field and the rule it breaks (D-7). Checking only the status let a generic "Validation
+	 * failure" through for all of these.
+	 */
 	@ParameterizedTest(name = "{0}")
 	@CsvSource(delimiter = '|', textBlock = """
-			TC-6.1 amount 0                | amount=0&annualRate=6.5&termMonths=48
-			TC-6.2 amount -1.00            | amount=-1.00&annualRate=6.5&termMonths=48
-			TC-7.1 rate -0.01              | amount=25000&annualRate=-0.01&termMonths=48
-			TC-7.2 rate 25.01              | amount=25000&annualRate=25.01&termMonths=48
-			TC-8.1 term 5                  | amount=25000&annualRate=6.5&termMonths=5
-			TC-8.2 term 361                | amount=25000&annualRate=6.5&termMonths=361
-			TC-8.3 term 12.5               | amount=25000&annualRate=6.5&termMonths=12.5
-			TC-6.7 amount 100,000,000.01   | amount=100000000.01&annualRate=6.5&termMonths=48
-			TC-9.1 amount 100.001          | amount=100.001&annualRate=6.5&termMonths=48
-			TC-9.2 rate 6.505              | amount=25000&annualRate=6.505&termMonths=48
+			TC-6.1 amount 0                | amount=0&annualRate=6.5&termMonths=48            | amount must be at least 0.01
+			TC-6.2 amount -1.00            | amount=-1.00&annualRate=6.5&termMonths=48        | amount must be at least 0.01
+			TC-7.1 rate -0.01              | amount=25000&annualRate=-0.01&termMonths=48      | annualRate must be at least 0
+			TC-7.2 rate 25.01              | amount=25000&annualRate=25.01&termMonths=48      | annualRate must be at most 25
+			TC-8.1 term 5                  | amount=25000&annualRate=6.5&termMonths=5         | termMonths must be at least 6
+			TC-8.2 term 361                | amount=25000&annualRate=6.5&termMonths=361       | termMonths must be at most 360
+			TC-8.3 term 12.5               | amount=25000&annualRate=6.5&termMonths=12.5      | 'termMonths'
+			TC-6.7 amount 100,000,000.01   | amount=100000000.01&annualRate=6.5&termMonths=48 | amount must be at most 100000000
+			TC-9.1 amount 100.001          | amount=100.001&annualRate=6.5&termMonths=48      | amount must be a multiple of 0.01
+			TC-9.2 rate 6.505              | amount=25000&annualRate=6.505&termMonths=48      | annualRate must be a multiple of 0.01
 			""")
-	void badRequest(String testCase, String query) throws Exception {
+	void badRequest(String testCase, String query, String detail) throws Exception {
 		this.mvc.perform(get(PATH + query))
 			.andExpect(status().isBadRequest())
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-			.andExpect(jsonPath("$.status").value(400));
+			.andExpect(jsonPath("$.status").value(400))
+			.andExpect(jsonPath("$.detail").value(containsString(detail)));
 	}
 
 	/**

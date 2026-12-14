@@ -8,18 +8,19 @@ Each test case names the acceptance criterion it proves, and each test's display
 Calculated with the rules in [design.md](design.md) (D-1 to D-3), independently of the implementation, with exact
 decimal arithmetic. Test cases refer to them by W-number.
 
-| #    |         Amount | Rate % | Months |   Exact repayment |       Monthly |         Final | Total repayments | Total interest | Shows                                                     |
-|------|---------------:|-------:|-------:|------------------:|--------------:|--------------:|-----------------:|---------------:|-----------------------------------------------------------|
-| W-1  |      25,000.00 |   6.50 |     48 |        592.873823 |        592.87 |        593.09 |        28,457.98 |       3,457.98 | the plan's example; rounds down                           |
-| W-2  |     300,000.00 |   6.59 |    360 |      1,913.995371 |      1,914.00 |      1,908.80 |       689,034.80 |     389,034.80 | a bank calculator's scenario; rounds up                   |
-| W-3  |      10,000.00 |   0.00 |     12 |        833.333333 |        833.33 |        833.37 |        10,000.00 |           0.00 | 0% rate; final repayment higher                           |
-| W-4  |       1,000.00 |   0.00 |      6 |        166.666667 |        166.67 |        166.65 |         1,000.00 |           0.00 | minimum term; final repayment lower                       |
-| W-5  |       1,000.00 |   5.00 |      6 |        169.105644 |        169.11 |        169.09 |         1,014.64 |          14.64 | small loan, short term                                    |
-| W-6  |     500,000.00 |  25.00 |    360 |     10,422.893180 |     10,422.89 |     10,640.35 |     3,752,457.86 |   3,252,457.86 | maximum rate and term; a small rounding gap grows to $217 |
-| W-7  |     100,000.00 |   0.01 |    360 |        278.195810 |        278.20 |        276.68 |       100,150.48 |         150.48 | tiny non-zero rate (must not take the 0% path)            |
-| W-8  |     600,000.00 |   6.59 |    360 |      3,827.990742 |      3,827.99 |      3,828.92 |     1,378,077.33 |     778,077.33 | above the loan application limit, still estimated         |
-| W-9  |          50.00 |   0.00 |      6 |          8.333333 |          8.33 |          8.35 |            50.00 |           0.00 | small amount that still works                             |
-| W-10 | 100,000,000.00 |   0.00 |      8 | 12,500,000.000000 | 12,500,000.00 | 12,500,000.00 |   100,000,000.00 |           0.00 | maximum amount (AC-6)                                     |
+| #    |         Amount | Rate % | Months |   Exact repayment |       Monthly |         Final | Total repayments | Total interest | Shows                                                                   |
+|------|---------------:|-------:|-------:|------------------:|--------------:|--------------:|-----------------:|---------------:|-------------------------------------------------------------------------|
+| W-1  |      25,000.00 |   6.50 |     48 |        592.873823 |        592.87 |        593.09 |        28,457.98 |       3,457.98 | the plan's example; rounds down                                         |
+| W-2  |     300,000.00 |   6.59 |    360 |      1,913.995371 |      1,914.00 |      1,908.80 |       689,034.80 |     389,034.80 | a bank calculator's scenario; rounds up                                 |
+| W-3  |      10,000.00 |   0.00 |     12 |        833.333333 |        833.33 |        833.37 |        10,000.00 |           0.00 | 0% rate; final repayment higher                                         |
+| W-4  |       1,000.00 |   0.00 |      6 |        166.666667 |        166.67 |        166.65 |         1,000.00 |           0.00 | minimum term; final repayment lower                                     |
+| W-5  |       1,000.00 |   5.00 |      6 |        169.105644 |        169.11 |        169.09 |         1,014.64 |          14.64 | small loan, short term                                                  |
+| W-6  |     500,000.00 |  25.00 |    360 |     10,422.893180 |     10,422.89 |     10,640.35 |     3,752,457.86 |   3,252,457.86 | maximum rate and term; a small rounding gap grows to $217               |
+| W-7  |     100,000.00 |   0.01 |    360 |        278.195810 |        278.20 |        276.68 |       100,150.48 |         150.48 | tiny non-zero rate (must not take the 0% path)                          |
+| W-8  |     600,000.00 |   6.59 |    360 |      3,827.990742 |      3,827.99 |      3,828.92 |     1,378,077.33 |     778,077.33 | above the loan application limit, still estimated                       |
+| W-9  |          50.00 |   0.00 |      6 |          8.333333 |          8.33 |          8.35 |            50.00 |           0.00 | small amount that still works                                           |
+| W-10 | 100,000,000.00 |   0.00 |      8 | 12,500,000.000000 | 12,500,000.00 | 12,500,000.00 |   100,000,000.00 |           0.00 | maximum amount (AC-6)                                                   |
+| W-11 |         100.20 |   0.00 |      8 |         12.525000 |         12.53 |         12.49 |           100.20 |           0.00 | exactly half a cent: `HALF_UP` rounds up (`HALF_EVEN` would give 12.52) |
 
 ## Part 1: monthly repayment
 
@@ -36,6 +37,7 @@ test, such as the `@MultipleOf` validator.
 | TC-4.1  | AC-4  | calc  | W-1 (exact 592.8738)                                                   | rounded down to 592.87                                                                                |
 | TC-4.2  | AC-4  | calc  | W-2 (exact 1,913.9954)                                                 | rounded up to 1,914.00                                                                                |
 | TC-4.3  | AC-4  | calc  | W-5, W-6, W-7, W-8                                                     | monthly as in the worked examples; W-7 uses the formula, not the 0% path                              |
+| TC-4.4  | AC-4  | calc  | W-11 (exact 12.525)                                                    | rounded up to 12.53, not to the even 12.52                                                            |
 | TC-5.1  | AC-5  | web   | `amount` missing                                                       | 400 problem detail naming `amount`                                                                    |
 | TC-5.2  | AC-5  | web   | `annualRate` missing                                                   | 400 problem detail naming `annualRate`                                                                |
 | TC-5.3  | AC-5  | web   | `termMonths` missing                                                   | 400 problem detail naming `termMonths`                                                                |
@@ -67,9 +69,9 @@ test, such as the `@MultipleOf` validator.
 
 | ID      | AC    | Level | Input                 | Expected                                                                                               |
 |---------|-------|-------|-----------------------|--------------------------------------------------------------------------------------------------------|
-| TC-10.1 | AC-10 | calc  | W-1 to W-10           | number of repayments = term                                                                            |
+| TC-10.1 | AC-10 | calc  | W-1 to W-11           | number of repayments = term                                                                            |
 | TC-11.1 | AC-11 | calc  | W-1                   | final 593.09, total repayments 28,457.98, total interest 3,457.98                                      |
 | TC-12.1 | AC-12 | calc  | W-4                   | five repayments of 166.67, final 166.65, total repayments 1,000.00, interest 0.00                      |
 | TC-12.2 | AC-12 | calc  | W-3, W-9              | total repayments equal the amount, interest 0.00                                                       |
-| TC-13.1 | AC-13 | calc  | W-1 to W-10           | final, total repayments and total interest as in the worked examples; both identities hold to the cent |
+| TC-13.1 | AC-13 | calc  | W-1 to W-11           | final, total repayments and total interest as in the worked examples; both identities hold to the cent |
 | TC-14.1 | AC-14 | web   | 100.00 at 0% over 360 | 400, detail says too small for the term                                                                |

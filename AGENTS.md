@@ -105,8 +105,10 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
   status must be added to both.
 - The `LoanApplication` entity has no setters (changes go through methods such as `updateDetails()`) and never leaves
   the service layer; the API only sees the generated DTOs.
-- Errors are RFC 9457 problem details. Exceptions in `loan/exception` extend `ErrorResponseException`; there is no
-  `@ControllerAdvice`. `ProblemDetail` in `api.yml` maps to Spring's class rather than a generated one.
+- Errors are RFC 9457 problem details. Business rule exceptions (in each feature's `exception` package) extend
+  `ErrorResponseException`. The only `@RestControllerAdvice` is `error/ApiExceptionHandler`, which extends
+  `ResponseEntityExceptionHandler` just to name invalid request parameters; add to it rather than creating another.
+  `ProblemDetail` in `api.yml` maps to Spring's class rather than a generated one.
 - Packages are by feature, then layer: `com.example.loanportal.loan.{controller,service,mapper,entity,repository,exception}`.
 
 ## Tests

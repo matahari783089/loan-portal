@@ -63,12 +63,13 @@ features (LP-5 to LP-8, LP-19, LP-21, LP-23); [integrations.md](integrations.md)
 
 **Now:** one Spring Boot application, the core, organised by feature:
 
-| Package           | Responsibility                                                                                        |
-|-------------------|-------------------------------------------------------------------------------------------------------|
-| `loan`            | Loan applications: submit, read, update. Controller, service, mapper, entity, repository, exceptions. |
-| `repayment`       | Repayment estimates (LP-3): a pure calculation, nothing stored.                                       |
-| `validation`      | Constraints shared by features, such as `@MultipleOf`.                                                |
-| `api` (generated) | Interfaces and DTOs generated from `api.yml` on every build.                                          |
+| Package           | Responsibility                                                                                           |
+|-------------------|----------------------------------------------------------------------------------------------------------|
+| `loan`            | Loan applications: submit, read, update. Controller, service, mapper, entity, repository, exceptions.    |
+| `repayment`       | Repayment estimates (LP-3): a pure calculation, nothing stored.                                          |
+| `validation`      | Constraints shared by features, such as `@MultipleOf`.                                                   |
+| `error`           | `ApiExceptionHandler`: Spring's problem details, with field-level detail for invalid request parameters. |
+| `api` (generated) | Interfaces and DTOs generated from `api.yml` on every build.                                             |
 
 Features depend on `validation` and the generated `api`, never on each other's internals; a feature that needs
 another's data goes through that feature's service.
@@ -103,7 +104,9 @@ HTTP request
 ```
 
 Business rule violations are exceptions extending `ErrorResponseException` (for example 409 when an application can't
-be changed in its status), so every error is an RFC 9457 problem detail without a `@ControllerAdvice`.
+be changed in its status), so every error is an RFC 9457 problem detail. One `@RestControllerAdvice`,
+`error/ApiExceptionHandler`, extends Spring's `ResponseEntityExceptionHandler` only to name the invalid parameter and
+the rule it breaks (LP-3 D-7); everything else is Spring's default handling.
 
 ## 6. Deployment
 
@@ -171,11 +174,11 @@ before any shared database. `open-in-view` is off, so no lazy loading happens ou
 
 ## 9. Risks and technical debt
 
-| Item                                                       | Why it matters                                                 | Plan                                    |
-|------------------------------------------------------------|----------------------------------------------------------------|-----------------------------------------|
-| No authentication                                          | Anyone can read every application.                             | LP-4, before anything is deployed.      |
-| `email` has no maximum length in `api.yml`                 | Unbounded input, against the rule in 7.                        | Fix with LP-2's application changes.    |
-| Validation errors for ranges say only "Validation failure" | Clients can't tell which field is wrong.                       | Done with LP-3's totals work.           |
-| Schema created by Hibernate                                | No reviewable, repeatable schema changes.                      | Flyway before a shared database.        |
-| Generator template override                                | Must be compared with the original on every generator upgrade. | Checked on each upgrade (LP-3 code.md). |
-| Responses leave out null fields globally                   | A future optional field can't be sent as an explicit null.     | Revisit if a feature needs it.          |
+| Item                                                       | Why it matters                                                                        | Plan                                    |
+|------------------------------------------------------------|---------------------------------------------------------------------------------------|-----------------------------------------|
+| No authentication                                          | Anyone can read every application.                                                    | LP-4, before anything is deployed.      |
+| `email` has no maximum length in `api.yml`                 | Unbounded input, against the rule in 7.                                               | Fix with LP-2's application changes.    |
+| Invalid request bodies say only "Invalid request content." | Clients can't tell which field is wrong. Query parameters already name it (LP-3 D-7). | With LP-2's application changes.        |
+| Schema created by Hibernate                                | No reviewable, repeatable schema changes.                                             | Flyway before a shared database.        |
+| Generator template override                                | Must be compared with the original on every generator upgrade.                        | Checked on each upgrade (LP-3 code.md). |
+| Responses leave out null fields globally                   | A future optional field can't be sent as an explicit null.                            | Revisit if a feature needs it.          |
