@@ -31,6 +31,7 @@ class RepaymentCalculatorTest {
 			TC-4.3 W-6 maximum rate and term               | 500000.00 | 25.00 | 360 | 10422.89
 			TC-4.3 W-7 tiny non-zero rate uses the formula | 100000.00 | 0.01  | 360 | 278.20
 			TC-4.3 W-8 above the loan application limit    | 600000.00 | 6.59  | 360 | 3827.99
+			TC-4.4 W-11 exactly half a cent rounds up      | 100.20    | 0.00  | 8   | 12.53
 			""")
 	void monthlyRepayment(String testCase, BigDecimal amount, BigDecimal annualRate, int termMonths,
 			BigDecimal expected) {

@@ -16,6 +16,8 @@ Each small enough for one agent session. Tests come before code.
 - [x] 4. Update the README API table and `CHANGELOG.md`.
 - [x] Security fix (14 Dec): amount upper limit and constant-cost `@MultipleOf` (D-10) with TC-6.6, TC-6.7, TC-9.4
   and TC-15.1 to TC-15.3.
+- [x] Review fixes (14 Dec): error details name the field (D-7) with TC-6.1 to TC-9.2 checking them; W-11 and
+  TC-4.4 pin `HALF_UP` rounding (D-2).
 - [ ] Part 2: schedule and totals (D-3, D-4) with TC-10.1 to TC-14.1.
 
 ## Implementation notes
@@ -56,3 +58,10 @@ Known limitations:
 
 For the reviewer: check that no `double` or `float` appears, including in tests (D-5), and that the expected values in
 `RepaymentCalculatorTest` match the worked examples in `test-cases.md`.
+
+**Review fixes (14 Dec 2026): from the line-by-line review of PR #7.**
+
+| Finding                                                                                                              | Fix                                                                                                                                                                                                                                                                                                                                                |
+|----------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Range and decimal-place errors said only "Validation failure", against D-7; TC-6.1 to TC-9.2 checked only the status | `error/ApiExceptionHandler` (a `@RestControllerAdvice` extending `ResponseEntityExceptionHandler`) builds the detail from the violated constraints, e.g. `Invalid request parameters: amount must be at least 0.01`; the tests check the detail. A `messages.properties` override was tried first and had no effect with Spring Boot's own handler |
+| No worked example landed on half a cent, so `HALF_EVEN` would have passed every test                                 | W-11 ($100.20 at 0% over 8 months, exact 12.525) and TC-4.4 expect 12.53                                                                                                                                                                                                                                                                           |

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Repayment estimate (LP-3): a 400 for an invalid parameter names it and the rule it breaks, e.g. `amount must be at
+  least 0.01`, instead of "Validation failure"
 - `scripts/deploy-local.ps1` removes loan-portal containers that compose didn't create, removes orphaned ones, and
   fails unless the app is connected to PostgreSQL
 - CI caches the Maven distribution the wrapper downloads, so a network error at Maven Central no longer fails the
