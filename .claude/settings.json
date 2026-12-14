@@ -139,7 +139,12 @@
       "PowerShell(gh repo archive *)",
       "PowerShell(gh release delete *)",
       "PowerShell(gh secret *)",
-      "PowerShell(gh run delete *)"
+      "PowerShell(gh run delete *)",
+
+      "Bash(docker run *)",
+      "Bash(docker container run *)",
+      "PowerShell(docker run *)",
+      "PowerShell(docker container run *)"
     ]
   }
 }
