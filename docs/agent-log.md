@@ -186,3 +186,69 @@ Prompt or command worth keeping:
 - `.\scripts\deploy-local.ps1 -SkipTests`: builds and starts the app with PostgreSQL in Rancher Desktop.
 
 Time / cost: 6 hours
+
+## Day 3 – Mon 14 Dec – Carry-overs, architecture documents and a security fix
+Goal / done when: the pull requests are merged, the app runs on PostgreSQL with no stray containers, and PR #7 is
+reviewed. Done: PRs #12 to #16, #18 and #19 merged (#17 closed into #15); the app runs on PostgreSQL with
+`loan-portal-db` removed; PR #7 reviewed, with two findings fixed. Not done: my DBeaver and Postman check.
+
+What I asked the agent to do:
+- Morning, Claude Desktop:
+  - Asked why there was no design document showing how LP-3 fits the architecture, covering security and auth, and
+    why it's a monolith. Led to `docs/architecture.md` (arc42-lite with C4-style diagrams), ADRs 0001 to 0003 and
+    required design sections in every spec (INC-18, CHG-6).
+  - Writing LP-3's Security section, the agent found that a 12-character input such as `annualRate=1E999999999`
+    took minutes of CPU before a 400 (INC-17). Fixed with an amount limit and a constant-cost `@MultipleOf`.
+  - Rewrote LP-2 in business terms (Draft to Settled, final states, named actions) and added LP-23 Credit check.
+  - IntelliJ flagged unformatted tables; added `scripts/format-md-tables.jsh` and a rule (INC-19, CHG-7).
+  - Worried that 3 planned hours cost much more of my time: added `scripts/session-time.jsh`, a time line in this
+    log, and a memory that the agent flags work beyond the day's plan. Shifted the plan by a day.
+- Afternoon:
+  - Split the work into pull requests, merged them after their builds passed, and fixed the docs still using the old
+    workflow. Agreed a working rhythm: one branch and pull request per task; I review each commit in the desktop
+    app's Changes panel, then the pull request before the merge. PR links open in the app's browser panel.
+  - A main build failed while downloading Maven; added a CI cache for it (PR #16).
+  - Deployment fix (PR #18): the deploy script removes containers compose didn't create and fails unless the app's
+    log shows `jdbc:postgresql`; `AGENTS.md` bans `docker run`, and I added deny rules for it (CHG-8).
+  - Reviewed PR #7 line by line: the money arithmetic was sound. The agent's pass found two minor gaps and fixed
+    them (PR #19): range errors said only "Validation failure", against D-7, and no test pinned `HALF_UP` rounding.
+    The first fix failed its tests; the second, an `ApiExceptionHandler`, was checked against the running app.
+- Asides: GitHub without an AWS account (nothing in the plan needs one), whether a rate limiter stops DDoS (no; it
+  stops one client), where signed contracts would be stored (not yet in the backlog), and whether to keep "generated
+  with Claude" in commits (yes: the repository is about working with agents).
+
+What it got wrong (and how I caught it):
+- **INC-17: a denial of service it wrote on Day 2.** `BigDecimal.remainder()` slows down as the exponent grows, and
+  Bean Validation runs every constraint even after one fails. The agent found it itself while writing the Security
+  section I asked for.
+- **INC-18: no architecture or security in the spec structure.** Caught by my question.
+- **INC-19: unformatted Markdown tables.** Caught by IntelliJ's warnings.
+- **INC-20: tested a script in the wrong shell.** It checked the container listing in Bash; Windows PowerShell 5.1,
+  which runs the script, dropped the inner quotes, and the first deployment failed.
+- **INC-21: the project's permission rules weren't in effect.** The session started in `C:\dev`, so
+  `loan-portal/.claude/settings.json` was never loaded, and the agent ran `git branch -D` three times, which those
+  rules deny. Found when I asked for the deny list and the agent read the file.
+- **INC-22: committed on `main`.** The checkout had switched back to `main` after the branch was created, and the
+  agent didn't check before committing. Creating the pull request failed; nothing reached GitHub's `main`.
+- **INC-23 and INC-24: weak tests from Day 2.** The error tests checked only the status, so "Validation failure"
+  passed against D-7; and no worked example landed on half a cent, so `HALF_EVEN` would have passed. Both minor: no
+  amount was ever wrong. The agent found them by calling the running app and recomputing every example under both
+  rounding modes.
+- **INC-25: repeated INC-14.** The first fix for INC-23 used the `problemDetail.*` message key that INC-14 had
+  already shown doesn't work. The tightened tests caught it; the agent hadn't checked the incident log first.
+
+What I did wrong:
+- **Looked at `settings.local.json`** when checking the deny rules, and thought there were none. It also had a
+  trailing comma, so Claude Code ignored it. Fixed.
+
+Prompt or command worth keeping:
+- "My review didn't yield a result, please help": a second pass that ran the app and recomputed the examples.
+- "In real life, I review my own commits, then my own PR. It is OK to review twice."
+- `jshell -q -R-Dfrom=2026-12-14 scripts/session-time.jsh`: active time for a day.
+- `git branch -vv`: local branches whose remote branch is "gone" were merged and can be deleted.
+
+Time: planned 3 h; active 2 h 55 min from `scripts/session-time.jsh` (09:58 to 15:46, 5 h 47 min span), plus my
+time reviewing and testing in IntelliJ. Most of it was unplanned: the architecture documents, the security fix, the
+plan shift, splitting into seven pull requests, and Fix 1 of the review, which took about 40 minutes instead of 30
+because its first approach failed.
+Cost: Pro subscription.
