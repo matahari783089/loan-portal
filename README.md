@@ -153,6 +153,8 @@ There are no database migrations yet: with the `postgres` profile, Hibernate cre
 ## Project docs
 
 - [SECURITY.md](SECURITY.md): how to report a vulnerability, and the security settings in place
+- [docs/architecture.md](docs/architecture.md): how the system is built, its security and data rules, and its risks
+- [docs/adr/](docs/adr/): architecture decision records, one per significant decision
 - [docs/learning-plan.md](docs/learning-plan.md): the day-by-day plan (about 3 hours a day)
 - [docs/backlog.md](docs/backlog.md): features to build, written as business requirements
 - [docs/integrations.md](docs/integrations.md): free sandbox APIs for ABN, e-signature, valuation and title services

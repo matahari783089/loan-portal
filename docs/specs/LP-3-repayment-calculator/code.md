@@ -14,30 +14,39 @@ Each small enough for one agent session. Tests come before code.
 - [x] 3. Calculator service in `com.example.loanportal.repayment` (D-1, D-2, D-4, D-5, D-9), then the controller
   implementing the generated interface.
 - [x] 4. Update the README API table and `CHANGELOG.md`.
-- [ ] Day 5: schedule and totals (D-3, D-4) with TC-10.1 to TC-14.1.
+- [x] Security fix (14 Dec): amount upper limit and constant-cost `@MultipleOf` (D-10) with TC-6.6, TC-6.7, TC-9.4
+  and TC-15.1 to TC-15.3.
+- [ ] Part 2: schedule and totals (D-3, D-4) with TC-10.1 to TC-14.1.
 
 ## Implementation notes
 
-**Day 2 (11 Dec 2026): monthly repayment, AC-1 to AC-9.**
+**Part 1 (11 Dec 2026): monthly repayment, AC-1 to AC-9.**
 
-| Design | Where |
-|---|---|
-| D-1, D-2, D-5 | `repayment/service/RepaymentCalculator`: `DECIMAL128` throughout, one `HALF_UP` rounding to cents; the 0% path is chosen with `signum()`, so `0` and `0.00` both take it |
-| D-4 (rounds to $0.00) | `RepaymentCalculator` throws `repayment/exception/AmountTooSmallForTermException` (400) |
-| D-6, D-8 | `api.yml` operation and `RepaymentEstimate` schema; `repayment/controller/RepaymentEstimateController` echoes `amount` and `annualRate` with scale 2 |
-| D-7 | Ranges from `minimum`/`maximum`; decimal places from `multipleOf` through `validation/MultipleOf` and the template override `src/main/openapi-templates/beanValidationCore.mustache` |
-| D-9 | Package `com.example.loanportal.repayment`, by layer |
+| Design                | Where                                                                                                                                                                                |
+|-----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| D-1, D-2, D-5         | `repayment/service/RepaymentCalculator`: `DECIMAL128` throughout, one `HALF_UP` rounding to cents; the 0% path is chosen with `signum()`, so `0` and `0.00` both take it             |
+| D-4 (rounds to $0.00) | `RepaymentCalculator` throws `repayment/exception/AmountTooSmallForTermException` (400)                                                                                              |
+| D-6, D-8              | `api.yml` operation and `RepaymentEstimate` schema; `repayment/controller/RepaymentEstimateController` echoes `amount` and `annualRate` with scale 2                                 |
+| D-7                   | Ranges from `minimum`/`maximum`; decimal places from `multipleOf` through `validation/MultipleOf` and the template override `src/main/openapi-templates/beanValidationCore.mustache` |
+| D-9                   | Package `com.example.loanportal.repayment`, by layer                                                                                                                                 |
 
 Changes made during coding:
 
 - **`useSpringBuiltInValidation=true`** in the generator config. With `@Validated` on the generated interfaces,
   invalid query parameters failed with `ConstraintViolationException`, a 500. Without it, Spring MVC's own method
   validation returns a 400 problem detail. Request bodies use `@Valid` and are not affected.
-- **`spring.jackson.default-property-inclusion=non_null`**, so the Day 5 fields are left out rather than sent as
+- **`spring.jackson.default-property-inclusion=non_null`**, so the part 2 fields are left out rather than sent as
   `null` (D-8). Global, but every other response field is required.
 - **Web tests use the real calculator** (`@Import`), not a mock: several web cases expect computed values.
 - **The template is under `src/main/openapi-templates/`**, not `src/main/resources/`, so it isn't packaged into the
   jar.
+
+**Security fix (14 Dec 2026): AC-6 upper limit, AC-15, D-10.**
+
+| Design             | Where                                                                                                                                                                                                                                            |
+|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| D-10 limit         | `api.yml`: `maximum: 100000000` on `amount`                                                                                                                                                                                                      |
+| D-10 constant cost | `validation/MultipleOfValidator`: strips trailing zeros, then checks divisibility of the digits with `BigInteger.modPow`; no `remainder()`. Checked against `remainder()` on 200,000 random values and steps before the change, with no mismatch |
 
 Known limitations:
 

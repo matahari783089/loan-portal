@@ -8,7 +8,9 @@ Goal / done when:
 What I asked the agent to do:
 What it got wrong (and how I caught it): (log each in ai-incident.md and give its INC-n ID here)
 Prompt or command worth keeping:
-Time / cost:
+Time: planned 3 h; active X h (from `scripts/session-time.jsh`, plus time reading or reviewing away from Claude);
+what took the extra time, and whether it was planned.
+Cost:
 ```
 
 ## Day 1 – Thu 10 Dec – Set up and first contact

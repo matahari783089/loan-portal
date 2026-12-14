@@ -1,12 +1,20 @@
 # Changelog
 
 ## Unreleased
+- CI caches the Maven distribution the wrapper downloads, so a network error at Maven Central no longer fails the
+  build before it starts
+- Architecture documentation: `docs/architecture.md` (context, building blocks, security, data and risks) and the
+  first architecture decision records in `docs/adr/` (modular monolith, contract-first API, PostgreSQL)
+- `scripts/format-md-tables.jsh` formats Markdown tables the way IntelliJ does
 - Local deployment with PostgreSQL: `compose.yaml` (app and PostgreSQL 16), a `postgres` Spring profile, and
   `scripts/deploy-local.ps1`, which builds the jar and the image, starts both containers and smoke-tests the app.
   Without the profile the app still uses in-memory H2
 - `.dockerignore`: the image build context holds only the jar
 - MIT licence, `SECURITY.md` (private vulnerability reporting) and a "not for production use" note in the README;
   Dependabot alerts and security updates turned on for the repository
+- Security fix (LP-3): a repayment estimate with a huge exponent, such as `annualRate=1E999999999`, took minutes of
+  CPU before being rejected. `@MultipleOf` now decides in constant time, and the amount has an upper limit of
+  $100,000,000.00
 
 ## 0.0.2 – 2026-12-11
 - Repayment estimate (LP-3, part 1): `GET /api/repaymentEstimates` returns the monthly repayment for an amount,
