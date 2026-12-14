@@ -23,14 +23,19 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 
 - `docs/backlog.md` says what to build and why, in business language. Each feature being built has a folder
   `docs/specs/LP-n-<name>/` with four files, linked by IDs:
-  - `acceptance-criteria.md`: user story, inputs, `AC-n`, out of scope, and the status (Draft, Approved, Implemented);
+  - `acceptance-criteria.md`: user story, inputs, `AC-n` in EARS form (below), out of scope, and the status (Draft,
+    Approved, Implemented);
   - `design.md`: rules, API change and decisions, `D-n`, each naming the ACs it serves; plus these sections, each
     filled in or saying why it doesn't apply: *Context and fit* (where the feature sits in `docs/architecture.md`,
     which ADRs apply), *Security and privacy* (who may call it, personal data, input limits and abuse, logging and
     audit), *Data* (what is stored, for how long) and *Non-functional* (performance, availability, observability);
-  - `test-cases.md`: worked examples `W-n` and test cases `TC-n.m`, each naming its AC; a test's display name starts
-    with its TC ID;
+  - `test-cases.md`: worked examples `W-n`, properties `P-n` (rules that hold for every valid input, such as "the
+    final repayment never exceeds the monthly repayment") and test cases `TC-n.m`, each naming its AC; a test's
+    display name starts with its TC ID;
   - `code.md`: the task list and short implementation notes.
+- New and changed acceptance criteria use an EARS pattern, one behaviour each: "When <trigger>, the system shall
+  <response>"; "While <state>, …"; "If <unwanted condition>, then the system shall …"; "Where <optional feature>,
+  …"; or "The system shall …" for a rule that always holds.
 - `docs/architecture.md` describes the whole system and its cross-cutting rules; a feature that changes any of it
   updates it in the same pull request. A significant decision (architecture style, database, messaging, security
   approach) gets an ADR in `docs/adr/`; an accepted ADR is never edited, only superseded by a new one.
@@ -119,3 +124,5 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - Repository: `@DataJpaTest` against Testcontainers PostgreSQL, with `ddl-auto=create` on purpose (see the comment in
   the test).
 - Application context: one `@SpringBootTest`.
+- Properties (`P-n`): property-based tests with jqwik, which tries hundreds of generated inputs per property and
+  reports the smallest one that fails. Add the dependency with the first property.

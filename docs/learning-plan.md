@@ -182,6 +182,10 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
 **Where to work:** Either works for writing the commands (they live in the repo). Run `/new-endpoint` in the desktop app and review the result in the Diff pane; check the regenerated `LoanApplicationsApi` in IntelliJ.
 
 - [ ] **10 min**: Plan
+- [ ] **30 min**: Before writing `spec`, compare GitHub Spec Kit's templates (the official `github/spec-kit` repository
+  only) with `docs/specs/`: what its spec, plan and task templates and its "constitution" cover that yours don't, and
+  what to borrow into `spec`. Use the feature prompt from your prompt lessons doc as the other input. Read only:
+  don't install Spec Kit or any of its community extensions.
 - [ ] **60 min**: Write three commands in `.claude/commands/`: `spec` (backlog item → acceptance criteria and spec), `new-endpoint` (api.yml → generate → controller → tests → CHANGELOG), `commit` (writes an `LP-n:` message from the diff).
 - [ ] **50 min**: Use `/new-endpoint` to add `GET /api/loanApplications/{id}/history`.
 - [ ] **30 min**: Fix the commands wherever the agent misread them; rerun the step that went wrong; merge.
@@ -211,7 +215,9 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
 - [ ] **45 min**: Project skill `tests-from-acceptance-criteria`, capturing how you already prompt Copilot from QA test cases.
 - [ ] **45 min**: Skill `money-and-rounding`: your currency rules plus a reference file of edge cases.
 - [ ] **55 min**: Use both skills to add LP-3's "total interest" and "final repayment adjustment". Check the agent loaded them without being told. Merge.
-  Include the backlog's LP-3 item on validation errors that name the field (a behaviour change to AC-6 to AC-9, so spec and code in the same PR). A `messages.properties` fix was tried on Day 2: see INC-14 and the Day 2 log.
+  Use the new spec rules on LP-3 as well: rewrite its acceptance criteria in EARS form, and add properties `P-n`
+  with jqwik property-based tests, e.g. the final repayment never exceeds the monthly one, and the repayments add up
+  to the amount plus the total interest. (The field-named errors were done on Day 3, PR #19.)
 - [ ] **15 min**: Write a short note: what belongs in `AGENTS.md`, in `CLAUDE.md`, in a command, and in a skill.
 - [ ] **10 min**: Log
 
