@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Architecture documentation: `docs/architecture.md` (context, building blocks, security, data and risks) and the
+  first architecture decision records in `docs/adr/` (modular monolith, contract-first API, PostgreSQL)
+- `scripts/format-md-tables.jsh` formats Markdown tables the way IntelliJ does
 - Local deployment with PostgreSQL: `compose.yaml` (app and PostgreSQL 16), a `postgres` Spring profile, and
   `scripts/deploy-local.ps1`, which builds the jar and the image, starts both containers and smoke-tests the app.
   Without the profile the app still uses in-memory H2
