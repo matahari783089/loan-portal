@@ -5,8 +5,11 @@
 .DESCRIPTION
     1. Checks that Docker is running.
     2. Builds the jar with the Maven wrapper (with tests, unless -SkipTests).
-    3. Builds the image and starts PostgreSQL and the app with docker compose, waiting for PostgreSQL to be healthy.
-    4. Smoke test: waits until the app answers and can read from the database.
+    3. Removes any loan-portal container that compose didn't create (named volumes are kept).
+    4. Builds the image and starts PostgreSQL and the app with docker compose, waiting for PostgreSQL to be healthy,
+       and removes containers of services no longer in compose.yaml.
+    5. Smoke test: waits until the app answers and can read from the database, and checks that the app's log shows
+       a PostgreSQL connection, not in-memory H2.
 
     POSTGRES_PASSWORD must be set in the environment or in the git-ignored .env file (see .env.example).
 
@@ -40,8 +43,27 @@ try {
     & .\mvnw.cmd @mavenArgs
     if ($LASTEXITCODE -ne 0) { throw 'The Maven build failed.' }
 
+    # Every loan-portal container comes from compose.yaml. One started another way (e.g. `docker run`) can hold a port
+    # and be mistaken for the compose database (INC-15), so remove it. Named volumes are kept.
+    Write-Host '==> Removing loan-portal containers that compose did not create' -ForegroundColor Cyan
+    # Two lists rather than one --format with the label: Windows PowerShell 5.1 drops the quotes inside
+    # {{.Label "..."}} when it passes the argument to docker.
+    $named = @(docker ps --all --filter 'name=loan-portal' --format '{{.Names}}')
+    if ($LASTEXITCODE -ne 0) { throw 'Could not list containers.' }
+    $fromCompose = @(docker ps --all --filter 'label=com.docker.compose.project=loan-portal' --format '{{.Names}}')
+    if ($LASTEXITCODE -ne 0) { throw 'Could not list containers.' }
+    foreach ($name in $named) {
+        if ($name -like 'loan-portal*' -and $fromCompose -notcontains $name) {
+            Write-Host "    Removing $name"
+            docker rm --force $name | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Could not remove container $name." }
+        }
+    }
+
+    # compose recreates containers whose image or settings changed; --remove-orphans also removes containers of
+    # services no longer in compose.yaml, so no old container outlives a deployment.
     Write-Host '==> Building the image and starting PostgreSQL and the app' -ForegroundColor Cyan
-    docker compose up --detach --build --wait
+    docker compose up --detach --build --wait --remove-orphans
     if ($LASTEXITCODE -ne 0) { throw 'docker compose up failed. See: docker compose logs' }
 
     $appPort = if ($env:APP_PORT) { $env:APP_PORT } else { '8080' }
@@ -59,6 +81,16 @@ try {
         }
     }
     if (-not $ready) { throw 'The app did not answer within 90 seconds. See: docker compose logs app' }
+
+    # A 200 alone doesn't prove PostgreSQL: an image without the postgres profile's settings falls back to in-memory
+    # H2 and answers too (INC-16). Hibernate logs the JDBC URL it connected to at startup.
+    Write-Host '==> Checking the app uses PostgreSQL' -ForegroundColor Cyan
+    $appLog = docker compose logs app 2>&1 | Out-String
+    if ($appLog -notmatch 'jdbc:postgresql') {
+        $other = [regex]::Match($appLog, 'jdbc:[a-z0-9]+').Value
+        if (-not $other) { $other = 'no JDBC URL found' }
+        throw "The app is not using PostgreSQL ($other). See: docker compose logs app"
+    }
 
     Write-Host ''
     Write-Host "loan-portal is running at $baseUrl, using PostgreSQL." -ForegroundColor Green

@@ -70,6 +70,10 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 ```
 
 - Docker must be running for `LoanApplicationRepositoryTest`, which starts PostgreSQL 16 with Testcontainers.
+- Run the app locally with PostgreSQL through `scripts/deploy-local.ps1`, which uses `compose.yaml`. Every container
+  for this project comes from `compose.yaml`: never `docker run` one, and connect tools such as IntelliJ or DBeaver to
+  the compose database (`localhost:5432` by default). After a deployment, confirm the database from the app's log
+  (`jdbc:postgresql`), not from the active profile.
 - Surefire loads Mockito as a Java agent using the jar path set by `maven-dependency-plugin:properties`; keep both.
 - CI (`.github/workflows/build.yml`) runs `./mvnw -B verify` on every push and pull request.
 

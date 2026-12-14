@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- `scripts/deploy-local.ps1` removes loan-portal containers that compose didn't create, removes orphaned ones, and
+  fails unless the app is connected to PostgreSQL
 - CI caches the Maven distribution the wrapper downloads, so a network error at Maven Central no longer fails the
   build before it starts
 - Architecture documentation: `docs/architecture.md` (context, building blocks, security, data and risks) and the
