@@ -1,6 +1,7 @@
 package com.example.loanportal.repayment.controller;
 
 import com.example.loanportal.repayment.service.RepaymentCalculator;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +56,7 @@ class RepaymentEstimateControllerTest {
 			TC-8.1 term 5                  | amount=25000&annualRate=6.5&termMonths=5
 			TC-8.2 term 361                | amount=25000&annualRate=6.5&termMonths=361
 			TC-8.3 term 12.5               | amount=25000&annualRate=6.5&termMonths=12.5
+			TC-6.7 amount 100,000,000.01   | amount=100000000.01&annualRate=6.5&termMonths=48
 			TC-9.1 amount 100.001          | amount=100.001&annualRate=6.5&termMonths=48
 			TC-9.2 rate 6.505              | amount=25000&annualRate=6.505&termMonths=48
 			""")
@@ -75,6 +77,7 @@ class RepaymentEstimateControllerTest {
 			TC-7.4 W-6 rate 25 is accepted              | amount=500000&annualRate=25&termMonths=360   | "amount":500000.00,"annualRate":25.00,"termMonths":360,"monthlyRepayment":10422.89
 			TC-8.4 W-4 term 6 is accepted               | amount=1000&annualRate=0&termMonths=6        | "amount":1000.00,"annualRate":0.00,"termMonths":6,"monthlyRepayment":166.67
 			TC-8.5 W-2 term 360 is accepted             | amount=300000&annualRate=6.59&termMonths=360 | "amount":300000.00,"annualRate":6.59,"termMonths":360,"monthlyRepayment":1914.00
+			TC-6.6 W-10 amount 100,000,000 is accepted  | amount=100000000&annualRate=0&termMonths=8   | "amount":100000000.00,"annualRate":0.00,"termMonths":8,"monthlyRepayment":12500000.00
 			""")
 	void estimate(String testCase, String query, String expectedJson) throws Exception {
 		this.mvc.perform(get(PATH + query))
@@ -82,6 +85,21 @@ class RepaymentEstimateControllerTest {
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 			.andExpect(content().string("{" + expectedJson + "}"))
 			.andExpect(content().string(not(containsString("finalRepayment"))));
+	}
+
+	/**
+	 * A short parameter with a huge exponent is rejected at once, not after minutes of CPU (AC-15, D-10).
+	 */
+	@ParameterizedTest(name = "{0}")
+	@Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+	@CsvSource(delimiter = '|', textBlock = """
+			TC-15.1 amount 1E999999999     | amount=1E999999999&annualRate=6.5&termMonths=48
+			TC-15.2 annualRate 1E999999999 | amount=25000&annualRate=1E999999999&termMonths=48
+			""")
+	void hugeExponentRejectedQuickly(String testCase, String query) throws Exception {
+		this.mvc.perform(get(PATH + query))
+			.andExpect(status().isBadRequest())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
 	}
 
 }

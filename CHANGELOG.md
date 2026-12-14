@@ -7,6 +7,9 @@
 - `.dockerignore`: the image build context holds only the jar
 - MIT licence, `SECURITY.md` (private vulnerability reporting) and a "not for production use" note in the README;
   Dependabot alerts and security updates turned on for the repository
+- Security fix (LP-3): a repayment estimate with a huge exponent, such as `annualRate=1E999999999`, took minutes of
+  CPU before being rejected. `@MultipleOf` now decides in constant time, and the amount has an upper limit of
+  $100,000,000.00
 
 ## 0.0.2 – 2026-12-11
 - Repayment estimate (LP-3, part 1): `GET /api/repaymentEstimates` returns the monthly repayment for an amount,
