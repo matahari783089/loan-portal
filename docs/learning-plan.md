@@ -161,13 +161,15 @@ reviewed.
 **Where to work:** Desktop app: the spec interview, then one new session per task in the sidebar, which is the easy way to start each task with a clear context. IntelliJ for the final review and full build.
 
 - [ ] **10 min**: Plan
-- [ ] **25 min**: Ask the agent to interview you about LP-2, starting from the rewritten backlog item; it writes the spec from your answers. Edit it.
+- [ ] **25 min**: Ask the agent to interview you about LP-2, starting from the rewritten backlog item (open question: is On hold, from LP-19, a status of its own?); it writes the spec from your answers. Edit it.
 - [ ] **15 min**: Split into tasks an agent can each finish alone: state machine, persistence and history, API, tests.
 - [ ] **100 min**: Build the tasks one per session (about 25 min each): clear the context between tasks, start each with the spec and the task, review before moving on.
 - [ ] **20 min**: Full build, final review, merge.
 - [ ] **10 min**: Log
 
-**Done when:** every allowed and forbidden status change has a test.
+**Done when:** every allowed and forbidden status change has a test; `api.yml`, the README API table, the Postman
+collections and `architecture.md` (with a state diagram) describe the new workflow; and the `AGENTS.md` change (new
+applications start as Draft) is proposed for you to approve.
 
 **SQL practice (20 min): CTEs and window functions.** On the status history table: the latest status of each
 application (`ROW_NUMBER()` over a partition, in a CTE), and the average time spent in assessment (`LAG()`). Then
@@ -359,7 +361,7 @@ ActiveMQ Artemis; one repository with a Maven module per service.
 
 *If time allows:* Dropbox Sign in test mode as a second provider.
 
-**Done when:** an approved application sends a real (non-binding) envelope, its status updates from a callback, and the duplicate, partly signed, forged and loan-portal-down callbacks each have a passing test.
+**Done when:** a credit approved application sends a real (non-binding) envelope, its status updates from a callback, and the duplicate, partly signed, forged and loan-portal-down callbacks each have a passing test.
 
 ## Week 5 – CI, trustworthy logs, AI in the product, front end, proof (5–13 Jan)
 
@@ -450,7 +452,7 @@ Run `EXPLAIN ANALYZE` on it and check it uses an index rather than a sort.
 - [ ] **40 min**: `/security-review` on the front end (XSS, token storage, data shown to the wrong role); fix and merge.
 - [ ] **10 min**: Log
 
-**Done when:** an assessor can take an application from submitted to approved in the UI.
+**Done when:** an assessor can take an application from submitted through assessment to credit approved or declined in the UI.
 
 **SQL practice (20 min): transactions and locking.** Two assessors click "take next application" at the same time.
 In two `psql` sessions, show that a plain `SELECT` then `UPDATE` lets both take the same one, then fix it with

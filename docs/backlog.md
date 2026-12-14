@@ -13,11 +13,16 @@ Not a product feature: the foundations the features are built on. No spec folder
 - Later tooling work that isn't part of a feature (commands, skills, hooks, CI checks) can use this ticket or get its own.
 
 ## LP-2 Assessment workflow
-Credit assessors need to move an application through assessment.
-- Statuses: Submitted → In assessment → Approved or Declined. An application can also be Withdrawn by the applicant while it is Submitted or In assessment.
-- A declined application must record a reason. Approved and Declined are final.
-- Every status change records who did it and when.
-- Only Submitted applications can be edited (this rule already exists).
+An application moves from the applicant's first draft to a settled loan, and everyone involved needs to know where it is and what can happen next.
+- Statuses: Draft → Submitted → In assessment → Credit approved → Contract sent → Contract signed → Settled. From In assessment, the application can be Declined instead. The applicant can withdraw it at any point before it is settled.
+- Only Settled, Declined and Withdrawn are final. Credit approved is the assessor's decision, not the end: the contract still has to be signed and the loan funded.
+- A new application starts as a Draft, which the applicant can change freely. Submitting it is a deliberate step, allowed only when the application is complete; after that the applicant can no longer change it. This replaces today's rules, where an application is Submitted as soon as it is created and only Submitted applications can be edited.
+- Each move is a named action: the applicant submits or withdraws; the assessor starts the assessment, approves or declines; sending the contract, recording the signature and recording settlement follow. A declined application must record a reason.
+- An action is allowed only when the current status, the application's data and the user's role permit it. For example, approval waits for the checks other features add: a credit check (LP-23), an affordability check (LP-20), a valuation for secured loans (LP-6), and a manager for larger loans (LP-4). Users and screens can ask which actions are available right now, so these rules live in one place.
+- Repeating an action that has already happened, such as a double click or a retry, never moves the application twice.
+- If the borrower declines to sign or the contract expires, the application goes back to Credit approved so the contract can be sent again.
+- Until e-signature (LP-8) and core banking (LP-19) exist, sending the contract, recording the signature and recording settlement are manual actions. Those features replace them with events from the e-signature provider and the host.
+- Every status change records the status before and after, who or what made it, when, and the reason if there is one.
 
 ## LP-3 Repayment calculator
 Applicants want to see what their loan will cost.
@@ -53,8 +58,8 @@ Before approval, the assessor needs to confirm who owns the security property.
 - No free title API exists, so build against a stub (see integrations.md).
 
 ## LP-8 Contract e-signature
-Approved loans need the borrower to sign the loan contract.
-- When an application is approved, generate the contract and send it for e-signature.
+Credit approved loans need the borrower to sign the loan contract.
+- When an application is credit approved, generate the contract and send it for e-signature.
 - Track the signing status (sent, viewed, signed, declined, expired) and update the application when it changes.
 - Provider-agnostic: DocuSign first, Dropbox Sign as a second provider behind the same interface.
 - E-signature runs as its own service, separate from the loan application service.
@@ -102,8 +107,8 @@ Some borrowers, often investors, pay only interest for the first years of the lo
 ## LP-19 Core banking (host) integration
 The bank's core banking system (the host) holds the customer record and the loan account; loan-portal must stay in step with it. We don't control the host, and it can be slow, fail, or respond twice.
 - Before an application is submitted, find the customer in the host by their customer number, or create them. The host's data model stays out of loan-portal: translate it at the boundary.
-- When an application is approved and the contract signed, book the loan account in the host, then mark the application settled. A retry must never book the same loan twice.
-- If booking fails, the application goes on hold with a clear reason and someone is alerted; nothing is left half done.
+- When the contract is signed, book the loan account in the host, then mark the application settled. A retry must never book the same loan twice.
+- If booking fails, the application goes on hold with a clear reason and someone is alerted; nothing is left half done. (Whether On hold is a status of its own is decided in the LP-2 spec.)
 - The host sends updates back (the loan account number, and later the arrears status); loan-portal applies each update exactly once, even if it arrives twice.
 - Once a day, compare the loans booked in the host with the loans settled in loan-portal and alert on any difference.
 - No real host is available, so build against a simulated one that can be told to time out, fail, or answer twice.
@@ -131,6 +136,16 @@ A loan amount is money, so it is always whole cents. Today the repayment estimat
 - A loan application's amount has at most 2 decimal places, when it is created and when it is updated. A finer amount is rejected with the same kind of error as the other amount rules.
 - Amounts in loan applications are returned with exactly 2 decimal places ($1,000.00, not $1,000), as the repayment estimate already does.
 - Decide what happens to applications already stored with more than 2 decimal places: round them, flag them for review, or leave them. Today only test data has them.
+
+## LP-23 Credit check
+Before approving a loan, the assessor needs the applicant's credit history and a recommendation based on the lender's credit rules. Builds on LP-2.
+- During assessment, and only with the applicant's recorded consent, request a credit report from a credit bureau: credit score, defaults, recent credit enquiries and existing credit.
+- Apply the lender's credit rules (such as the score band and any defaults) to give a recommendation: approve, decline or refer, with the reasons.
+- The recommendation is evidence for the assessor; it never approves or declines an application by itself.
+- An application can't be credit approved without a credit check; a check older than 90 days must be repeated.
+- Credit rules change over time, like the serviceability benchmarks (LP-20); every assessment records which version of the rules it used.
+- Each credit report request is recorded in the audit log.
+- Australian credit bureaus (Equifax, Experian, illion) need a commercial agreement, so build against a simulated bureau whose answer depends on the test data, so every outcome can be reproduced. Synthetic applicants only.
 
 ---
 
