@@ -23,6 +23,15 @@ jobs:
           java-version: '25'
           cache: maven
 
+      # cache: maven above keeps the project's libraries, not Maven itself; without this, every run downloads Maven
+      # from Maven Central, and a network error there fails the build before any code is compiled. The key changes
+      # when the wrapper points to another Maven version.
+      - name: Cache Maven distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+
       # mvnw is stored in git without the executable bit, so make it runnable on Linux.
       - name: Make Maven wrapper executable
         run: chmod +x mvnw
