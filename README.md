@@ -140,8 +140,8 @@ To run the app from IntelliJ or Maven against the compose database, start only P
 (`docker compose up -d postgres`), set `DB_PASSWORD` to the same password, and use the `postgres` profile:
 `./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres`.
 
-There are no database migrations yet: with the `postgres` profile, Hibernate creates and updates the tables
-(`ddl-auto=update`).
+Flyway creates the tables from the migrations in `src/main/resources/db/migration` when the app starts. A database
+created before Flyway is marked as already at version 1 (a baseline), so only later migrations run on it.
 
 ## Conventions
 

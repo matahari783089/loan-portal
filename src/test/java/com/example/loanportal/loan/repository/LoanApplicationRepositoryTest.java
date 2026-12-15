@@ -23,12 +23,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  * running. {@code @ServiceConnection} points the DataSource at the container, so the H2
  * database used elsewhere is not involved here.
  * <p>
- * {@code ddl-auto=create}, not {@code create-drop}: the cached Spring context is closed at
- * JVM exit, after {@code @Container} has already stopped Postgres. A drop at that point
- * waits Hikari's 30s connection timeout and Surefire kills the fork. The container is
- * thrown away anyway, so there is nothing to drop.
+ * The schema comes from the Flyway migrations, and Hibernate validates the entities against
+ * it ({@code ddl-auto=validate} in application.properties), so this test also checks that the
+ * migrations match the entities on PostgreSQL. Never {@code create-drop}: the cached Spring
+ * context is closed at JVM exit, after {@code @Container} has already stopped Postgres, so a
+ * drop at that point waits Hikari's 30s connection timeout and Surefire kills the fork.
  */
-@DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create")
+@DataJpaTest
 @Testcontainers
 class LoanApplicationRepositoryTest {
 

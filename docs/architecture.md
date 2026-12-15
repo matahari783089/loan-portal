@@ -160,8 +160,9 @@ reports). Rules: collect only what a feature needs; never log personal data beyo
 
 ### Persistence
 
-JPA with Hibernate. The schema is created by Hibernate (`ddl-auto`) for now; versioned migrations (Flyway) replace it
-before any shared database. `open-in-view` is off, so no lazy loading happens outside a transaction.
+JPA with Hibernate. Flyway creates and changes the schema from versioned SQL migrations in
+`src/main/resources/db/migration`, on H2 and PostgreSQL alike; a migration that has run is never edited. Hibernate only
+validates the entities against the schema at startup (`ddl-auto=validate`). `open-in-view` is off, so no lazy loading happens outside a transaction.
 
 ## 8. Decisions
 
@@ -179,6 +180,5 @@ before any shared database. `open-in-view` is off, so no lazy loading happens ou
 | No authentication                                          | Anyone can read every application.                                                    | LP-4, before anything is deployed.      |
 | `email` has no maximum length in `api.yml`                 | Unbounded input, against the rule in 7.                                               | Fix with LP-2's application changes.    |
 | Invalid request bodies say only "Invalid request content." | Clients can't tell which field is wrong. Query parameters already name it (LP-3 D-7). | With LP-2's application changes.        |
-| Schema created by Hibernate                                | No reviewable, repeatable schema changes.                                             | Flyway before a shared database.        |
 | Generator template override                                | Must be compared with the original on every generator upgrade.                        | Checked on each upgrade (LP-3 code.md). |
 | Responses leave out null fields globally                   | A future optional field can't be sent as an explicit null.                            | Revisit if a feature needs it.          |

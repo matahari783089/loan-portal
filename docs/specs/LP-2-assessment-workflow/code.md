@@ -6,7 +6,7 @@ Status: see [acceptance-criteria.md](acceptance-criteria.md).
 
 Each small enough for one agent session, started with this spec and the task. Tests come before code.
 
-- [ ] 0. Flyway first (Day 4 plan): `V1` creates today's schema, and Hibernate switches to `validate`.
+- [x] 0. Flyway first (Day 4 plan): `V1` creates today's schema, and Hibernate switches to `validate`.
 - [ ] 1. State machine: the statuses in both enums (D-2), `LoanWorkflow` with the transition table, repeats, holds,
   reason and evidence rules (D-1, D-4, D-7, D-12, D-13), and `ActionCondition` (D-6). Unit tests TC-5.1 to TC-20.1
   and TC-22.1 to TC-24.4 at service level, and properties P-1 to P-6 with jqwik (its first use in the project).
@@ -23,4 +23,5 @@ Each small enough for one agent session, started with this spec and the task. Te
 
 - The `AGENTS.md` Architecture section says new applications are `SUBMITTED` and only `SUBMITTED` ones can be
   updated. That stops being true with task 2: propose the change for approval, don't make it silently.
-- The repository test keeps its own schema setting, for the reason in its comment.
+- Task 0 changed the plan: the repository test no longer keeps its own schema setting. It runs the Flyway migrations
+  and Hibernate validates against them, so it also checks that each migration matches the entities on PostgreSQL.

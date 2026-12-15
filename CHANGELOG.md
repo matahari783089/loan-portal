@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Flyway database migrations: `V1` creates the `loan_application` table on H2 and PostgreSQL, and Hibernate now only
+  validates the schema. Existing local databases are baselined at version 1
 - Repayment estimate (LP-3): a 400 for an invalid parameter names it and the rule it breaks, e.g. `amount must be at
   least 0.01`, instead of "Validation failure"
 - `scripts/deploy-local.ps1` removes loan-portal containers that compose didn't create, removes orphaned ones, and
