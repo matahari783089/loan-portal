@@ -75,6 +75,10 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 - One branch and pull request per task, with follow-ups on the same branch. Check the current branch before every
   commit (INC-22), and show the user the diff before each commit and the whole branch before each merge; commit or
   merge only on their approval.
+- Before asking for a review, run `git add --intent-to-add` on every new file that belongs in the repository, so it
+  shows in the diff, and show `git status --short` with it, so the user sees every file the commit will hold (INC-26).
+  Never add a file holding secrets, passwords, keys or personal information (`.env`, credentials, certificates,
+  exported documents): if one shows as untracked, add a pattern for it to `.gitignore` instead and say so.
 
 ## Commands
 
@@ -122,6 +126,8 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
   `Instant` to UTC `OffsetDateTime`.
 - There are two `LoanStatus` enums, the entity's and the one generated from `api.yml`, mapped by constant name. A new
   status must be added to both.
+- Schema changes are Flyway migrations in `src/main/resources/db/migration`, written to run on H2 and PostgreSQL;
+  Hibernate only validates the schema. Never edit or delete a migration that has run: add a new one.
 - The `LoanApplication` entity has no setters (changes go through methods such as `updateDetails()`) and never leaves
   the service layer; the API only sees the generated DTOs.
 - Errors are RFC 9457 problem details. Business rule exceptions (in each feature's `exception` package) extend
@@ -135,8 +141,8 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - Service and controller: Mockito unit tests.
 - Controller with validation and error responses: `@WebMvcTest` with `@MockitoBean`.
 - Mapper: plain unit tests.
-- Repository: `@DataJpaTest` against Testcontainers PostgreSQL, with `ddl-auto=create` on purpose (see the comment in
-  the test).
+- Repository: `@DataJpaTest` against Testcontainers PostgreSQL. The schema comes from the Flyway migrations and
+  Hibernate validates it, so the test also checks the migrations; never `create-drop` (see the comment in the test).
 - Application context: one `@SpringBootTest`.
 - Properties (`P-n`): property-based tests with jqwik, which tries hundreds of generated inputs per property and
   reports the smallest one that fails. Add the dependency with the first property.
