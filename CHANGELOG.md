@@ -17,6 +17,8 @@
 - A 400 for an invalid request body names the field and the rule it breaks, e.g. `reasonText must be at most 500
   characters`; a change that loses a race with another change to the same application is a 409
 - Every ADR ends with a cited "Caveats" section
+- Times are kept in whole microseconds, as the database stores them, so a 201's `createdAt` matches later reads
+  (INC-36)
 - Flyway database migrations: `V1` creates the `loan_application` table on H2 and PostgreSQL, and Hibernate now only
   validates the schema. Existing local databases are baselined at version 1
 - Repayment estimate (LP-3): a 400 for an invalid parameter names it and the rule it breaks, e.g. `amount must be at
