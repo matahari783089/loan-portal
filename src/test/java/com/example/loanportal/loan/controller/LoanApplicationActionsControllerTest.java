@@ -102,7 +102,11 @@ class LoanApplicationActionsControllerTest {
 			.andExpect(status().isConflict())
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 			.andExpect(jsonPath("$.detail").value(allOf(containsString("APPROVE"), containsString("DRAFT"),
-					containsString("SUBMIT, WITHDRAW"))));
+					containsString("SUBMIT, WITHDRAW"))))
+			// INC-35: status is the HTTP status; the application's status has its own name.
+			.andExpect(jsonPath("$.status").value(409))
+			.andExpect(jsonPath("$.currentStatus").value("DRAFT"))
+			.andExpect(jsonPath("$.availableActions[1]").value("WITHDRAW"));
 	}
 
 	@Test
