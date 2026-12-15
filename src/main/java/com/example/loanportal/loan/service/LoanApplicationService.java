@@ -130,6 +130,12 @@ public class LoanApplicationService {
 		return new ActionResult(this.mapper.toResponse(draft), true);
 	}
 
+	/** Performs an action asked for through the API, after mapping its request to the workflow's (D-9). */
+	@Transactional
+	public ActionResult perform(long id, com.example.loanportal.api.model.ActionRequest request) {
+		return act(id, this.mapper.toActionRequest(request));
+	}
+
 	/**
 	 * Expires a Draft or Withdrawn application last changed at or before the cutoff, as the System (AC-28, D-16).
 	 * Returns false, changing nothing, when it was changed since the expiry job's search.

@@ -21,9 +21,10 @@ Each small enough for one agent session, started with this spec and the task. Te
 - [x] 2b. Expiry (D-16): the repository query for Drafts and Withdrawn, `ApplicationExpiryJob`
   with its two settings, and `@EnableScheduling`. Tests TC-28.1 to TC-28.3, TC-28.5 and TC-28.6, with a fixed
   `Clock`.
-- [ ] 3. API: the controller implements `LoanApplicationActionsApi`; the exceptions and the 409 for a concurrent
-  change (D-5, D-10). Web tests
-  TC-1.1 to TC-4.1, TC-17.1, TC-18.1, TC-23.1 to TC-24.4, TC-26.1, TC-29.1, TC-31.1 and TC-31.2.
+- [x] 3. API: the controller implements `LoanApplicationActionsApi`; the exceptions and the 409 for a concurrent
+  change (D-5, D-10). Web tests TC-1.1 to TC-4.1, TC-5.1, TC-17.1, TC-18.1, TC-21.1, TC-22.1, TC-23.1, TC-23.4,
+  TC-23.6, TC-26.1, TC-29.1 and TC-31.2; the rest of TC-23 and TC-24 and TC-31.1 are tested in the workflow, service
+  and repository tests (see the notes).
 - [ ] 4. Documents: README API table, the Postman loan-applications collection (statuses and an "Actions" folder
   following W-1 to W-7), the expiry settings in the README, `architecture.md` (its state diagram is already there),
   `CHANGELOG.md`, and the proposed `AGENTS.md` change (new applications start as Draft; only Drafts can be changed;
@@ -35,6 +36,12 @@ Each small enough for one agent session, started with this spec and the task. Te
   aren't workflow actions; a test keeps the two enums in step. An entry from no status (`CREATE`, `MIGRATED`, a
   reinstated Draft's `REINSTATE`) made the application, so it doesn't count as the latest change for repeats.
 - Task 2 sets `last_changed_at`, because V2 makes it NOT NULL; task 2b only reads it.
+- Task 3's web tests check what only HTTP shows: status codes, `Location`, problem details, and the 400s raised
+  before the service (bean validation for TC-4.1 and TC-23.4; an action `api.yml` doesn't list for TC-23.6 and
+  TC-29.1). The rules behind TC-17.1, TC-18.1, TC-23.1 to TC-24.4, TC-26.1 and TC-31.1 are tested where they live,
+  in `LoanWorkflowTest`, `LoanApplicationServiceTest` and the repository test; the web tests take one case of each
+  kind of answer. Spring's own 400 details don't name the field, so `ApiExceptionHandler` now does, for request
+  bodies as it already did for parameters.
 
 - The `AGENTS.md` Architecture section says new applications are `SUBMITTED` and only `SUBMITTED` ones can be
   updated. That stops being true with task 2: propose the change for approval, don't make it silently.
