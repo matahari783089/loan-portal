@@ -22,28 +22,36 @@ application is, what can happen next and what is still blocking it, and no appli
 | On hold         | Paused, for example during a fraud review, while waiting for documents, or because booking in the host failed | no    |
 | Settled         | The loan is funded                                                                                            | yes   |
 | Declined        | The assessor declined it                                                                                      | yes   |
-| Withdrawn       | The applicant withdrew it; it can be copied into a new Draft                                                  | yes   |
+| Withdrawn       | The applicant withdrew it; if it was submitted first, it can be reinstated as a new Draft                     | no    |
+| Expired         | Reinstated, or a Draft or Withdrawn application nobody changed for 30 days; left out of lists                 | yes   |
 
 ## Actions
 
-| Action                       | From                                                                      | To                                    | Role      | Reason                  |
-|------------------------------|---------------------------------------------------------------------------|---------------------------------------|-----------|-------------------------|
-| `SUBMIT`                     | Draft                                                                     | Submitted                             | Applicant | none                    |
-| `START_ASSESSMENT`           | Submitted                                                                 | In assessment                         | Assessor  | none                    |
-| `APPROVE`                    | In assessment                                                             | Credit approved                       | Assessor  | none                    |
-| `DECLINE`                    | In assessment                                                             | Declined                              | Assessor  | required                |
-| `SEND_CONTRACT`              | Credit approved                                                           | Contract sent                         | Assessor  | none                    |
-| `RECORD_SIGNATURE`           | Contract sent                                                             | Contract signed                       | Assessor  | none; evidence required |
-| `RECORD_CONTRACT_NOT_SIGNED` | Contract sent                                                             | Credit approved                       | Assessor  | required                |
-| `PUT_ON_HOLD`                | Submitted, In assessment, Credit approved, Contract sent, Contract signed | On hold                               | Assessor  | required                |
-| `RELEASE_HOLD`               | On hold                                                                   | the status before the hold            | Assessor  | none                    |
-| `RECORD_SETTLEMENT`          | Contract signed                                                           | Settled                               | Assessor  | none                    |
-| `WITHDRAW`                   | any status that isn't final                                               | Withdrawn                             | Applicant | optional                |
-| `COPY`                       | Withdrawn                                                                 | a new Draft; this one stays Withdrawn | Applicant | none                    |
+| Action                       | From                                                                      | To                                        | Role      | Reason                  |
+|------------------------------|---------------------------------------------------------------------------|-------------------------------------------|-----------|-------------------------|
+| `SUBMIT`                     | Draft                                                                     | Submitted                                 | Applicant | none                    |
+| `START_ASSESSMENT`           | Submitted                                                                 | In assessment                             | Assessor  | none                    |
+| `APPROVE`                    | In assessment                                                             | Credit approved                           | Assessor  | none                    |
+| `DECLINE`                    | In assessment                                                             | Declined                                  | Assessor  | required                |
+| `SEND_CONTRACT`              | Credit approved                                                           | Contract sent                             | Assessor  | none                    |
+| `RECORD_SIGNATURE`           | Contract sent                                                             | Contract signed                           | Assessor  | none; evidence required |
+| `RECORD_CONTRACT_NOT_SIGNED` | Contract sent                                                             | Credit approved                           | Assessor  | required                |
+| `PUT_ON_HOLD`                | Submitted, In assessment, Credit approved, Contract sent, Contract signed | On hold                                   | Assessor  | required                |
+| `RELEASE_HOLD`               | On hold                                                                   | the status before the hold                | Assessor  | none                    |
+| `RECORD_SETTLEMENT`          | Contract signed                                                           | Settled                                   | Assessor  | none                    |
+| `WITHDRAW`                   | Draft to Contract signed, On hold                                         | Withdrawn                                 | Applicant | optional                |
+| `REINSTATE`                  | Withdrawn, if it was submitted before it was withdrawn                    | Expired, and a new Draft with its details | Applicant | none                    |
+| `EXPIRE`                     | Draft or Withdrawn, unchanged for 30 days                                 | Expired                                   | System    | none                    |
 
 Sending the contract, recording the signature or its absence, and recording settlement are done by a person until
 e-signature (LP-8) and core banking (LP-19) replace them with events, recorded with the System role. LP-19 also puts
 applications on hold when booking fails. Roles are recorded, not enforced, until LP-4.
+
+An applicant who no longer wants an application withdraws it. If it had been submitted, they can reinstate it while
+it is Withdrawn: that makes a new Draft with the same details, which they can change and submit, and the Withdrawn
+one expires at once. A Draft or Withdrawn application nobody changes for 30 days (one setting for both) expires.
+Expired applications are no longer listed and can't be reinstated. Only the daily expiry job does `EXPIRE`, so it
+isn't offered to users or accepted through the API.
 
 An action may also have **conditions**: rules about the application's data that must hold before the action is
 allowed, such as "a credit check less than 90 days old" for `APPROVE` (LP-23). Other features add them; LP-2 provides
@@ -93,24 +101,23 @@ the mechanism and shows them. There are none yet.
   approved, Contract sent or Contract signed, the system shall change it to On hold.
 - **AC-14** When the hold is released, the system shall return the application to the status it had before the hold.
 - **AC-15** When settlement is recorded for a Contract signed application, the system shall change it to Settled.
-- **AC-16** When the applicant withdraws an application that isn't final, the system shall change it to Withdrawn,
-  with a reason if one is given.
-- **AC-17** When the applicant copies a Withdrawn application, the system shall create a new Draft with the same
-  details, linked to the original, and leave the original unchanged.
+- **AC-16** When the applicant withdraws an application that is Draft, Submitted, In assessment, Credit approved,
+  Contract sent, Contract signed or On hold, the system shall change it to Withdrawn, with a reason if one is given.
+- **AC-17** When the applicant reinstates a Withdrawn application that was submitted before it was withdrawn, the
+  system shall create a new Draft with the same details, linked to the original, and change the original to Expired.
 
 **Rules for every action**
 
 - **AC-18** If an action isn't allowed from the application's current status, then the system shall reject it with
   409 as a problem detail naming the action, the current status and the actions available now.
-- **AC-19** If an action is repeated (the application's latest status change was made by the same action, or a
-  Withdrawn application was already copied), then the system shall answer 200 with the application as it is (for a
-  copy, the existing copy) and change nothing.
-- **AC-20** The system shall never change the status of a Settled, Declined or Withdrawn application.
+- **AC-19** If an action is repeated (the application's latest status change was made by the same action), then the
+  system shall answer 200 with the application as it is (for `REINSTATE`, the Draft it made) and change nothing.
+- **AC-20** The system shall never change the status of a Settled, Declined or Expired application.
 - **AC-21** If two actions on the same application arrive at the same time, then the system shall apply only one,
   and reject the other with 409.
 - **AC-22** When a user asks which actions are available for an application, the system shall list every action its
-  current status allows, with the action's role, the reason codes it accepts, and each of its conditions shown as met
-  or not met with why; an action is available only when all its conditions are met.
+  current status allows, except `EXPIRE`, with the action's role, the reason codes it accepts, and each of its
+  conditions shown as met or not met with why; an action is available only when all its conditions are met.
 - **AC-23** If an action's reason is missing, has a code the action doesn't accept, is `OTHER` without text, or has
   text longer than 500 characters, then the system shall reject it with 400 as a problem detail naming the field and
   the rule.
@@ -122,6 +129,18 @@ the mechanism and shows them. There are none yet.
 - **AC-26** If the application doesn't exist, then the system shall answer 404 for any action or list of actions.
   (LP-4 extends this: an application that belongs to another applicant is also a 404, so its existence isn't
   revealed.)
+
+**Expiring Drafts**
+
+- **AC-28** When a Draft or Withdrawn application has not been changed for 30 days (one setting for both), the
+  system shall change it to Expired, with the System role, the next time the daily expiry job runs. A status change
+  counts as a change.
+- **AC-29** If `EXPIRE` is asked for through the API, then the system shall reject it with 400 as a problem detail
+  naming `action`.
+- **AC-30** If the applicant reinstates a Withdrawn application that was never submitted, then the system shall
+  reject it with 409 as a problem detail saying it was never submitted.
+- **AC-31** The system shall leave Expired applications out of the list of loan applications; reading one by its ID
+  still answers, for support and audit.
 
 **Existing data**
 
@@ -139,4 +158,6 @@ the mechanism and shows them. There are none yet.
 - Reading the status history through the API: `GET /api/loanApplications/{id}/history` on Day 5.
 - Sending the contract, recording the signature and booking the loan automatically, and what those events do while
   an application is on hold: LP-8 and LP-19.
-- Notifications and reports by reason code.
+- Notifications and reports by reason code, including warning an applicant before their Draft expires.
+- Deleting or anonymising the personal data in Expired applications: decided with consent and data deletion (LP-21)
+  and LP-4's retention periods.

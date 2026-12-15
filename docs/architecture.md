@@ -158,20 +158,56 @@ reports). Rules: collect only what a feature needs; never log personal data beyo
 - Every status change records before, after, who and when (LP-2); the audit log for sensitive actions comes with LP-4.
 - Time comes from an injected `Clock`, so tests control it and every timestamp is UTC.
 
+### Loan application statuses (LP-2)
+
+Every loan application moves through these statuses by named actions; the rules live in one transition table,
+`LoanWorkflow` ([ADR 0005](adr/0005-workflow-as-a-transition-table.md)). Holding, withdrawing, reinstating and the
+full rules are in the [LP-2 design, "Status flow"](specs/LP-2-assessment-workflow/design.md#status-flow).
+
+```mermaid
+stateDiagram-v2
+    direction TB
+    state "In assessment" as InAssessment
+    state "Credit approved" as CreditApproved
+    state "Contract sent" as ContractSent
+    state "Contract signed" as ContractSigned
+    [*] --> Draft
+    Draft --> Submitted: SUBMIT
+    Draft --> Expired: EXPIRE, unchanged for 30 days
+    Submitted --> InAssessment: START_ASSESSMENT
+    InAssessment --> CreditApproved: APPROVE
+    InAssessment --> Declined: DECLINE
+    CreditApproved --> ContractSent: SEND_CONTRACT
+    ContractSent --> ContractSigned: RECORD_SIGNATURE
+    ContractSent --> CreditApproved: RECORD_CONTRACT_NOT_SIGNED
+    ContractSigned --> Settled: RECORD_SETTLEMENT
+    Settled --> [*]
+    Declined --> [*]
+    Expired --> [*]
+```
+
+Not drawn: `PUT_ON_HOLD` from Submitted to Contract signed, and `RELEASE_HOLD` back to the status before the hold;
+`WITHDRAW` from any status that isn't final, Draft included, to Withdrawn; `REINSTATE`, which expires a Withdrawn
+application that was submitted and makes a new Draft with its details; and `EXPIRE` from Withdrawn after 30 days.
+Expired applications are left out of lists. Every status change is recorded with before, after, action, role, reason
+and time.
+
 ### Persistence
 
 JPA with Hibernate. Flyway creates and changes the schema from versioned SQL migrations in
 `src/main/resources/db/migration`, on H2 and PostgreSQL alike; a migration that has run is never edited. Hibernate only
-validates the entities against the schema at startup (`ddl-auto=validate`). `open-in-view` is off, so no lazy loading happens outside a transaction.
+validates the entities against the schema at startup (`ddl-auto=validate`). `open-in-view` is off, so no lazy
+loading happens outside a transaction.
 
 ## 8. Decisions
 
-| ADR                                    | Decision                                                                    | Status        |
-|----------------------------------------|-----------------------------------------------------------------------------|---------------|
-| [0001](adr/0001-modular-monolith.md)   | Start as a modular monolith; extract a service only where it earns its keep | Accepted      |
-| [0002](adr/0002-contract-first-api.md) | Contract-first API from OpenAPI                                             | Accepted      |
-| [0003](adr/0003-postgresql.md)         | PostgreSQL rather than SQL Server                                           | Accepted      |
-| 0004                                   | Integration services and messaging (Artemis, outbox)                        | Due on Day 13 |
+| ADR                                                | Decision                                                                    | Status        |
+|----------------------------------------------------|-----------------------------------------------------------------------------|---------------|
+| [0001](adr/0001-modular-monolith.md)               | Start as a modular monolith; extract a service only where it earns its keep | Accepted      |
+| [0002](adr/0002-contract-first-api.md)             | Contract-first API from OpenAPI                                             | Accepted      |
+| [0003](adr/0003-postgresql.md)                     | PostgreSQL rather than SQL Server                                           | Accepted      |
+| 0004                                               | Integration services and messaging (Artemis, outbox)                        | Due on Day 13 |
+| [0005](adr/0005-workflow-as-a-transition-table.md) | The loan workflow as one transition table                                   | Accepted      |
 
 ## 9. Risks and technical debt
 
