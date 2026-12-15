@@ -1,6 +1,6 @@
 # LP-2 Assessment workflow: acceptance criteria
 
-**Status:** Approved (Draft → Approved → Implemented). The status applies to all four files in this folder.
+**Status:** Implemented (Draft → Approved → Implemented). The status applies to all four files in this folder.
 Related: [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-2.
 
 ## User story
