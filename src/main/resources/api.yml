@@ -188,7 +188,8 @@ components:
           format: date-time
     LoanStatus:
       type: string
-      enum: [SUBMITTED, APPROVED, REJECTED]
+      enum: [DRAFT, SUBMITTED, IN_ASSESSMENT, CREDIT_APPROVED, CONTRACT_SENT, CONTRACT_SIGNED, ON_HOLD, SETTLED,
+             DECLINED, WITHDRAWN, EXPIRED]
     ProblemDetail:
       type: object
       properties:

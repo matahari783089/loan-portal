@@ -125,7 +125,7 @@ class LoanApplicationControllerTest {
 	@Test
 	void putOnApprovedApplicationReturnsConflict() throws Exception {
 		given(this.service.update(eq(42L), any()))
-			.willThrow(new LoanApplicationNotEditableException(42L, LoanStatus.APPROVED));
+			.willThrow(new LoanApplicationNotEditableException(42L, LoanStatus.CREDIT_APPROVED));
 
 		this.mvc.perform(put("/api/loanApplications/42").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
 			.andExpect(status().isConflict())
@@ -136,14 +136,14 @@ class LoanApplicationControllerTest {
 	void listReturnsAllApplications() throws Exception {
 		given(this.service.listLoanApplications()).willReturn(List.of(
 				response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.SUBMITTED),
-				response(43L, "Grace Hopper", com.example.loanportal.api.model.LoanStatus.APPROVED)));
+				response(43L, "Grace Hopper", com.example.loanportal.api.model.LoanStatus.CREDIT_APPROVED)));
 
 		this.mvc.perform(get("/api/loanApplications"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.length()").value(2))
 			.andExpect(jsonPath("$[0].id").value(42))
 			.andExpect(jsonPath("$[1].applicantName").value("Grace Hopper"))
-			.andExpect(jsonPath("$[1].status").value("APPROVED"));
+			.andExpect(jsonPath("$[1].status").value("CREDIT_APPROVED"));
 	}
 
 	@Test

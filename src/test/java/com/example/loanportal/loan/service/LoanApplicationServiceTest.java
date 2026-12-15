@@ -72,12 +72,12 @@ class LoanApplicationServiceTest {
 
 	@Test
 	void getReturnsMappedApplication() {
-		given(this.repository.findById(42L)).willReturn(Optional.of(existing(LoanStatus.APPROVED)));
+		given(this.repository.findById(42L)).willReturn(Optional.of(existing(LoanStatus.CREDIT_APPROVED)));
 
 		LoanApplicationResponse response = this.service.get(42L);
 
 		assertThat(response).isEqualTo(new LoanApplicationResponse(42L, "Ada King", "ada@example.com",
-				new BigDecimal("25000.00"), 48, com.example.loanportal.api.model.LoanStatus.APPROVED,
+				new BigDecimal("25000.00"), 48, com.example.loanportal.api.model.LoanStatus.CREDIT_APPROVED,
 				NOW.minusSeconds(3600).atOffset(ZoneOffset.UTC)));
 	}
 
@@ -116,7 +116,7 @@ class LoanApplicationServiceTest {
 
 	@Test
 	void updateIsRejectedOnceApplicationIsNoLongerSubmitted() {
-		LoanApplication existing = existing(LoanStatus.APPROVED);
+		LoanApplication existing = existing(LoanStatus.CREDIT_APPROVED);
 		given(this.repository.findById(42L)).willReturn(Optional.of(existing));
 
 		assertThatExceptionOfType(LoanApplicationNotEditableException.class)
@@ -130,7 +130,7 @@ class LoanApplicationServiceTest {
 	@Test
 	void listReturnsAllApplicationsMapped() {
 		LoanApplication second = new LoanApplication("Grace Hopper", "grace@example.com", new BigDecimal("40000.00"),
-				60, LoanStatus.APPROVED, NOW);
+				60, LoanStatus.CREDIT_APPROVED, NOW);
 		ReflectionTestUtils.setField(second, "id", 43L);
 		given(this.repository.findAll()).willReturn(List.of(existing(LoanStatus.SUBMITTED), second));
 
@@ -139,7 +139,7 @@ class LoanApplicationServiceTest {
 		assertThat(responses).extracting(LoanApplicationResponse::getId).containsExactly(42L, 43L);
 		assertThat(responses).extracting(LoanApplicationResponse::getStatus)
 			.containsExactly(com.example.loanportal.api.model.LoanStatus.SUBMITTED,
-					com.example.loanportal.api.model.LoanStatus.APPROVED);
+					com.example.loanportal.api.model.LoanStatus.CREDIT_APPROVED);
 		assertThat(responses.get(1).getApplicantName()).isEqualTo("Grace Hopper");
 	}
 
