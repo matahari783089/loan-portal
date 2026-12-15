@@ -9,7 +9,8 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 ## Rules
 
 - API changes start in `src/main/resources/api.yml`: edit the contract, regenerate, then update the controller,
-  service, mapper, tests and the README's API table.
+  service, mapper, tests and the README's API table. This also decides the order of a feature's tasks: when a
+  feature changes the API, its first task changes `api.yml`, and later tasks build on the generated code (INC-31).
 - Never edit generated code (`target/generated-sources/**`, `*MapperImpl`); change `api.yml` or the mapper interface.
 - Money is `BigDecimal` with an explicit scale and rounding mode, never `double` or `float`.
 - Commit messages start with a ticket number, e.g. `LP-12: Add repayment calculator`.
@@ -64,6 +65,9 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 
 ## Working rules for agents
 
+- Before asking the user to approve a spec, and before every commit, have the work reviewed against these rules by
+  a reviewer with a fresh context, which hasn't seen the conversation, and show the user its report: in Claude Code,
+  `/check-rules` with the spec folder or `uncommitted`. Fix what it finds, or say why not (INC-31).
 - Before choosing a fix, search `docs/ai-incident.md` for the same approach: a fix that already failed once is
   recorded there (INC-25 repeated INC-14).
 - Before naming a library, framework or tool as an option or recommending one, check its current state at the
