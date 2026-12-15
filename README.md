@@ -59,6 +59,30 @@ Request body (POST and PUT):
 | `amount`        | required, 1000 – 500000    |
 | `termMonths`    | required, 6 – 360          |
 
+Assessment workflow (LP-2): a new application is a Draft, and only a Draft can be changed with `PUT`. Every other
+change is an action, posted to `/api/loanApplications/{id}/actions`:
+
+```json
+{"action": "DECLINE", "reasonCode": "AFFORDABILITY", "reasonText": "Expenses exceed income"}
+```
+
+`GET` on the same path lists the actions the application's status allows, with each one's role, reason codes and
+conditions. Repeating an action answers 200 and changes nothing. An action its status doesn't allow is a 409 that
+names `currentStatus` and `availableActions`. A change that loses a race with another change to the same
+application is also a 409: reload it and try again. `REINSTATE` on a Withdrawn application that was submitted
+expires it and answers 201 with a new Draft holding its details; one that was never submitted is a 409.
+Statuses, actions and rules are in
+[`docs/specs/LP-2-assessment-workflow/`](docs/specs/LP-2-assessment-workflow/acceptance-criteria.md); the state
+diagram is in [`docs/architecture.md`](docs/architecture.md).
+
+A daily job expires applications left unchanged as a Draft or Withdrawn, and expired ones are left out of the
+list. Its settings are in `application.properties`:
+
+| Property                  | Default       | Meaning                                                          |
+|---------------------------|---------------|------------------------------------------------------------------|
+| `loanportal.expiry.cron`  | `0 0 2 * * *` | When the job runs, in UTC (Spring cron, six fields from seconds) |
+| `loanportal.expiry.after` | `P30D`        | How long an application stays unchanged first (ISO-8601)         |
+
 Repayment estimate (query parameters; nothing is stored):
 
 ```
@@ -76,9 +100,9 @@ An amount too small for the term (the repayment would round to $0.00) is a 400. 
 [`docs/specs/LP-3-repayment-calculator/`](docs/specs/LP-3-repayment-calculator/acceptance-criteria.md).
 
 Postman collections with tests for each endpoint are in `postman/`:
-[loan applications](postman/loan-applications.postman_collection.json) and
-[repayment estimates](postman/repayment-estimates.postman_collection.json) (success and error cases, named by their
-LP-3 test case IDs).
+[loan applications](postman/loan-applications.postman_collection.json), whose "Actions" folder follows the LP-2
+worked examples W-1 to W-7, and [repayment estimates](postman/repayment-estimates.postman_collection.json), named
+by their LP-3 test case IDs. Both have success and error cases.
 
 On Windows PowerShell, `curl` is an alias for a different command. Use `curl.exe`, or:
 
@@ -93,9 +117,9 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/loanApplications `
 Both generators run on every build and write to `target/`, so generated code is never committed.
 
 - **OpenAPI Generator** reads `api.yml` and generates one interface per tag, such as
-  `com.example.loanportal.api.LoanApplicationsApi` and `RepaymentEstimatesApi` (the interfaces the controllers
-  implement), and `com.example.loanportal.api.model.*` (request and response models). Parameters and model fields
-  carry Bean Validation annotations taken from the limits in `api.yml`.
+  `com.example.loanportal.api.LoanApplicationsApi`, `LoanApplicationActionsApi` and `RepaymentEstimatesApi` (the
+  interfaces the controllers implement), and `com.example.loanportal.api.model.*` (request and response models).
+  Parameters and model fields carry Bean Validation annotations taken from the limits in `api.yml`.
   To change the API, edit `api.yml` first, then update the controller to match the new interface.
 - `multipleOf` in `api.yml` becomes the project's own `@MultipleOf` constraint (`com.example.loanportal.validation`),
   through an override of one generator template in `src/main/openapi-templates/`. The file's header says what was

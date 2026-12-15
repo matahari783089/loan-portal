@@ -25,7 +25,7 @@ Each small enough for one agent session, started with this spec and the task. Te
   change (D-5, D-10). Web tests TC-1.1 to TC-4.1, TC-5.1, TC-17.1, TC-18.1, TC-21.1, TC-22.1, TC-23.1, TC-23.4,
   TC-23.6, TC-26.1, TC-29.1 and TC-31.2; the rest of TC-23 and TC-24 and TC-31.1 are tested in the workflow, service
   and repository tests (see the notes).
-- [ ] 4. Documents: README API table, the Postman loan-applications collection (statuses and an "Actions" folder
+- [x] 4. Documents: README API table, the Postman loan-applications collection (statuses and an "Actions" folder
   following W-1 to W-7), the expiry settings in the README, `architecture.md` (its state diagram is already there),
   `CHANGELOG.md`, and the proposed `AGENTS.md` change (new applications start as Draft; only Drafts can be changed;
   actions go through `LoanWorkflow`).

@@ -128,10 +128,12 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - Every number and string in a request has an upper bound in `api.yml`. Bean Validation runs every constraint, even
   on a value another constraint rejects, so a constraint's own check must not get slower as the value grows (LP-3
   D-10).
-- `LoanApplicationController` implements the generated interface and declares no mappings itself, so a contract
-  change it doesn't match is a compile error.
-- `LoanApplicationService` owns transactions and business rules: new applications are `SUBMITTED`, and only
-  `SUBMITTED` applications can be updated (otherwise 409). Time comes from an injected `Clock`.
+- Each controller implements one generated interface (one per `api.yml` tag) and declares no mappings itself, so a
+  contract change it doesn't match is a compile error.
+- `LoanApplicationService` owns transactions and business rules: new applications are `DRAFT`, and only a `DRAFT`
+  can be updated (otherwise 409). Every other status change is an action through `LoanWorkflow`, the one transition
+  table (ADR 0005), and is recorded in the status history. Time comes from an injected `Clock`.
+- Scheduled jobs use `@Scheduled`, find their work by query, and are safe to rerun (ADR 0006).
 - `LoanApplicationMapper` is a MapStruct interface; its implementation is generated at compile time. It converts
   `Instant` to UTC `OffsetDateTime`.
 - There are two `LoanStatus` enums, the entity's and the one generated from `api.yml`, mapped by constant name. A new
@@ -142,7 +144,8 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
   the service layer; the API only sees the generated DTOs.
 - Errors are RFC 9457 problem details. Business rule exceptions (in each feature's `exception` package) extend
   `ErrorResponseException`. The only `@RestControllerAdvice` is `error/ApiExceptionHandler`, which extends
-  `ResponseEntityExceptionHandler` just to name invalid request parameters; add to it rather than creating another.
+  `ResponseEntityExceptionHandler` to name the invalid parameter or request body field and the rule it breaks, and
+  to answer a concurrent change (`@Version`) with 409; add to it rather than creating another.
   `ProblemDetail` in `api.yml` maps to Spring's class rather than a generated one.
 - Packages are by feature, then layer: `com.example.loanportal.loan.{controller,service,mapper,entity,repository,exception}`.
 
