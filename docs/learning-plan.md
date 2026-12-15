@@ -231,7 +231,7 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
 - [ ] **45 min**: Skill `money-and-rounding`: your currency rules plus a reference file of edge cases.
 - [ ] **55 min**: Use both skills to add LP-3's "total interest" and "final repayment adjustment". Check the agent loaded them without being told. Merge.
   Use the new spec rules on LP-3 as well: rewrite its acceptance criteria in EARS form, and add properties `P-n`
-  with jqwik property-based tests, e.g. the final repayment never exceeds the monthly one, and the repayments add up
+  as plain JUnit property tests (boundary values plus seeded random inputs; see `AGENTS.md`), e.g. the final repayment never exceeds the monthly one, and the repayments add up
   to the amount plus the total interest. (The field-named errors were done on Day 3, PR #19.)
 - [ ] **15 min**: Write a short note: what belongs in `AGENTS.md`, in `CLAUDE.md`, in a command, and in a skill.
 - [ ] **30 min**: `scripts/check-traceability.jsh`, run in CI: fails if a `TC-n.m` or `P-n` in a spec's

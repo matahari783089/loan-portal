@@ -66,6 +66,10 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 
 - Before choosing a fix, search `docs/ai-incident.md` for the same approach: a fix that already failed once is
   recorded there (INC-25 repeated INC-14).
+- Before naming a library, framework or tool as an option or recommending one, check its current state at the
+  source (its repository, release notes or project page): whether it is maintained, its licence and any usage
+  terms, and that it supports this project's versions. Cite what you checked; leave out what you haven't checked,
+  rather than listing it with a caveat (INC-27, INC-30).
 - Back every claim about how running code behaves with the evidence that decides it: the log line, the HTTP response,
   the test result. A setting or profile that usually goes with it is not evidence (INC-16). Try a framework setting
   in the running app before recommending it (INC-14).
@@ -144,5 +148,7 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - Repository: `@DataJpaTest` against Testcontainers PostgreSQL. The schema comes from the Flyway migrations and
   Hibernate validates it, so the test also checks the migrations; never `create-drop` (see the comment in the test).
 - Application context: one `@SpringBootTest`.
-- Properties (`P-n`): property-based tests with jqwik, which tries hundreds of generated inputs per property and
-  reports the smallest one that fails. Add the dependency with the first property.
+- Properties (`P-n`): plain JUnit, no property-testing library (jqwik asks not to be used by AI agents, and is built
+  on JUnit Platform 1; INC-27). Where the cases are finite, as in a state machine, check the property in every
+  reachable case and name the shortest path to a failure (LP-2). Otherwise use a `@MethodSource` of boundary values
+  plus a few hundred inputs from a `Random` with a fixed seed, so a failure can be rerun.
