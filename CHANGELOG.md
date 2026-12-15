@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.0.3 – Unreleased
+- Assessment workflow (LP-2): `GET` and `POST /api/loanApplications/{id}/actions` list and perform the actions
+  that move an application from Draft through Submitted, In assessment, Credit approved, Contract sent and
+  Contract signed to Settled, or to Declined, On hold or Withdrawn. The rules are one transition table
+  (ADR 0005), and every status change is recorded with its action, role and reason. A Withdrawn application that
+  was submitted can be reinstated as a new Draft
+- **Breaking:** `POST /api/loanApplications` now creates a `DRAFT`, not a `SUBMITTED` application, and only a
+  Draft can be changed with `PUT`; send the `SUBMIT` action to submit it. `LoanStatus` loses `APPROVED` and
+  `REJECTED`, which are now `CREDIT_APPROVED` and `DECLINED`
+- A daily job expires applications left unchanged as a Draft or Withdrawn for 30 days, and the list leaves expired
+  ones out (`loanportal.expiry.*`). ADR 0006: scheduled jobs use Spring's `@Scheduled` and are safe to rerun
+- Flyway `V2`: the status history table, and the application's version, last change time and the application it
+  was reinstated from. Approved applications become Credit approved and Rejected ones Declined; each existing
+  application gets one `MIGRATED` history row
+- A 400 for an invalid request body names the field and the rule it breaks, e.g. `reasonText must be at most 500
+  characters`; a change that loses a race with another change to the same application is a 409
+- Every ADR ends with a cited "Caveats" section
+- Times are kept in whole microseconds, as the database stores them, so a 201's `createdAt` matches later reads
+  (INC-36)
+- Flyway database migrations: `V1` creates the `loan_application` table on H2 and PostgreSQL, and Hibernate now only
+  validates the schema. Existing local databases are baselined at version 1
 - Repayment estimate (LP-3): a 400 for an invalid parameter names it and the rule it breaks, e.g. `amount must be at
   least 0.01`, instead of "Validation failure"
 - `scripts/deploy-local.ps1` removes loan-portal containers that compose didn't create, removes orphaned ones, and

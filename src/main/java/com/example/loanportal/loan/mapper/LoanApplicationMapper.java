@@ -3,23 +3,40 @@ package com.example.loanportal.loan.mapper;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import com.example.loanportal.api.model.LoanApplicationResponse;
+import com.example.loanportal.loan.entity.LoanAction;
 import com.example.loanportal.loan.entity.LoanApplication;
+import com.example.loanportal.loan.service.ActionOption;
+import com.example.loanportal.loan.service.ActionRequest;
 import org.mapstruct.Mapper;
+import org.mapstruct.MappingConstants;
+import org.mapstruct.ValueMapping;
 
 /**
- * Maps the {@link LoanApplication} entity to the REST models generated from
+ * Maps between the entity and the service's types and the REST models generated from
  * {@code api.yml}. MapStruct generates the implementation at compile time
  * ({@code LoanApplicationMapperImpl}) and registers it as a Spring bean.
  * <p>
- * Fields with the same name are mapped automatically, including the status enum,
- * which is matched by constant name.
+ * Fields with the same name are mapped automatically, including enums, which are matched
+ * by constant name.
  */
 @Mapper(componentModel = "spring")
 public interface LoanApplicationMapper {
 
 	LoanApplicationResponse toResponse(LoanApplication entity);
+
+	/** The available actions, as {@code GET /api/loanApplications/{id}/actions} returns them (LP-2 D-9). */
+	List<com.example.loanportal.api.model.ActionOption> toActionOptions(List<ActionOption> options);
+
+	com.example.loanportal.api.model.ActionOption toActionOption(ActionOption option);
+
+	/** The API's action enum leaves out {@code EXPIRE}, which {@code LoanWorkflow.options()} never lists (D-16). */
+	@ValueMapping(source = "EXPIRE", target = MappingConstants.THROW_EXCEPTION)
+	com.example.loanportal.api.model.LoanAction toApiAction(LoanAction action);
+
+	ActionRequest toActionRequest(com.example.loanportal.api.model.ActionRequest request);
 
 	/** Timestamps are stored as {@link Instant} and returned in UTC. */
 	default OffsetDateTime toOffsetDateTime(Instant instant) {

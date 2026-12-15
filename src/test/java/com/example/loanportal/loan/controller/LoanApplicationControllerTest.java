@@ -5,6 +5,7 @@ import com.example.loanportal.loan.entity.LoanStatus;
 import com.example.loanportal.loan.exception.LoanApplicationNotEditableException;
 import com.example.loanportal.loan.exception.LoanApplicationNotFoundException;
 import com.example.loanportal.loan.service.LoanApplicationService;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -18,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -39,14 +41,15 @@ class LoanApplicationControllerTest {
 	private LoanApplicationService service;
 
 	@Test
+	@DisplayName("TC-1.1 Creating an application answers 201 with a Draft and its Location")
 	void postCreatesApplicationAndReturnsLocation() throws Exception {
-		given(this.service.submit(any())).willReturn(response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.SUBMITTED));
+		given(this.service.create(any())).willReturn(response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.DRAFT));
 
 		this.mvc.perform(post("/api/loanApplications").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
 			.andExpect(status().isCreated())
 			.andExpect(header().string("Location", "/api/loanApplications/42"))
 			.andExpect(jsonPath("$.id").value(42))
-			.andExpect(jsonPath("$.status").value("SUBMITTED"))
+			.andExpect(jsonPath("$.status").value("DRAFT"))
 			.andExpect(jsonPath("$.createdAt").value("2026-11-19T10:00:00Z"));
 	}
 
@@ -114,36 +117,65 @@ class LoanApplicationControllerTest {
 	}
 
 	@Test
+	@DisplayName("TC-2.1 Changing a Draft answers 200 with the new details")
 	void putUpdatesApplication() throws Exception {
-		given(this.service.update(eq(42L), any())).willReturn(response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.SUBMITTED));
+		given(this.service.update(eq(42L), any()))
+			.willReturn(response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.DRAFT));
 
 		this.mvc.perform(put("/api/loanApplications/42").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.applicantName").value("Ada King"));
+			.andExpect(jsonPath("$.applicantName").value("Ada King"))
+			.andExpect(jsonPath("$.amount").value(25000.00))
+			.andExpect(jsonPath("$.status").value("DRAFT"));
 	}
 
-	@Test
-	void putOnApprovedApplicationReturnsConflict() throws Exception {
-		given(this.service.update(eq(42L), any()))
-			.willThrow(new LoanApplicationNotEditableException(42L, LoanStatus.APPROVED));
+	@ParameterizedTest(name = "{0}")
+	@CsvSource({ "TC-3.1, SUBMITTED", "TC-3.2, DECLINED" })
+	@DisplayName("TC-3.1, TC-3.2 Changing an application that is no longer a Draft is a 409 naming its status")
+	void putOnApplicationThatIsNoLongerADraftReturnsConflict(String testCase, LoanStatus status) throws Exception {
+		given(this.service.update(eq(42L), any())).willThrow(new LoanApplicationNotEditableException(42L, status));
 
 		this.mvc.perform(put("/api/loanApplications/42").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
 			.andExpect(status().isConflict())
-			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+			.andExpect(jsonPath("$.detail").value(containsString(status.name())));
+	}
+
+	@Test
+	@DisplayName("TC-4.1 Creating a Draft without email is a 400 naming email")
+	void postWithoutEmailNamesEmail() throws Exception {
+		this.mvc.perform(post("/api/loanApplications").contentType(MediaType.APPLICATION_JSON).content("""
+				{"applicantName": "Ada King", "amount": 25000.00, "termMonths": 48}
+				"""))
+			.andExpect(status().isBadRequest())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+			.andExpect(jsonPath("$.detail").value(containsString("email")));
+		then(this.service).shouldHaveNoInteractions();
+	}
+
+	@Test
+	@DisplayName("TC-31.2 An Expired application can still be read by its ID")
+	void getReturnsAnExpiredApplication() throws Exception {
+		given(this.service.get(42L))
+			.willReturn(response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.EXPIRED));
+
+		this.mvc.perform(get("/api/loanApplications/42"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("EXPIRED"));
 	}
 
 	@Test
 	void listReturnsAllApplications() throws Exception {
 		given(this.service.listLoanApplications()).willReturn(List.of(
 				response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.SUBMITTED),
-				response(43L, "Grace Hopper", com.example.loanportal.api.model.LoanStatus.APPROVED)));
+				response(43L, "Grace Hopper", com.example.loanportal.api.model.LoanStatus.CREDIT_APPROVED)));
 
 		this.mvc.perform(get("/api/loanApplications"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.length()").value(2))
 			.andExpect(jsonPath("$[0].id").value(42))
 			.andExpect(jsonPath("$[1].applicantName").value("Grace Hopper"))
-			.andExpect(jsonPath("$[1].status").value("APPROVED"));
+			.andExpect(jsonPath("$[1].status").value("CREDIT_APPROVED"));
 	}
 
 	@Test

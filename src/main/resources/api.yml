@@ -1,9 +1,10 @@
 openapi: 3.1.0
 info:
   title: Loan Portal API
-  version: 0.0.2
+  version: 0.0.3
 tags:
   - name: LoanApplications
+  - name: LoanApplicationActions
   - name: RepaymentEstimates
 paths:
   /api/loanApplications:
@@ -23,7 +24,7 @@ paths:
     post:
       operationId: createLoanApplication
       tags: [LoanApplications]
-      summary: Submit a loan application
+      summary: Create a loan application as a Draft
       requestBody:
         required: true
         content:
@@ -67,7 +68,7 @@ paths:
     put:
       operationId: updateLoanApplication
       tags: [LoanApplications]
-      summary: Replace the editable fields of an application that is still SUBMITTED
+      summary: Replace the details of an application that is still a Draft
       requestBody:
         required: true
         content:
@@ -86,7 +87,71 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: The application is no longer SUBMITTED
+          description: The application is no longer a Draft
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /api/loanApplications/{id}/actions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      operationId: listLoanApplicationActions
+      tags: [LoanApplicationActions]
+      summary: List the actions the application's current status allows, with their conditions met or not
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActionOption'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: performLoanApplicationAction
+      tags: [LoanApplicationActions]
+      summary: Perform an action that moves the application to another status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionRequest'
+      responses:
+        '200':
+          description: >-
+            The application after the action; for a repeat, the application unchanged, or for REINSTATE the Draft it
+            made
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationResponse'
+        '201':
+          description: REINSTATE made a new Draft with the application's details
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationResponse'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            The status doesn't allow the action, a condition isn't met, or another action changed the application
+            first
           content:
             application/problem+json:
               schema:
@@ -186,9 +251,80 @@ components:
         createdAt:
           type: string
           format: date-time
+        reinstatedFromId:
+          description: The Withdrawn application this Draft was reinstated from
+          type: integer
+          format: int64
+    ActionRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          $ref: '#/components/schemas/LoanAction'
+        reasonCode:
+          $ref: '#/components/schemas/ReasonCode'
+        reasonText:
+          description: Required when reasonCode is OTHER
+          type: string
+          maxLength: 500
+        signedOn:
+          description: The date the borrower signed; only for RECORD_SIGNATURE
+          type: string
+          format: date
+        documentReference:
+          description: Identifies the signed contract; only for RECORD_SIGNATURE
+          type: string
+          minLength: 1
+          maxLength: 100
+    ActionOption:
+      type: object
+      required: [action, role, available, reasonCodes, reasonRequired, conditions]
+      properties:
+        action:
+          $ref: '#/components/schemas/LoanAction'
+        role:
+          $ref: '#/components/schemas/ActorRole'
+        available:
+          description: True when every condition is met
+          type: boolean
+        reasonCodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReasonCode'
+        reasonRequired:
+          type: boolean
+        conditions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConditionResult'
+    ConditionResult:
+      type: object
+      required: [name, met]
+      properties:
+        name:
+          type: string
+        met:
+          type: boolean
+        reason:
+          description: Why the condition isn't met
+          type: string
+    LoanAction:
+      description: The actions users can ask for. EXPIRE is done only by the expiry job, so it isn't accepted here.
+      type: string
+      enum: [SUBMIT, START_ASSESSMENT, APPROVE, DECLINE, SEND_CONTRACT, RECORD_SIGNATURE, RECORD_CONTRACT_NOT_SIGNED,
+             PUT_ON_HOLD, RELEASE_HOLD, RECORD_SETTLEMENT, WITHDRAW, REINSTATE]
+    ActorRole:
+      type: string
+      enum: [APPLICANT, ASSESSOR, SYSTEM]
+    ReasonCode:
+      type: string
+      enum: [CREDIT_HISTORY, AFFORDABILITY, SECURITY_VALUE, LENDING_POLICY, INCOMPLETE_INFORMATION, BORROWER_DECLINED,
+             CONTRACT_EXPIRED, FRAUD_REVIEW, AWAITING_DOCUMENTS, APPLICANT_REQUEST, HOST_BOOKING_FAILED,
+             NO_LONGER_NEEDED, ANOTHER_LENDER, CHANGED_CIRCUMSTANCES, OTHER, MIGRATED]
     LoanStatus:
       type: string
-      enum: [SUBMITTED, APPROVED, REJECTED]
+      enum: [DRAFT, SUBMITTED, IN_ASSESSMENT, CREDIT_APPROVED, CONTRACT_SENT, CONTRACT_SIGNED, ON_HOLD, SETTLED,
+             DECLINED, WITHDRAWN, EXPIRED]
     ProblemDetail:
       type: object
       properties:

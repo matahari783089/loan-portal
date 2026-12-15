@@ -32,7 +32,7 @@ class LoanApplicationController implements LoanApplicationsApi {
 
 	@Override
 	public ResponseEntity<LoanApplicationResponse> createLoanApplication(LoanApplicationRequest request) {
-		LoanApplicationResponse created = this.service.submit(request);
+		LoanApplicationResponse created = this.service.create(request);
 		return ResponseEntity.created(URI.create(PATH_CREATE_LOAN_APPLICATION + "/" + created.getId()))
 			.body(created);
 	}

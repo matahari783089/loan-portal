@@ -9,7 +9,8 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 ## Rules
 
 - API changes start in `src/main/resources/api.yml`: edit the contract, regenerate, then update the controller,
-  service, mapper, tests and the README's API table.
+  service, mapper, tests and the README's API table. This also decides the order of a feature's tasks: when a
+  feature changes the API, its first task changes `api.yml`, and later tasks build on the generated code (INC-31).
 - Never edit generated code (`target/generated-sources/**`, `*MapperImpl`); change `api.yml` or the mapper interface.
 - Money is `BigDecimal` with an explicit scale and rounding mode, never `double` or `float`.
 - Commit messages start with a ticket number, e.g. `LP-12: Add repayment calculator`.
@@ -23,17 +24,24 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 
 - `docs/backlog.md` says what to build and why, in business language. Each feature being built has a folder
   `docs/specs/LP-n-<name>/` with four files, linked by IDs:
-  - `acceptance-criteria.md`: user story, inputs, `AC-n`, out of scope, and the status (Draft, Approved, Implemented);
+  - `acceptance-criteria.md`: user story, inputs, `AC-n` in EARS form (below), out of scope, and the status (Draft,
+    Approved, Implemented);
   - `design.md`: rules, API change and decisions, `D-n`, each naming the ACs it serves; plus these sections, each
     filled in or saying why it doesn't apply: *Context and fit* (where the feature sits in `docs/architecture.md`,
     which ADRs apply), *Security and privacy* (who may call it, personal data, input limits and abuse, logging and
     audit), *Data* (what is stored, for how long) and *Non-functional* (performance, availability, observability);
-  - `test-cases.md`: worked examples `W-n` and test cases `TC-n.m`, each naming its AC; a test's display name starts
-    with its TC ID;
+  - `test-cases.md`: worked examples `W-n`, properties `P-n` (rules that hold for every valid input, such as "the
+    final repayment never exceeds the monthly repayment") and test cases `TC-n.m`, each naming its AC; a test's
+    display name starts with its TC ID;
   - `code.md`: the task list and short implementation notes.
+- New and changed acceptance criteria use an EARS pattern, one behaviour each: "When <trigger>, the system shall
+  <response>"; "While <state>, …"; "If <unwanted condition>, then the system shall …"; "Where <optional feature>,
+  …"; or "The system shall …" for a rule that always holds.
 - `docs/architecture.md` describes the whole system and its cross-cutting rules; a feature that changes any of it
   updates it in the same pull request. A significant decision (architecture style, database, messaging, security
-  approach) gets an ADR in `docs/adr/`; an accepted ADR is never edited, only superseded by a new one.
+  approach) gets an ADR in `docs/adr/`; an accepted ADR's decision is never edited, only superseded by a new one.
+  Every ADR ends with a "Caveats" section: the top issues to watch, each cited (CHG-14). On an accepted ADR, a dated
+  addition to that section is the one change allowed (CHG-16).
 - Once a spec exists, it decides the behaviour, not the backlog or the existing code. A change to one file flows to the
   others: an AC change updates design, test cases, tests and code.
 - Decide which kind of change a task is before starting, and say which:
@@ -56,6 +64,31 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
   agents, hooks and settings) unless the user asks; when they do, record it under Configuration changes with the
   incident it responds to.
 - Never edit or delete earlier rows; add a new row to correct one.
+
+## Working rules for agents
+
+- Before asking the user to approve a spec, and before every commit, have the work reviewed against these rules by
+  a reviewer with a fresh context, which hasn't seen the conversation, and show the user its report: in Claude Code,
+  `/check-rules` with the spec folder or `uncommitted`. Fix what it finds, or say why not (INC-31).
+- Before choosing a fix, search `docs/ai-incident.md` for the same approach: a fix that already failed once is
+  recorded there (INC-25 repeated INC-14).
+- Before naming a library, framework or tool as an option or recommending one, check its current state at the
+  source (its repository, release notes or project page): whether it is maintained, its licence and any usage
+  terms, and that it supports this project's versions. Cite what you checked; leave out what you haven't checked,
+  rather than listing it with a caveat (INC-27, INC-30).
+- Back every claim about how running code behaves with the evidence that decides it: the log line, the HTTP response,
+  the test result. A setting or profile that usually goes with it is not evidence (INC-16). Try a framework setting
+  in the running app before recommending it (INC-14).
+- Test a command or script in the shell that will run it. Project scripts run in Windows PowerShell 5.1, which drops
+  inner double quotes from arguments to native programs; pass multi-line text such as commit messages and pull
+  request bodies through a file (`git commit -F`, `gh pr create --body-file`) (INC-12, INC-20).
+- One branch and pull request per task, with follow-ups on the same branch. Check the current branch before every
+  commit (INC-22), and show the user the diff before each commit and the whole branch before each merge; commit or
+  merge only on their approval.
+- Before asking for a review, run `git add --intent-to-add` on every new file that belongs in the repository, so it
+  shows in the diff, and show `git status --short` with it, so the user sees every file the commit will hold (INC-26).
+  Never add a file holding secrets, passwords, keys or personal information (`.env`, credentials, certificates,
+  exported documents): if one shows as untracked, add a pattern for it to `.gitignore` instead and say so.
 
 ## Commands
 
@@ -95,19 +128,24 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - Every number and string in a request has an upper bound in `api.yml`. Bean Validation runs every constraint, even
   on a value another constraint rejects, so a constraint's own check must not get slower as the value grows (LP-3
   D-10).
-- `LoanApplicationController` implements the generated interface and declares no mappings itself, so a contract
-  change it doesn't match is a compile error.
-- `LoanApplicationService` owns transactions and business rules: new applications are `SUBMITTED`, and only
-  `SUBMITTED` applications can be updated (otherwise 409). Time comes from an injected `Clock`.
+- Each controller implements one generated interface (one per `api.yml` tag) and declares no mappings itself, so a
+  contract change it doesn't match is a compile error.
+- `LoanApplicationService` owns transactions and business rules: new applications are `DRAFT`, and only a `DRAFT`
+  can be updated (otherwise 409). Every other status change is an action through `LoanWorkflow`, the one transition
+  table (ADR 0005), and is recorded in the status history. Time comes from an injected `Clock`.
+- Scheduled jobs use `@Scheduled`, find their work by query, and are safe to rerun (ADR 0006).
 - `LoanApplicationMapper` is a MapStruct interface; its implementation is generated at compile time. It converts
   `Instant` to UTC `OffsetDateTime`.
 - There are two `LoanStatus` enums, the entity's and the one generated from `api.yml`, mapped by constant name. A new
   status must be added to both.
+- Schema changes are Flyway migrations in `src/main/resources/db/migration`, written to run on H2 and PostgreSQL;
+  Hibernate only validates the schema. Never edit or delete a migration that has run: add a new one.
 - The `LoanApplication` entity has no setters (changes go through methods such as `updateDetails()`) and never leaves
   the service layer; the API only sees the generated DTOs.
 - Errors are RFC 9457 problem details. Business rule exceptions (in each feature's `exception` package) extend
   `ErrorResponseException`. The only `@RestControllerAdvice` is `error/ApiExceptionHandler`, which extends
-  `ResponseEntityExceptionHandler` just to name invalid request parameters; add to it rather than creating another.
+  `ResponseEntityExceptionHandler` to name the invalid parameter or request body field and the rule it breaks, and
+  to answer a concurrent change (`@Version`) with 409; add to it rather than creating another.
   `ProblemDetail` in `api.yml` maps to Spring's class rather than a generated one.
 - Packages are by feature, then layer: `com.example.loanportal.loan.{controller,service,mapper,entity,repository,exception}`.
 
@@ -116,6 +154,10 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - Service and controller: Mockito unit tests.
 - Controller with validation and error responses: `@WebMvcTest` with `@MockitoBean`.
 - Mapper: plain unit tests.
-- Repository: `@DataJpaTest` against Testcontainers PostgreSQL, with `ddl-auto=create` on purpose (see the comment in
-  the test).
+- Repository: `@DataJpaTest` against Testcontainers PostgreSQL. The schema comes from the Flyway migrations and
+  Hibernate validates it, so the test also checks the migrations; never `create-drop` (see the comment in the test).
 - Application context: one `@SpringBootTest`.
+- Properties (`P-n`): plain JUnit, no property-testing library (jqwik asks not to be used by AI agents, and is built
+  on JUnit Platform 1; INC-27). Where the cases are finite, as in a state machine, check the property in every
+  reachable case and name the shortest path to a failure (LP-2). Otherwise use a `@MethodSource` of boundary values
+  plus a few hundred inputs from a `Random` with a fixed seed, so a failure can be rerun.

@@ -36,6 +36,15 @@ build/
 *.jfr
 .profileconfig.json
 
-### Secrets (never commit) ###
+### Secrets and private files (never commit) ###
 .env
 *.env
+*.pem
+*.key
+*.p12
+*.jks
+*.pfx
+credentials*.json
+application-local.properties
+*.docx
+*.xlsx

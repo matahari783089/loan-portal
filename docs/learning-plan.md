@@ -1,9 +1,9 @@
 # Learning plan: agentic development with Claude Code
 
-**Goal:** in 24 working days of **3 hours a day**, move from using AI as an assistant to directing agents
+**Goal:** in 25 working days of **3 hours a day**, move from using AI as an assistant to directing agents
 that build, test, review and secure production-style software, and have the evidence to prove it at interview.
 
-**Starts:** Thursday 10 December 2026. **Ends:** Friday 15 January 2027.
+**Starts:** Thursday 10 December 2026. **Ends:** Monday 18 January 2027.
 Weekends and the public holidays (25 and 28 December, 1 January) are off. If a day slips, move the rest along;
 don't skip days, because each builds on the one before.
 
@@ -162,8 +162,17 @@ reviewed.
 **Where to work:** Desktop app: the spec interview, then one new session per task in the sidebar, which is the easy way to start each task with a clear context. IntelliJ for the final review and full build.
 
 - [ ] **10 min**: Plan
+- [ ] **15 min**: Added on the day: a "Working rules for agents" section in `AGENTS.md`, so every tool follows what
+  only Claude's memory holds today: check `docs/ai-incident.md` before choosing a fix (INC-25); back every claim about
+  running behaviour with the deciding evidence, such as the log line or the response (INC-14, INC-16); test commands
+  in the shell that will run them (INC-12, INC-20); one branch and pull request per task, with each commit reviewed
+  before it's made, and the branch checked first (INC-22). Record it as CHG-11.
 - [ ] **25 min**: Ask the agent to interview you about LP-2, starting from the rewritten backlog item (open question: is On hold, from LP-19, a status of its own?); it writes the spec from your answers. Edit it.
 - [ ] **15 min**: Split into tasks an agent can each finish alone: state machine, persistence and history, API, tests.
+- [ ] **45 min**: Added on the day: Flyway, before LP-2 changes the schema. The `postgres` profile uses
+  `ddl-auto=update`, which can add columns but never rename or remove them. `V1` creates today's schema (compare it
+  with what Hibernate generated in PostgreSQL), and Hibernate switches to `validate`; LP-2's persistence task then adds
+  `V2`. Keep the repository test's own schema setting and its reason (see the comment in the test).
 - [ ] **100 min**: Build the tasks one per session (about 25 min each): clear the context between tasks, start each with the spec and the task, review before moving on.
 - [ ] **20 min**: Full build, final review, merge.
 - [ ] **10 min**: Log
@@ -182,6 +191,13 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
 **Where to work:** Either works for writing the commands (they live in the repo). Run `/new-endpoint` in the desktop app and review the result in the Diff pane; check the regenerated `LoanApplicationsApi` in IntelliJ.
 
 - [ ] **10 min**: Plan
+- [ ] **30 min**: Before writing `spec`, compare GitHub Spec Kit's templates (the official `github/spec-kit` repository
+  only) with `docs/specs/`: what its spec, plan and task templates and its "constitution" cover that yours don't, and
+  what to borrow into `spec`. Use the feature prompt from your prompt lessons doc as the other input. Read only:
+  don't install Spec Kit or any of its community extensions.
+- [ ] **15 min**: A spec template in `docs/specs/_template/`: the four files with their required headings, and
+  placeholders for EARS acceptance criteria and properties `P-n`. The `spec` command starts every spec from it, so none
+  starts without a slot for architecture or security (INC-18).
 - [ ] **60 min**: Write three commands in `.claude/commands/`: `spec` (backlog item → acceptance criteria and spec), `new-endpoint` (api.yml → generate → controller → tests → CHANGELOG), `commit` (writes an `LP-n:` message from the diff).
 - [ ] **50 min**: Use `/new-endpoint` to add `GET /api/loanApplications/{id}/history`.
 - [ ] **30 min**: Fix the commands wherever the agent misread them; rerun the step that went wrong; merge.
@@ -198,6 +214,9 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
   7. Summary: done, open, and the first thing tomorrow.
 
   Guardrails in the command: never commit, push or merge; don't run Maven tests (ask you to run them in IntelliJ); change nothing in step 4 or 6 without your approval. It is AI configuration, so record it as a CHG.
+- [ ] **20 min**: Write `/start-day`, the partner of `/eod`, in `.claude/commands/start-day.md`: list the deny rules in
+  effect (and stop if there are none, as in INC-21); git state and open pull requests; yesterday's open items from the
+  log and the plan; today's tasks; and the past incidents that apply to them. Report only. Record it as a CHG.
 - [ ] **10 min**: Log, by running `/eod` for the first time. Fix anything it got wrong in the command, not by hand.
 
 **Done when:** the endpoint was built through your command without manual fixes to the command's steps, and `/eod` produced today's log draft and plan update.
@@ -211,8 +230,19 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
 - [ ] **45 min**: Project skill `tests-from-acceptance-criteria`, capturing how you already prompt Copilot from QA test cases.
 - [ ] **45 min**: Skill `money-and-rounding`: your currency rules plus a reference file of edge cases.
 - [ ] **55 min**: Use both skills to add LP-3's "total interest" and "final repayment adjustment". Check the agent loaded them without being told. Merge.
-  Include the backlog's LP-3 item on validation errors that name the field (a behaviour change to AC-6 to AC-9, so spec and code in the same PR). A `messages.properties` fix was tried on Day 2: see INC-14 and the Day 2 log.
+  Use the new spec rules on LP-3 as well: rewrite its acceptance criteria in EARS form, and add properties `P-n`
+  as plain JUnit property tests (boundary values plus seeded random inputs; see `AGENTS.md`), e.g. the final repayment never exceeds the monthly one, and the repayments add up
+  to the amount plus the total interest. (The field-named errors were done on Day 3, PR #19.)
 - [ ] **15 min**: Write a short note: what belongs in `AGENTS.md`, in `CLAUDE.md`, in a command, and in a skill.
+- [ ] **30 min**: `scripts/check-traceability.jsh`, run in CI: fails if a `TC-n.m` or `P-n` in a spec's
+  `test-cases.md` has no test whose display name starts with it, or a test names an ID the spec doesn't have. Spec
+  drift then breaks the build instead of waiting for a review.
+- [ ] **10 min**: `.github/pull_request_template.md`: the kind of change (new feature, behaviour change, fix), spec
+  updated, `CHANGELOG.md`, incident or CHG rows, and tests run in IntelliJ.
+- [ ] **20 min**: Added on Day 4: a Maven mirror. Flyway's parent POM declares five more repositories (Gradle's, an
+  S3 bucket and two private feeds that answer 401), which Maven may search for Flyway's dependencies. Add
+  `.mvn/settings.xml` mirroring every repository to Maven Central, used through `.mvn/maven.config` so CI uses it
+  too, and check the build log no longer tries the others.
 - [ ] **10 min**: Log
 
 **Done when:** both skills are committed and were used automatically.
@@ -224,6 +254,11 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
 
 - [ ] **10 min**: Plan
 - [ ] **30 min**: `.claude/agents/code-reviewer.md` (strict, read-only tools) and `test-writer.md` (tests from acceptance criteria only, never production code).
+  The reviewer's checklist includes the Day 3 lesson: call the endpoint with bad input, recompute a worked example,
+  check that tests assert the details and not just the status, and that the TC IDs match the spec.
+- [ ] **45 min**: ArchUnit tests for the `AGENTS.md` architecture rules: packages by feature, then layer; the entity
+  never leaves the service layer; `error/ApiExceptionHandler` is the only `@RestControllerAdvice`; controllers declare
+  no mappings of their own. A broken rule then fails the build, whichever agent broke it.
 - [ ] **20 min**: Write the LP-4 spec for roles.
 - [ ] **70 min**: Spring Security with Applicant, Assessor and Manager roles: main agent implements, test-writer writes tests.
 - [ ] **40 min**: Reviewer subagent reviews, then you do. Fix, build, merge.
@@ -475,7 +510,7 @@ why? Name the isolation level PostgreSQL uses by default.
 
 **Done when:** a stranger could read the repository and understand how you work.
 
-## Week 6 – Core banking integration (14–15 Jan)
+## Week 6 – Core banking integration and the Gradle build (14–18 Jan)
 
 Lending platforms sit next to the bank's core banking system (the host), which holds the customer and the loan
 account. You don't control it, so the interesting part is the integration, not the host. Build a thin simulated host
@@ -507,6 +542,30 @@ with fault switches, and practise the patterns interviews for lending roles ask 
 - [ ] **10 min**: Log
 
 **Done when:** every fault switch has a test, no fault books a loan twice or leaves an application half settled, and reconciliation reports the planted difference.
+
+### Day 25 · Mon 18 Jan · Convert the build to Gradle
+**Skills:** Gradle with the Kotlin DSL, version catalogs, convention plugins, proving a migration changed nothing
+
+**Where to work:** IntelliJ for the build scripts and to run both builds. Desktop app's Changes pane to review the
+conversion module by module.
+
+Added on Day 4: the project uses Maven until the end, then converts to Gradle, so you have done the same build both
+ways. By now it is a multi-module build (Day 13), so this takes the whole day.
+
+- [ ] **10 min**: Plan
+- [ ] **20 min**: Record the decision in an ADR, with what Maven and Gradle each do better in this project.
+- [ ] **90 min**: Convert module by module, with the Gradle wrapper, `settings.gradle.kts`, a version catalog
+  (`gradle/libs.versions.toml`) and a convention plugin for the shared Java 25 and test setup. The hard parts: the
+  OpenAPI generator with the `@MultipleOf` template override, MapStruct's annotation processor, the Mockito agent
+  for tests, and repositories limited to Maven Central (`repositoriesMode` set to fail on project repositories).
+- [ ] **30 min**: Prove nothing changed: the same tests pass in both builds, and the jars hold the same classes,
+  migrations and resources. Then remove the Maven files.
+- [ ] **20 min**: CI, `deploy-local.ps1`, the Dockerfile, and the commands in `AGENTS.md` and the README. Review,
+  build, merge.
+- [ ] **10 min**: Log, with a short Maven against Gradle comparison for interviews.
+
+**Done when:** CI is green on Gradle, every test that passed on Maven passes, the local deployment works, and no
+Maven file is left.
 
 ## After this plan: Level 4 – AI integration (outline)
 

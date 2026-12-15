@@ -63,13 +63,13 @@ features (LP-5 to LP-8, LP-19, LP-21, LP-23); [integrations.md](integrations.md)
 
 **Now:** one Spring Boot application, the core, organised by feature:
 
-| Package           | Responsibility                                                                                           |
-|-------------------|----------------------------------------------------------------------------------------------------------|
-| `loan`            | Loan applications: submit, read, update. Controller, service, mapper, entity, repository, exceptions.    |
-| `repayment`       | Repayment estimates (LP-3): a pure calculation, nothing stored.                                          |
-| `validation`      | Constraints shared by features, such as `@MultipleOf`.                                                   |
-| `error`           | `ApiExceptionHandler`: Spring's problem details, with field-level detail for invalid request parameters. |
-| `api` (generated) | Interfaces and DTOs generated from `api.yml` on every build.                                             |
+| Package           | Responsibility                                                                                     |
+|-------------------|----------------------------------------------------------------------------------------------------|
+| `loan`            | Loan applications and their workflow. Controller, service, mapper, entity, repository, exceptions. |
+| `repayment`       | Repayment estimates (LP-3): a pure calculation, nothing stored.                                    |
+| `validation`      | Constraints shared by features, such as `@MultipleOf`.                                             |
+| `error`           | `ApiExceptionHandler`: problem details naming the invalid field; 409 for a concurrent change.      |
+| `api` (generated) | Interfaces and DTOs generated from `api.yml` on every build.                                       |
 
 Features depend on `validation` and the generated `api`, never on each other's internals; a feature that needs
 another's data goes through that feature's service.
@@ -105,8 +105,10 @@ HTTP request
 
 Business rule violations are exceptions extending `ErrorResponseException` (for example 409 when an application can't
 be changed in its status), so every error is an RFC 9457 problem detail. One `@RestControllerAdvice`,
-`error/ApiExceptionHandler`, extends Spring's `ResponseEntityExceptionHandler` only to name the invalid parameter and
-the rule it breaks (LP-3 D-7); everything else is Spring's default handling.
+`error/ApiExceptionHandler`, extends Spring's `ResponseEntityExceptionHandler` to name the invalid parameter or
+request body field and the rule it breaks (LP-3 D-7, LP-2), and answers a change that lost a race with another
+(`OptimisticLockingFailureException`, from the application's `@Version`) with a 409; everything else is Spring's
+default handling.
 
 ## 6. Deployment
 
@@ -158,27 +160,71 @@ reports). Rules: collect only what a feature needs; never log personal data beyo
 - Every status change records before, after, who and when (LP-2); the audit log for sensitive actions comes with LP-4.
 - Time comes from an injected `Clock`, so tests control it and every timestamp is UTC.
 
+### Loan application statuses (LP-2)
+
+Every loan application moves through these statuses by named actions; the rules live in one transition table,
+`LoanWorkflow` ([ADR 0005](adr/0005-workflow-as-a-transition-table.md)). Holding, withdrawing, reinstating and the
+full rules are in the [LP-2 design, "Status flow"](specs/LP-2-assessment-workflow/design.md#status-flow).
+
+```mermaid
+stateDiagram-v2
+    direction TB
+    state "In assessment" as InAssessment
+    state "Credit approved" as CreditApproved
+    state "Contract sent" as ContractSent
+    state "Contract signed" as ContractSigned
+    [*] --> Draft
+    Draft --> Submitted: SUBMIT
+    Draft --> Expired: EXPIRE, unchanged for 30 days
+    Submitted --> InAssessment: START_ASSESSMENT
+    InAssessment --> CreditApproved: APPROVE
+    InAssessment --> Declined: DECLINE
+    CreditApproved --> ContractSent: SEND_CONTRACT
+    ContractSent --> ContractSigned: RECORD_SIGNATURE
+    ContractSent --> CreditApproved: RECORD_CONTRACT_NOT_SIGNED
+    ContractSigned --> Settled: RECORD_SETTLEMENT
+    Settled --> [*]
+    Declined --> [*]
+    Expired --> [*]
+```
+
+Not drawn: `PUT_ON_HOLD` from Submitted to Contract signed, and `RELEASE_HOLD` back to the status before the hold;
+`WITHDRAW` from any status that isn't final, Draft included, to Withdrawn; `REINSTATE`, which expires a Withdrawn
+application that was submitted and makes a new Draft with its details; and `EXPIRE` from Withdrawn after 30 days.
+Expired applications are left out of lists. Every status change is recorded with before, after, action, role, reason
+and time.
+
+### Scheduled jobs
+
+Background jobs, such as the daily expiry of abandoned applications (LP-2 D-16), use Spring's `@Scheduled`
+([ADR 0006](adr/0006-scheduled-jobs-with-spring.md)). Each job selects everything due at or before its cutoff, so the
+next run makes up a missed one; hands each row to a service method that checks it again in its own transaction; keeps
+its cron (in UTC) and thresholds in `loanportal.*` properties; and takes the time from the `Clock`. Once the app runs
+on more than one instance, add ShedLock, as the ADR says.
+
 ### Persistence
 
-JPA with Hibernate. The schema is created by Hibernate (`ddl-auto`) for now; versioned migrations (Flyway) replace it
-before any shared database. `open-in-view` is off, so no lazy loading happens outside a transaction.
+JPA with Hibernate. Flyway creates and changes the schema from versioned SQL migrations in
+`src/main/resources/db/migration`, on H2 and PostgreSQL alike; a migration that has run is never edited. Hibernate only
+validates the entities against the schema at startup (`ddl-auto=validate`). `open-in-view` is off, so no lazy
+loading happens outside a transaction.
 
 ## 8. Decisions
 
-| ADR                                    | Decision                                                                    | Status        |
-|----------------------------------------|-----------------------------------------------------------------------------|---------------|
-| [0001](adr/0001-modular-monolith.md)   | Start as a modular monolith; extract a service only where it earns its keep | Accepted      |
-| [0002](adr/0002-contract-first-api.md) | Contract-first API from OpenAPI                                             | Accepted      |
-| [0003](adr/0003-postgresql.md)         | PostgreSQL rather than SQL Server                                           | Accepted      |
-| 0004                                   | Integration services and messaging (Artemis, outbox)                        | Due on Day 13 |
+| ADR                                                | Decision                                                                                                          | Status        |
+|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|---------------|
+| [0001](adr/0001-modular-monolith.md)               | Start as a modular monolith; extract a service only where it earns its keep                                       | Accepted      |
+| [0002](adr/0002-contract-first-api.md)             | Contract-first API from OpenAPI                                                                                   | Accepted      |
+| [0003](adr/0003-postgresql.md)                     | PostgreSQL rather than SQL Server                                                                                 | Accepted      |
+| 0004                                               | Integration services and messaging (Artemis, outbox)                                                              | Due on Day 13 |
+| [0005](adr/0005-workflow-as-a-transition-table.md) | The loan workflow as one transition table                                                                         | Accepted      |
+| [0006](adr/0006-scheduled-jobs-with-spring.md)     | Scheduled jobs with Spring's `@Scheduled`, written to be safe to rerun; ShedLock once there are several instances | Accepted      |
 
 ## 9. Risks and technical debt
 
-| Item                                                       | Why it matters                                                                        | Plan                                    |
-|------------------------------------------------------------|---------------------------------------------------------------------------------------|-----------------------------------------|
-| No authentication                                          | Anyone can read every application.                                                    | LP-4, before anything is deployed.      |
-| `email` has no maximum length in `api.yml`                 | Unbounded input, against the rule in 7.                                               | Fix with LP-2's application changes.    |
-| Invalid request bodies say only "Invalid request content." | Clients can't tell which field is wrong. Query parameters already name it (LP-3 D-7). | With LP-2's application changes.        |
-| Schema created by Hibernate                                | No reviewable, repeatable schema changes.                                             | Flyway before a shared database.        |
-| Generator template override                                | Must be compared with the original on every generator upgrade.                        | Checked on each upgrade (LP-3 code.md). |
-| Responses leave out null fields globally                   | A future optional field can't be sent as an explicit null.                            | Revisit if a feature needs it.          |
+| Item                                       | Why it matters                                                 | Plan                                      |
+|--------------------------------------------|----------------------------------------------------------------|-------------------------------------------|
+| No authentication                          | Anyone can read every application.                             | LP-4, before anything is deployed.        |
+| `email` has no maximum length in `api.yml` | Unbounded input, against the rule in 7.                        | Not in LP-2's spec: needs its own change. |
+| Generator template override                | Must be compared with the original on every generator upgrade. | Checked on each upgrade (LP-3 code.md).   |
+| Responses leave out null fields globally   | A future optional field can't be sent as an explicit null.     | Revisit if a feature needs it.            |
