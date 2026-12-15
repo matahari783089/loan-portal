@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
  * @param lastAction the action that made the latest status change; {@code null} if the application was only created
  * @param statusBeforeHold the status before the latest {@code PUT_ON_HOLD}, while the application is on hold
  * @param contractSentOn the date of the latest {@code SEND_CONTRACT}, if the contract was ever sent
- * @param submitted whether its history has a {@code SUBMIT}, which {@code REINSTATE} needs (D-8)
+ * @param submitted whether its history has an entry to a status after Draft, which {@code REINSTATE} needs (D-8)
  */
 public record WorkflowState(LoanApplication application, @Nullable LoanAction lastAction,
 		@Nullable LoanStatus statusBeforeHold, @Nullable LocalDate contractSentOn, boolean submitted) {

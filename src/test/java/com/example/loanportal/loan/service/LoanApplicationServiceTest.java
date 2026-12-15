@@ -3,25 +3,37 @@ package com.example.loanportal.loan.service;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import com.example.loanportal.api.model.LoanApplicationRequest;
 import com.example.loanportal.api.model.LoanApplicationResponse;
+import com.example.loanportal.loan.entity.ActorRole;
+import com.example.loanportal.loan.entity.LoanAction;
 import com.example.loanportal.loan.entity.LoanApplication;
 import com.example.loanportal.loan.entity.LoanStatus;
+import com.example.loanportal.loan.entity.LoanStatusChange;
+import com.example.loanportal.loan.entity.ReasonCode;
+import com.example.loanportal.loan.entity.StatusChangeAction;
+import com.example.loanportal.loan.exception.ActionNotAllowedException;
+import com.example.loanportal.loan.exception.ConditionsNotMetException;
+import com.example.loanportal.loan.exception.InvalidActionInputException;
 import com.example.loanportal.loan.exception.LoanApplicationNotEditableException;
 import com.example.loanportal.loan.exception.LoanApplicationNotFoundException;
 import com.example.loanportal.loan.mapper.LoanApplicationMapper;
 import com.example.loanportal.loan.repository.LoanApplicationRepository;
+import com.example.loanportal.loan.repository.LoanStatusChangeRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mapstruct.factory.Mappers;
 
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -30,44 +42,92 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 
+/**
+ * The service with a real {@link LoanWorkflow} (no conditions) and mocked repositories: it creates Drafts, works out
+ * the workflow's state from the history, applies decisions and writes the history (LP-2 D-3, D-4, D-8, D-11).
+ */
 @ExtendWith(MockitoExtension.class)
 class LoanApplicationServiceTest {
 
-	private static final Instant NOW = Instant.parse("2026-11-19T10:00:00Z");
+	private static final Instant NOW = Instant.parse("2026-12-15T09:00:00Z");
+
+	private static final Instant EARLIER = NOW.minusSeconds(3600);
 
 	@Mock
 	private LoanApplicationRepository repository;
+
+	@Mock
+	private LoanStatusChangeRepository history;
 
 	private LoanApplicationService service;
 
 	@BeforeEach
 	void setUp() {
-		this.service = new LoanApplicationService(this.repository, Mappers.getMapper(LoanApplicationMapper.class),
-				Clock.fixed(NOW, ZoneOffset.UTC));
+		Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+		this.service = new LoanApplicationService(this.repository, this.history, new LoanWorkflow(List.of(), clock),
+				Mappers.getMapper(LoanApplicationMapper.class), clock);
+	}
+
+	// ---- Creating and changing (AC-1 to AC-3) ----
+
+	@Test
+	@DisplayName("TC-1.1 A new application is saved as a Draft, with a CREATE history row")
+	void createSavesADraft() {
+		savesWithId(42L);
+
+		LoanApplicationResponse response = this.service.create(request("Ada King", "25000.00", 48));
+
+		ArgumentCaptor<LoanApplication> saved = ArgumentCaptor.forClass(LoanApplication.class);
+		then(this.repository).should().save(saved.capture());
+		assertThat(saved.getValue().getStatus()).isEqualTo(LoanStatus.DRAFT);
+		assertThat(saved.getValue().getAmount()).isEqualByComparingTo("25000");
+		assertThat(saved.getValue().getCreatedAt()).isEqualTo(NOW);
+		assertThat(saved.getValue().getLastChangedAt()).isEqualTo(NOW);
+		assertThat(response.getId()).isEqualTo(42L);
+		assertThat(response.getStatus()).isEqualTo(com.example.loanportal.api.model.LoanStatus.DRAFT);
+		LoanStatusChange row = savedHistory().getFirst();
+		assertThat(row.getLoanApplicationId()).isEqualTo(42L);
+		assertThat(row.getFromStatus()).isNull();
+		assertThat(row.getToStatus()).isEqualTo(LoanStatus.DRAFT);
+		assertThat(row.getAction()).isEqualTo(StatusChangeAction.CREATE);
+		assertThat(row.getActorRole()).isEqualTo(ActorRole.APPLICANT);
 	}
 
 	@Test
-	void submitSavesApplicationAsSubmitted() {
-		given(this.repository.save(any(LoanApplication.class))).willAnswer((invocation) -> {
-			LoanApplication saved = invocation.getArgument(0);
-			ReflectionTestUtils.setField(saved, "id", 42L);
-			return saved;
-		});
+	@DisplayName("TC-2.1 A Draft's details can be changed, and its last change time moves")
+	void updateChangesADraft() {
+		LoanApplication draft = existing(LoanStatus.DRAFT);
+		given(this.repository.findById(42L)).willReturn(Optional.of(draft));
 
-		LoanApplicationResponse response = this.service.submit(request("Ada King", "25000.00", 48));
+		LoanApplicationResponse response = this.service.update(42L, request("Ada King", "30000.00", 60));
 
-		ArgumentCaptor<LoanApplication> captor = ArgumentCaptor.forClass(LoanApplication.class);
-		then(this.repository).should().save(captor.capture());
-		LoanApplication saved = captor.getValue();
-		assertThat(saved.getApplicantName()).isEqualTo("Ada King");
-		assertThat(saved.getAmount()).isEqualByComparingTo("25000");
-		assertThat(saved.getTermMonths()).isEqualTo(48);
-		assertThat(saved.getStatus()).isEqualTo(LoanStatus.SUBMITTED);
-		assertThat(saved.getCreatedAt()).isEqualTo(NOW);
-		assertThat(response.getId()).isEqualTo(42L);
-		assertThat(response.getStatus()).isEqualTo(com.example.loanportal.api.model.LoanStatus.SUBMITTED);
-		assertThat(response.getCreatedAt()).isEqualTo(NOW.atOffset(ZoneOffset.UTC));
+		assertThat(response.getAmount()).isEqualByComparingTo("30000");
+		assertThat(response.getTermMonths()).isEqualTo(60);
+		assertThat(response.getStatus()).isEqualTo(com.example.loanportal.api.model.LoanStatus.DRAFT);
+		assertThat(draft.getLastChangedAt()).isEqualTo(NOW);
+	}
+
+	@Test
+	@DisplayName("TC-3.1 A Submitted application can't be changed, and the 409 names its status")
+	void updateRejectsASubmittedApplication() {
+		assertNotEditable(LoanStatus.SUBMITTED);
+	}
+
+	@Test
+	@DisplayName("TC-3.2 A Declined application can't be changed")
+	void updateRejectsADeclinedApplication() {
+		assertNotEditable(LoanStatus.DECLINED);
+	}
+
+	@Test
+	void updateThrowsWhenApplicationDoesNotExist() {
+		given(this.repository.findById(7L)).willReturn(Optional.empty());
+
+		assertThatExceptionOfType(LoanApplicationNotFoundException.class)
+			.isThrownBy(() -> this.service.update(7L, request("Ada King", "30000.00", 60)));
 	}
 
 	@Test
@@ -78,7 +138,7 @@ class LoanApplicationServiceTest {
 
 		assertThat(response).isEqualTo(new LoanApplicationResponse(42L, "Ada King", "ada@example.com",
 				new BigDecimal("25000.00"), 48, com.example.loanportal.api.model.LoanStatus.CREDIT_APPROVED,
-				NOW.minusSeconds(3600).atOffset(ZoneOffset.UTC)));
+				EARLIER.atOffset(ZoneOffset.UTC)));
 	}
 
 	@Test
@@ -90,64 +150,259 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	void updateThrowsWhenApplicationDoesNotExist() {
-		given(this.repository.findById(7L)).willReturn(Optional.empty());
+	@DisplayName("TC-31.1 The list asks the repository for every application except Expired ones")
+	void listLeavesOutExpired() {
+		given(this.repository.findByStatusNotOrderByIdAsc(LoanStatus.EXPIRED))
+			.willReturn(List.of(existing(LoanStatus.DRAFT)));
 
-		assertThatExceptionOfType(LoanApplicationNotFoundException.class)
-			.isThrownBy(() -> this.service.update(7L, request("Ada King", "30000.00", 60)));
-		then(this.repository).should().findById(7L);
-		then(this.repository).shouldHaveNoMoreInteractions();
-	}
-
-	@Test
-	void updateChangesDetailsWhileSubmitted() {
-		LoanApplication existing = existing(LoanStatus.SUBMITTED);
-		given(this.repository.findById(42L)).willReturn(Optional.of(existing));
-
-		LoanApplicationResponse response = this.service.update(42L, request("Ada King", "30000.00", 60));
-
-		assertThat(existing.getApplicantName()).isEqualTo("Ada King");
-		assertThat(response.getApplicantName()).isEqualTo("Ada King");
-		assertThat(response.getAmount()).isEqualByComparingTo("30000");
-		assertThat(response.getTermMonths()).isEqualTo(60);
-		assertThat(response.getStatus()).isEqualTo(com.example.loanportal.api.model.LoanStatus.SUBMITTED);
-		assertThat(response.getCreatedAt()).isEqualTo(existing.getCreatedAt().atOffset(ZoneOffset.UTC));
-	}
-
-	@Test
-	void updateIsRejectedOnceApplicationIsNoLongerSubmitted() {
-		LoanApplication existing = existing(LoanStatus.CREDIT_APPROVED);
-		given(this.repository.findById(42L)).willReturn(Optional.of(existing));
-
-		assertThatExceptionOfType(LoanApplicationNotEditableException.class)
-			.isThrownBy(() -> this.service.update(42L, request("Ada King", "30000.00", 60)));
-
-		assertThat(existing.getApplicantName()).isEqualTo("Ada King");
-		then(this.repository).should().findById(42L);
-		then(this.repository).shouldHaveNoMoreInteractions();
-	}
-
-	@Test
-	void listReturnsAllApplicationsMapped() {
-		LoanApplication second = new LoanApplication("Grace Hopper", "grace@example.com", new BigDecimal("40000.00"),
-				60, LoanStatus.CREDIT_APPROVED, NOW);
-		ReflectionTestUtils.setField(second, "id", 43L);
-		given(this.repository.findAll()).willReturn(List.of(existing(LoanStatus.SUBMITTED), second));
-
-		List<LoanApplicationResponse> responses = this.service.listLoanApplications();
-
-		assertThat(responses).extracting(LoanApplicationResponse::getId).containsExactly(42L, 43L);
-		assertThat(responses).extracting(LoanApplicationResponse::getStatus)
-			.containsExactly(com.example.loanportal.api.model.LoanStatus.SUBMITTED,
-					com.example.loanportal.api.model.LoanStatus.CREDIT_APPROVED);
-		assertThat(responses.get(1).getApplicantName()).isEqualTo("Grace Hopper");
+		assertThat(this.service.listLoanApplications()).extracting(LoanApplicationResponse::getStatus)
+			.containsExactly(com.example.loanportal.api.model.LoanStatus.DRAFT);
 	}
 
 	@Test
 	void listReturnsEmptyListWhenThereAreNoApplications() {
-		given(this.repository.findAll()).willReturn(List.of());
+		given(this.repository.findByStatusNotOrderByIdAsc(LoanStatus.EXPIRED)).willReturn(List.of());
 
 		assertThat(this.service.listLoanApplications()).isEmpty();
+	}
+
+	// ---- Actions: the change and its history (AC-5 to AC-16, AC-25) ----
+
+	@Test
+	@DisplayName("TC-5.1 SUBMIT changes a Draft to Submitted and writes its history row")
+	void submit() {
+		LoanApplication draft = stored(LoanStatus.DRAFT, change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE));
+
+		ActionResult result = this.service.act(42L, request(LoanAction.SUBMIT));
+
+		assertThat(result.created()).isFalse();
+		assertThat(result.application().getStatus()).isEqualTo(com.example.loanportal.api.model.LoanStatus.SUBMITTED);
+		assertThat(draft.getStatus()).isEqualTo(LoanStatus.SUBMITTED);
+		assertThat(draft.getLastChangedAt()).isEqualTo(NOW);
+		LoanStatusChange row = savedHistory().getFirst();
+		assertThat(row.getFromStatus()).isEqualTo(LoanStatus.DRAFT);
+		assertThat(row.getToStatus()).isEqualTo(LoanStatus.SUBMITTED);
+		assertThat(row.getAction()).isEqualTo(StatusChangeAction.SUBMIT);
+		assertThat(row.getActorRole()).isEqualTo(ActorRole.APPLICANT);
+		assertThat(row.getChangedAt()).isEqualTo(NOW);
+	}
+
+	@Test
+	@DisplayName("TC-9.1 DECLINE stores its reason code and text in the history row")
+	void declineStoresTheReason() {
+		stored(LoanStatus.IN_ASSESSMENT, change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE),
+				change(LoanStatus.DRAFT, LoanStatus.SUBMITTED, StatusChangeAction.SUBMIT),
+				change(LoanStatus.SUBMITTED, LoanStatus.IN_ASSESSMENT, StatusChangeAction.START_ASSESSMENT));
+
+		this.service.act(42L, new ActionRequest(LoanAction.DECLINE, ReasonCode.CREDIT_HISTORY, "Two defaults", null,
+				null));
+
+		LoanStatusChange row = savedHistory().getFirst();
+		assertThat(row.getToStatus()).isEqualTo(LoanStatus.DECLINED);
+		assertThat(row.getReasonCode()).isEqualTo(ReasonCode.CREDIT_HISTORY);
+		assertThat(row.getReasonText()).isEqualTo("Two defaults");
+		assertThat(row.getActorRole()).isEqualTo(ActorRole.ASSESSOR);
+	}
+
+	@Test
+	@DisplayName("TC-11.1 RECORD_SIGNATURE checks the date against the SEND_CONTRACT row and stores the evidence")
+	void recordSignature() {
+		stored(LoanStatus.CONTRACT_SENT, change(LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT,
+				StatusChangeAction.SEND_CONTRACT, Instant.parse("2026-12-10T03:00:00Z")));
+
+		this.service.act(42L, new ActionRequest(LoanAction.RECORD_SIGNATURE, null, null, LocalDate.of(2026, 12, 12),
+				"CT-1001"));
+
+		LoanStatusChange row = savedHistory().getFirst();
+		assertThat(row.getToStatus()).isEqualTo(LoanStatus.CONTRACT_SIGNED);
+		assertThat(row.getSignedOn()).isEqualTo(LocalDate.of(2026, 12, 12));
+		assertThat(row.getDocumentReference()).isEqualTo("CT-1001");
+	}
+
+	@Test
+	@DisplayName("TC-24.3 A signature dated before the SEND_CONTRACT row is rejected, and nothing is written")
+	void signatureBeforeTheContractWasSent() {
+		stored(LoanStatus.CONTRACT_SENT, change(LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT,
+				StatusChangeAction.SEND_CONTRACT, Instant.parse("2026-12-10T03:00:00Z")));
+
+		assertThatExceptionOfType(InvalidActionInputException.class)
+			.isThrownBy(() -> this.service.act(42L, new ActionRequest(LoanAction.RECORD_SIGNATURE, null, null,
+					LocalDate.of(2026, 12, 9), "CT-1001")));
+		then(this.history).should(never()).save(any());
+	}
+
+	@Test
+	@DisplayName("TC-14.1 RELEASE_HOLD returns to the status in the PUT_ON_HOLD row")
+	void releaseHoldUsesTheHistory() {
+		LoanApplication onHold = stored(LoanStatus.ON_HOLD,
+				change(LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT, StatusChangeAction.SEND_CONTRACT),
+				change(LoanStatus.CONTRACT_SENT, LoanStatus.ON_HOLD, StatusChangeAction.PUT_ON_HOLD));
+
+		this.service.act(42L, request(LoanAction.RELEASE_HOLD));
+
+		assertThat(onHold.getStatus()).isEqualTo(LoanStatus.CONTRACT_SENT);
+	}
+
+	@Test
+	@DisplayName("TC-19.1 Repeating the action that made the latest change writes nothing")
+	void repeatWritesNothing() {
+		LoanApplication approved = stored(LoanStatus.CREDIT_APPROVED,
+				change(LoanStatus.IN_ASSESSMENT, LoanStatus.CREDIT_APPROVED, StatusChangeAction.APPROVE));
+
+		ActionResult result = this.service.act(42L, request(LoanAction.APPROVE));
+
+		assertThat(result.created()).isFalse();
+		assertThat(approved.getStatus()).isEqualTo(LoanStatus.CREDIT_APPROVED);
+		assertThat(approved.getLastChangedAt()).isEqualTo(EARLIER);
+		then(this.history).should(never()).save(any());
+	}
+
+	// ---- Reinstating (AC-17, AC-19, AC-30) ----
+
+	@Test
+	@DisplayName("TC-17.1 REINSTATE expires the original and makes a new Draft linked to it, each with a history row")
+	void reinstate() {
+		LoanApplication withdrawn = stored(LoanStatus.WITHDRAWN,
+				change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE),
+				change(LoanStatus.DRAFT, LoanStatus.SUBMITTED, StatusChangeAction.SUBMIT),
+				change(LoanStatus.SUBMITTED, LoanStatus.WITHDRAWN, StatusChangeAction.WITHDRAW));
+		savesWithId(43L);
+
+		ActionResult result = this.service.act(42L, request(LoanAction.REINSTATE));
+
+		assertThat(result.created()).isTrue();
+		assertThat(result.application().getId()).isEqualTo(43L);
+		assertThat(result.application().getStatus()).isEqualTo(com.example.loanportal.api.model.LoanStatus.DRAFT);
+		assertThat(result.application().getAmount()).isEqualByComparingTo("25000");
+		assertThat(withdrawn.getStatus()).isEqualTo(LoanStatus.EXPIRED);
+		ArgumentCaptor<LoanApplication> draft = ArgumentCaptor.forClass(LoanApplication.class);
+		then(this.repository).should().save(draft.capture());
+		assertThat(draft.getValue().getReinstatedFromId()).isEqualTo(42L);
+		List<LoanStatusChange> rows = savedHistory(2);
+		assertThat(rows).extracting(LoanStatusChange::getLoanApplicationId).containsExactly(42L, 43L);
+		assertThat(rows).extracting(LoanStatusChange::getFromStatus).containsExactly(LoanStatus.WITHDRAWN, null);
+		assertThat(rows).extracting(LoanStatusChange::getToStatus)
+			.containsExactly(LoanStatus.EXPIRED, LoanStatus.DRAFT);
+		assertThat(rows).extracting(LoanStatusChange::getAction)
+			.containsOnly(StatusChangeAction.REINSTATE);
+	}
+
+	@Test
+	@DisplayName("TC-19.3 REINSTATE again returns the Draft it made and writes nothing")
+	void reinstateAgain() {
+		stored(LoanStatus.EXPIRED, change(LoanStatus.SUBMITTED, LoanStatus.WITHDRAWN, StatusChangeAction.WITHDRAW),
+				change(LoanStatus.WITHDRAWN, LoanStatus.EXPIRED, StatusChangeAction.REINSTATE));
+		LoanApplication draft = withId(new LoanApplication("Ada King", "ada@example.com", new BigDecimal("25000.00"),
+				48, LoanStatus.DRAFT, EARLIER), 43L);
+		given(this.repository.findByReinstatedFromId(42L)).willReturn(Optional.of(draft));
+
+		ActionResult result = this.service.act(42L, request(LoanAction.REINSTATE));
+
+		assertThat(result.created()).isFalse();
+		assertThat(result.application().getId()).isEqualTo(43L);
+		then(this.history).should(never()).save(any());
+		then(this.repository).should(never()).save(any());
+	}
+
+	@Test
+	@DisplayName("TC-30.1 REINSTATE of an application withdrawn as a Draft is rejected, and nothing is written")
+	void reinstateNeverSubmitted() {
+		stored(LoanStatus.WITHDRAWN, change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE),
+				change(LoanStatus.DRAFT, LoanStatus.WITHDRAWN, StatusChangeAction.WITHDRAW));
+
+		assertThatExceptionOfType(ConditionsNotMetException.class)
+			.isThrownBy(() -> this.service.act(42L, request(LoanAction.REINSTATE)));
+		then(this.history).should(never()).save(any());
+		then(this.repository).should(never()).save(any());
+	}
+
+	@Test
+	@DisplayName("TC-17.4 A migrated Submitted application, withdrawn, counts as submitted, so it can be reinstated")
+	void reinstateMigrated() {
+		stored(LoanStatus.WITHDRAWN, change(null, LoanStatus.SUBMITTED, StatusChangeAction.MIGRATED),
+				change(LoanStatus.SUBMITTED, LoanStatus.WITHDRAWN, StatusChangeAction.WITHDRAW));
+		savesWithId(43L);
+
+		assertThat(this.service.act(42L, request(LoanAction.REINSTATE)).created()).isTrue();
+	}
+
+	@Test
+	@DisplayName("TC-19.4 The entry that made a reinstated Draft is not a change, so REINSTATE on it is no repeat")
+	void reinstatedDraftIsNotARepeat() {
+		stored(LoanStatus.DRAFT, change(null, LoanStatus.DRAFT, StatusChangeAction.REINSTATE));
+
+		assertThatExceptionOfType(ActionNotAllowedException.class)
+			.isThrownBy(() -> this.service.act(42L, request(LoanAction.REINSTATE)));
+	}
+
+	@Test
+	@DisplayName("TC-22.1 The available actions for a Draft are SUBMIT and WITHDRAW")
+	void availableActions() {
+		stored(LoanStatus.DRAFT, change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE));
+
+		assertThat(this.service.availableActions(42L))
+			.extracting(com.example.loanportal.api.model.ActionOption::getAction)
+			.containsExactly(com.example.loanportal.api.model.LoanAction.SUBMIT,
+					com.example.loanportal.api.model.LoanAction.WITHDRAW);
+	}
+
+	@Test
+	@DisplayName("TC-26.1 An action on an application that doesn't exist is a 404")
+	void actOnMissingApplication() {
+		given(this.repository.findById(999L)).willReturn(Optional.empty());
+
+		assertThatExceptionOfType(LoanApplicationNotFoundException.class)
+			.isThrownBy(() -> this.service.act(999L, request(LoanAction.SUBMIT)));
+		assertThatExceptionOfType(LoanApplicationNotFoundException.class)
+			.isThrownBy(() -> this.service.availableActions(999L));
+	}
+
+	// ---- Helpers ----
+
+	private void assertNotEditable(LoanStatus status) {
+		LoanApplication existing = existing(status);
+		given(this.repository.findById(42L)).willReturn(Optional.of(existing));
+
+		assertThatExceptionOfType(LoanApplicationNotEditableException.class)
+			.isThrownBy(() -> this.service.update(42L, request("Grace Hopper", "30000.00", 60)))
+			.satisfies(ex -> assertThat(ex.getBody().getDetail()).contains(status.name()));
+		assertThat(existing.getApplicantName()).isEqualTo("Ada King");
+	}
+
+	/** Application 42 in the given status, with the given history. */
+	private LoanApplication stored(LoanStatus status, LoanStatusChange... changes) {
+		LoanApplication application = existing(status);
+		given(this.repository.findById(42L)).willReturn(Optional.of(application));
+		given(this.history.findByLoanApplicationIdOrderByIdAsc(42L)).willReturn(List.of(changes));
+		return application;
+	}
+
+	/** The repository saves a new application with the given ID. */
+	private void savesWithId(long id) {
+		given(this.repository.save(any(LoanApplication.class)))
+			.willAnswer(invocation -> withId(invocation.getArgument(0), id));
+	}
+
+	private List<LoanStatusChange> savedHistory() {
+		return savedHistory(1);
+	}
+
+	private List<LoanStatusChange> savedHistory(int rows) {
+		ArgumentCaptor<LoanStatusChange> captor = ArgumentCaptor.forClass(LoanStatusChange.class);
+		then(this.history).should(times(rows)).save(captor.capture());
+		return new ArrayList<>(captor.getAllValues());
+	}
+
+	private static LoanStatusChange change(LoanStatus from, LoanStatus to, StatusChangeAction action) {
+		return change(from, to, action, EARLIER);
+	}
+
+	private static LoanStatusChange change(LoanStatus from, LoanStatus to, StatusChangeAction action, Instant at) {
+		return LoanStatusChange.of(42L, from, to, action, ActorRole.APPLICANT, at);
+	}
+
+	private static ActionRequest request(LoanAction action) {
+		return new ActionRequest(action, null, null, null, null);
 	}
 
 	private static LoanApplicationRequest request(String name, String amount, int termMonths) {
@@ -155,9 +410,12 @@ class LoanApplicationServiceTest {
 	}
 
 	private static LoanApplication existing(LoanStatus status) {
-		LoanApplication application = new LoanApplication("Ada King", "ada@example.com", new BigDecimal("25000.00"),
-				48, status, NOW.minusSeconds(3600));
-		ReflectionTestUtils.setField(application, "id", 42L);
+		return withId(new LoanApplication("Ada King", "ada@example.com", new BigDecimal("25000.00"), 48, status,
+				EARLIER), 42L);
+	}
+
+	private static LoanApplication withId(LoanApplication application, long id) {
+		ReflectionTestUtils.setField(application, "id", id);
 		return application;
 	}
 

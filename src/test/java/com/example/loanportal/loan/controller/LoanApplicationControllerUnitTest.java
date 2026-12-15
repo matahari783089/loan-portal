@@ -49,7 +49,7 @@ class LoanApplicationControllerUnitTest {
 
 	@Test
 	void createReturnsCreatedWithLocationAndBody() {
-		given(this.service.submit(REQUEST)).willReturn(RESPONSE);
+		given(this.service.create(REQUEST)).willReturn(RESPONSE);
 
 		ResponseEntity<LoanApplicationResponse> result = this.controller.createLoanApplication(REQUEST);
 

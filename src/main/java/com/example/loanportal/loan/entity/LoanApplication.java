@@ -10,7 +10,13 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Version;
+import org.jspecify.annotations.Nullable;
 
+/**
+ * A loan application. Its status changes only through {@link #changeStatus}, after {@code LoanWorkflow} has decided the
+ * change (LP-2); its details change only while it is a Draft.
+ */
 @Entity
 public class LoanApplication {
 
@@ -37,6 +43,18 @@ public class LoanApplication {
 	@Column(nullable = false, updatable = false)
 	private Instant createdAt;
 
+	/** Set on creation, on every change of details and on every status change; the expiry job reads it (D-16). */
+	@Column(nullable = false)
+	private Instant lastChangedAt;
+
+	/** The Withdrawn application this Draft was reinstated from, if any (D-8). */
+	@Column(updatable = false)
+	private @Nullable Long reinstatedFromId;
+
+	/** Optimistic locking: of two changes read at the same version, the second fails (D-5). */
+	@Version
+	private long version;
+
 	protected LoanApplication() {
 	}
 
@@ -48,13 +66,29 @@ public class LoanApplication {
 		this.termMonths = termMonths;
 		this.status = status;
 		this.createdAt = createdAt;
+		this.lastChangedAt = createdAt;
 	}
 
-	public void updateDetails(String applicantName, String email, BigDecimal amount, int termMonths) {
+	/** A new Draft with this application's details, linked to it (D-8). */
+	public LoanApplication reinstate(Instant now) {
+		LoanApplication draft = new LoanApplication(this.applicantName, this.email, this.amount, this.termMonths,
+				LoanStatus.DRAFT, now);
+		draft.reinstatedFromId = this.id;
+		return draft;
+	}
+
+	public void updateDetails(String applicantName, String email, BigDecimal amount, int termMonths, Instant now) {
 		this.applicantName = applicantName;
 		this.email = email;
 		this.amount = amount;
 		this.termMonths = termMonths;
+		this.lastChangedAt = now;
+	}
+
+	/** Only for a change {@code LoanWorkflow} has decided, recorded in the history in the same transaction. */
+	public void changeStatus(LoanStatus status, Instant now) {
+		this.status = status;
+		this.lastChangedAt = now;
 	}
 
 	public Long getId() {
@@ -83,6 +117,18 @@ public class LoanApplication {
 
 	public Instant getCreatedAt() {
 		return this.createdAt;
+	}
+
+	public Instant getLastChangedAt() {
+		return this.lastChangedAt;
+	}
+
+	public @Nullable Long getReinstatedFromId() {
+		return this.reinstatedFromId;
+	}
+
+	public long getVersion() {
+		return this.version;
 	}
 
 }

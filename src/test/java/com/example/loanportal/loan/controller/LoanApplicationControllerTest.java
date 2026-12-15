@@ -40,13 +40,13 @@ class LoanApplicationControllerTest {
 
 	@Test
 	void postCreatesApplicationAndReturnsLocation() throws Exception {
-		given(this.service.submit(any())).willReturn(response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.SUBMITTED));
+		given(this.service.create(any())).willReturn(response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.DRAFT));
 
 		this.mvc.perform(post("/api/loanApplications").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
 			.andExpect(status().isCreated())
 			.andExpect(header().string("Location", "/api/loanApplications/42"))
 			.andExpect(jsonPath("$.id").value(42))
-			.andExpect(jsonPath("$.status").value("SUBMITTED"))
+			.andExpect(jsonPath("$.status").value("DRAFT"))
 			.andExpect(jsonPath("$.createdAt").value("2026-11-19T10:00:00Z"));
 	}
 

@@ -112,7 +112,8 @@ stateDiagram-v2
   the application to the "before" status of the history entry that put it on hold. While on hold, only `RELEASE_HOLD`
   and `WITHDRAW` are allowed.
 - **D-8 Reinstate** (AC-17, AC-19, AC-30). `REINSTATE` is allowed from Withdrawn and has one built-in condition,
-  "submitted before it was withdrawn" (its history has a `SUBMIT` entry), so a never-submitted Withdrawn application
+  "submitted before it was withdrawn" (its history has an entry to a status after Draft, so a migrated Submitted
+  application counts), so a never-submitted Withdrawn application
   is a 409 naming it (AC-30), and the list of actions shows why. In one transaction it changes the original to
   `EXPIRED`, with a history entry for `REINSTATE`, and creates a new application with the original's details, status
   `DRAFT` and `reinstated_from_id` pointing at the original; the new one's first history entry is `REINSTATE`, from
