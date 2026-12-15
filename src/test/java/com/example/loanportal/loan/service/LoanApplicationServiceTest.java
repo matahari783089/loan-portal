@@ -357,6 +357,48 @@ class LoanApplicationServiceTest {
 			.isThrownBy(() -> this.service.availableActions(999L));
 	}
 
+	// ---- Expiry (AC-28, D-16) ----
+
+	@Test
+	@DisplayName("TC-28.1 A Draft last changed at the cutoff is expired by the System, with its history row")
+	void expiresADueDraft() {
+		LoanApplication draft = stored(LoanStatus.DRAFT, change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE));
+
+		assertThat(this.service.expire(42L, EARLIER)).isTrue();
+
+		assertThat(draft.getStatus()).isEqualTo(LoanStatus.EXPIRED);
+		assertThat(savedHistory()).singleElement().satisfies(row -> {
+			assertThat(row.getFromStatus()).isEqualTo(LoanStatus.DRAFT);
+			assertThat(row.getToStatus()).isEqualTo(LoanStatus.EXPIRED);
+			assertThat(row.getAction()).isEqualTo(StatusChangeAction.EXPIRE);
+			assertThat(row.getActorRole()).isEqualTo(ActorRole.SYSTEM);
+		});
+	}
+
+	@Test
+	@DisplayName("TC-28.5 An application changed after the job's search is left as it is")
+	void leavesAnApplicationChangedSinceTheSearch() {
+		LoanApplication draft = existing(LoanStatus.DRAFT);
+		given(this.repository.findById(42L)).willReturn(Optional.of(draft));
+
+		assertThat(this.service.expire(42L, EARLIER.minusSeconds(1))).isFalse();
+
+		assertThat(draft.getStatus()).isEqualTo(LoanStatus.DRAFT);
+		then(this.history).should(never()).save(any());
+	}
+
+	@Test
+	@DisplayName("TC-28.5 An application submitted after the job's search is left as it is")
+	void leavesAnApplicationSubmittedSinceTheSearch() {
+		LoanApplication submitted = existing(LoanStatus.SUBMITTED);
+		given(this.repository.findById(42L)).willReturn(Optional.of(submitted));
+
+		assertThat(this.service.expire(42L, NOW)).isFalse();
+
+		assertThat(submitted.getStatus()).isEqualTo(LoanStatus.SUBMITTED);
+		then(this.history).should(never()).save(any());
+	}
+
 	// ---- Helpers ----
 
 	private void assertNotEditable(LoanStatus status) {

@@ -192,6 +192,14 @@ application that was submitted and makes a new Draft with its details; and `EXPI
 Expired applications are left out of lists. Every status change is recorded with before, after, action, role, reason
 and time.
 
+### Scheduled jobs
+
+Background jobs, such as the daily expiry of abandoned applications (LP-2 D-16), use Spring's `@Scheduled`
+([ADR 0006](adr/0006-scheduled-jobs-with-spring.md)). Each job selects everything due at or before its cutoff, so the
+next run makes up a missed one; hands each row to a service method that checks it again in its own transaction; keeps
+its cron (in UTC) and thresholds in `loanportal.*` properties; and takes the time from the `Clock`. Once the app runs
+on more than one instance, add ShedLock, as the ADR says.
+
 ### Persistence
 
 JPA with Hibernate. Flyway creates and changes the schema from versioned SQL migrations in
@@ -201,13 +209,14 @@ loading happens outside a transaction.
 
 ## 8. Decisions
 
-| ADR                                                | Decision                                                                    | Status        |
-|----------------------------------------------------|-----------------------------------------------------------------------------|---------------|
-| [0001](adr/0001-modular-monolith.md)               | Start as a modular monolith; extract a service only where it earns its keep | Accepted      |
-| [0002](adr/0002-contract-first-api.md)             | Contract-first API from OpenAPI                                             | Accepted      |
-| [0003](adr/0003-postgresql.md)                     | PostgreSQL rather than SQL Server                                           | Accepted      |
-| 0004                                               | Integration services and messaging (Artemis, outbox)                        | Due on Day 13 |
-| [0005](adr/0005-workflow-as-a-transition-table.md) | The loan workflow as one transition table                                   | Accepted      |
+| ADR                                                | Decision                                                                                                          | Status        |
+|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|---------------|
+| [0001](adr/0001-modular-monolith.md)               | Start as a modular monolith; extract a service only where it earns its keep                                       | Accepted      |
+| [0002](adr/0002-contract-first-api.md)             | Contract-first API from OpenAPI                                                                                   | Accepted      |
+| [0003](adr/0003-postgresql.md)                     | PostgreSQL rather than SQL Server                                                                                 | Accepted      |
+| 0004                                               | Integration services and messaging (Artemis, outbox)                                                              | Due on Day 13 |
+| [0005](adr/0005-workflow-as-a-transition-table.md) | The loan workflow as one transition table                                                                         | Accepted      |
+| [0006](adr/0006-scheduled-jobs-with-spring.md)     | Scheduled jobs with Spring's `@Scheduled`, written to be safe to rerun; ShedLock once there are several instances | Accepted      |
 
 ## 9. Risks and technical debt
 

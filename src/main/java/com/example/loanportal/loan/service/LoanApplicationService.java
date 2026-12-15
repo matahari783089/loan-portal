@@ -39,6 +39,9 @@ public class LoanApplicationService {
 	private static final Set<LoanStatus> AFTER_SUBMITTING = EnumSet.complementOf(
 			EnumSet.of(LoanStatus.DRAFT, LoanStatus.WITHDRAWN, LoanStatus.EXPIRED));
 
+	/** Statuses an application expires from when nobody changes it (D-16). */
+	static final Set<LoanStatus> EXPIRING = EnumSet.of(LoanStatus.DRAFT, LoanStatus.WITHDRAWN);
+
 	private final LoanApplicationRepository repository;
 
 	private final LoanStatusChangeRepository history;
@@ -125,6 +128,21 @@ public class LoanApplicationService {
 				decision.role(), now));
 		log.info("Loan application {} reinstated as DRAFT {}", id, draft.getId());
 		return new ActionResult(this.mapper.toResponse(draft), true);
+	}
+
+	/**
+	 * Expires a Draft or Withdrawn application last changed at or before the cutoff, as the System (AC-28, D-16).
+	 * Returns false, changing nothing, when it was changed since the expiry job's search.
+	 */
+	@Transactional
+	public boolean expire(long id, Instant cutoff) {
+		LoanApplication application = find(id);
+		if (!EXPIRING.contains(application.getStatus()) || application.getLastChangedAt().isAfter(cutoff)) {
+			log.info("Loan application {} changed since the expiry search; left as {}", id, application.getStatus());
+			return false;
+		}
+		act(id, new ActionRequest(LoanAction.EXPIRE, null, null, null, null));
+		return true;
 	}
 
 	/** The actions the application's status allows, with their conditions (AC-22), as the API returns them. */

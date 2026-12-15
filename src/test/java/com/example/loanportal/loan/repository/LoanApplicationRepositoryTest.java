@@ -2,6 +2,7 @@ package com.example.loanportal.loan.repository;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -16,6 +17,7 @@ import com.example.loanportal.loan.entity.ReasonCode;
 import com.example.loanportal.loan.entity.StatusChangeAction;
 import com.example.loanportal.loan.mapper.LoanApplicationMapperImpl;
 import com.example.loanportal.loan.service.ActionRequest;
+import com.example.loanportal.loan.service.ApplicationExpiryJob;
 import com.example.loanportal.loan.service.LoanApplicationService;
 import com.example.loanportal.loan.service.LoanWorkflow;
 import jakarta.persistence.OptimisticLockException;
@@ -47,12 +49,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * context is closed at JVM exit, after {@code @Container} has already stopped Postgres, so a
  * drop at that point waits Hikari's 30s connection timeout and Surefire kills the fork.
  * <p>
- * The LP-2 tests also load the service and the workflow, so the history is written as the application writes it.
+ * The LP-2 tests also load the service, the workflow and the expiry job, so the history is written as the application
+ * writes it.
  */
 @DataJpaTest
 @Testcontainers
 @Import({ LoanApplicationService.class, LoanWorkflow.class, LoanApplicationMapperImpl.class,
-		LoanApplicationRepositoryTest.FixedClock.class })
+		ApplicationExpiryJob.class, LoanApplicationRepositoryTest.FixedClock.class })
 class LoanApplicationRepositoryTest {
 
 	private static final Instant NOW = Instant.parse("2026-12-15T09:00:00Z");
@@ -69,6 +72,9 @@ class LoanApplicationRepositoryTest {
 
 	@Autowired
 	private LoanApplicationService service;
+
+	@Autowired
+	private ApplicationExpiryJob expiryJob;
 
 	@Autowired
 	private TestEntityManager entityManager;
@@ -171,6 +177,76 @@ class LoanApplicationRepositoryTest {
 				LoanStatus.EXPIRED, NOW));
 
 		assertThat(this.repository.findByStatusNotOrderByIdAsc(LoanStatus.EXPIRED)).containsExactly(draft);
+	}
+
+	@Test
+	@DisplayName("TC-28.1 The expiry job expires a Draft last changed 30 days ago, to the minute")
+	void expiresADraftAfter30Days() {
+		long id = saved(LoanStatus.DRAFT, NOW.minus(Duration.ofDays(30)));
+
+		this.expiryJob.run();
+
+		assertExpiredFrom(id, LoanStatus.DRAFT);
+	}
+
+	@Test
+	@DisplayName("TC-28.2 The expiry job leaves a Draft last changed 29 days and 23 hours ago")
+	void leavesADraftBefore30Days() {
+		long id = saved(LoanStatus.DRAFT, NOW.minus(Duration.ofDays(30)).plus(Duration.ofHours(1)));
+
+		this.expiryJob.run();
+
+		assertThat(statusOf(id)).isEqualTo(LoanStatus.DRAFT);
+	}
+
+	@Test
+	@DisplayName("TC-28.3 The expiry job leaves a Submitted application created 40 days ago")
+	void leavesASubmittedApplication() {
+		long id = saved(LoanStatus.SUBMITTED, NOW.minus(Duration.ofDays(40)));
+
+		this.expiryJob.run();
+
+		assertThat(statusOf(id)).isEqualTo(LoanStatus.SUBMITTED);
+	}
+
+	@Test
+	@DisplayName("TC-28.6 The expiry job expires an application withdrawn 30 days ago, created 60 days ago")
+	void expiresAWithdrawnApplicationAfter30Days() {
+		Instant withdrawnAt = NOW.minus(Duration.ofDays(30));
+		long id = saved(LoanStatus.DRAFT, NOW.minus(Duration.ofDays(60)));
+		this.repository.findById(id).orElseThrow().changeStatus(LoanStatus.WITHDRAWN, withdrawnAt);
+		this.history.save(LoanStatusChange.of(id, LoanStatus.DRAFT, LoanStatus.WITHDRAWN, StatusChangeAction.WITHDRAW,
+				ActorRole.APPLICANT, withdrawnAt));
+
+		this.expiryJob.run();
+
+		assertExpiredFrom(id, LoanStatus.WITHDRAWN);
+	}
+
+	/** An application in the given status, created at the given time, with its creation history row. */
+	private long saved(LoanStatus status, Instant createdAt) {
+		LoanApplication application = this.repository.save(new LoanApplication("Ada King", "ada@example.com",
+				new BigDecimal("25000.00"), 48, status, createdAt));
+		this.history.save(LoanStatusChange.of(application.getId(), null, status, StatusChangeAction.CREATE,
+				ActorRole.APPLICANT, createdAt));
+		this.entityManager.flush();
+		return application.getId();
+	}
+
+	private LoanStatus statusOf(long id) {
+		this.entityManager.flush();
+		this.entityManager.clear();
+		return this.repository.findById(id).orElseThrow().getStatus();
+	}
+
+	private void assertExpiredFrom(long id, LoanStatus from) {
+		assertThat(statusOf(id)).isEqualTo(LoanStatus.EXPIRED);
+		assertThat(this.history.findByLoanApplicationIdOrderByIdAsc(id)).last().satisfies(row -> {
+			assertThat(row.getFromStatus()).isEqualTo(from);
+			assertThat(row.getAction()).isEqualTo(StatusChangeAction.EXPIRE);
+			assertThat(row.getActorRole()).isEqualTo(ActorRole.SYSTEM);
+			assertThat(row.getChangedAt()).isEqualTo(NOW);
+		});
 	}
 
 	private long createDraft() {

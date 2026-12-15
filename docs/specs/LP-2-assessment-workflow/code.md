@@ -18,7 +18,7 @@ Each small enough for one agent session, started with this spec and the task. Te
   `reinstated_from_id` columns (D-5, D-8), `loan_status_change` entity and repository (D-11); create as Draft and
   change only a Draft (D-3); `REINSTATE` (D-8); Expired left out of the list (D-17); `last_changed_at` kept up to
   date (D-16). Repository tests TC-21.1, TC-25.1 and TC-27.1.
-- [ ] 2b. Expiry (D-16): the repository query for Drafts and Withdrawn, `ApplicationExpiryJob`
+- [x] 2b. Expiry (D-16): the repository query for Drafts and Withdrawn, `ApplicationExpiryJob`
   with its two settings, and `@EnableScheduling`. Tests TC-28.1 to TC-28.3, TC-28.5 and TC-28.6, with a fixed
   `Clock`.
 - [ ] 3. API: the controller implements `LoanApplicationActionsApi`; the exceptions and the 409 for a concurrent

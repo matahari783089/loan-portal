@@ -9,7 +9,8 @@ The workflow belongs to the `loan` feature package of the core application, the 
 defined in `api.yml` first ([ADR 0002](../../adr/0002-contract-first-api.md)), and the history is stored in
 PostgreSQL ([ADR 0003](../../adr/0003-postgresql.md)) through Flyway migrations, added on Day 4 before this feature.
 The workflow's shape, one transition table rather than the State pattern or a state machine framework, is
-[ADR 0005](../../adr/0005-workflow-as-a-transition-table.md).
+[ADR 0005](../../adr/0005-workflow-as-a-transition-table.md). The expiry job runs on Spring's `@Scheduled`
+([ADR 0006](../../adr/0006-scheduled-jobs-with-spring.md)).
 `architecture.md` gets a state diagram of the statuses and actions. Later features plug into this workflow rather
 than changing it: conditions (LP-23, LP-20, LP-6, LP-4), role and ownership checks (LP-4), and events that replace
 the manual actions (LP-8, LP-19). No new service or external system is needed.
@@ -125,6 +126,7 @@ stateDiagram-v2
   whose `last_changed_at` is at least `loanportal.expiry.after` (default `P30D`, one setting for both) before now,
   from the `Clock`. It expires each through `LoanWorkflow` with `EXPIRE`, in its own transaction, so one failure
   doesn't stop the others; the transaction checks the application again, so one changed since the search is skipped.
+  Why `@Scheduled` rather than Quartz, and when to revisit, is [ADR 0006](../../adr/0006-scheduled-jobs-with-spring.md).
   `EXPIRE` is internal: `options()` doesn't list it, and `api.yml`'s action enum leaves it out, so the API rejects it
   with 400 (AC-29).
 - **D-17 Expired out of view** (AC-31). `GET /api/loanApplications` leaves out `EXPIRED` applications;
