@@ -1,0 +1,142 @@
+# LP-2 Assessment workflow: acceptance criteria
+
+**Status:** Approved (Draft → Approved → Implemented). The status applies to all four files in this folder.
+Related: [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-2.
+
+## User story
+
+As an applicant, an assessor or the lender's back office, I want every loan application to move through clear
+statuses by named actions, from the applicant's first draft to a settled loan, so that everyone knows where an
+application is, what can happen next and what is still blocking it, and no application can skip a step or move twice.
+
+## Statuses
+
+| Status          | Meaning                                                                                                       | Final |
+|-----------------|---------------------------------------------------------------------------------------------------------------|-------|
+| Draft           | Being prepared by the applicant; can be changed                                                               | no    |
+| Submitted       | Sent for assessment; can no longer be changed                                                                 | no    |
+| In assessment   | An assessor has picked it up and is assessing it                                                              | no    |
+| Credit approved | The assessor approved it; the contract still has to be sent                                                   | no    |
+| Contract sent   | The contract is with the borrower to sign                                                                     | no    |
+| Contract signed | The borrower signed; the loan still has to be booked and funded                                               | no    |
+| On hold         | Paused, for example during a fraud review, while waiting for documents, or because booking in the host failed | no    |
+| Settled         | The loan is funded                                                                                            | yes   |
+| Declined        | The assessor declined it                                                                                      | yes   |
+| Withdrawn       | The applicant withdrew it; it can be copied into a new Draft                                                  | yes   |
+
+## Actions
+
+| Action                       | From                                                                      | To                                    | Role      | Reason                  |
+|------------------------------|---------------------------------------------------------------------------|---------------------------------------|-----------|-------------------------|
+| `SUBMIT`                     | Draft                                                                     | Submitted                             | Applicant | none                    |
+| `START_ASSESSMENT`           | Submitted                                                                 | In assessment                         | Assessor  | none                    |
+| `APPROVE`                    | In assessment                                                             | Credit approved                       | Assessor  | none                    |
+| `DECLINE`                    | In assessment                                                             | Declined                              | Assessor  | required                |
+| `SEND_CONTRACT`              | Credit approved                                                           | Contract sent                         | Assessor  | none                    |
+| `RECORD_SIGNATURE`           | Contract sent                                                             | Contract signed                       | Assessor  | none; evidence required |
+| `RECORD_CONTRACT_NOT_SIGNED` | Contract sent                                                             | Credit approved                       | Assessor  | required                |
+| `PUT_ON_HOLD`                | Submitted, In assessment, Credit approved, Contract sent, Contract signed | On hold                               | Assessor  | required                |
+| `RELEASE_HOLD`               | On hold                                                                   | the status before the hold            | Assessor  | none                    |
+| `RECORD_SETTLEMENT`          | Contract signed                                                           | Settled                               | Assessor  | none                    |
+| `WITHDRAW`                   | any status that isn't final                                               | Withdrawn                             | Applicant | optional                |
+| `COPY`                       | Withdrawn                                                                 | a new Draft; this one stays Withdrawn | Applicant | none                    |
+
+Sending the contract, recording the signature or its absence, and recording settlement are done by a person until
+e-signature (LP-8) and core banking (LP-19) replace them with events, recorded with the System role. LP-19 also puts
+applications on hold when booking fails. Roles are recorded, not enforced, until LP-4.
+
+An action may also have **conditions**: rules about the application's data that must hold before the action is
+allowed, such as "a credit check less than 90 days old" for `APPROVE` (LP-23). Other features add them; LP-2 provides
+the mechanism and shows them. There are none yet.
+
+## Inputs and validation
+
+| Input               | Rule                                                                                                                                                                                        |
+|---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `action`            | required, one of the actions above                                                                                                                                                          |
+| `reasonCode`        | required for `DECLINE`, `RECORD_CONTRACT_NOT_SIGNED` and `PUT_ON_HOLD`; optional for `WITHDRAW`; not accepted for other actions; must be one of the codes that action accepts (design D-10) |
+| `reasonText`        | at most 500 characters; required when `reasonCode` is `OTHER`                                                                                                                               |
+| `signedOn`          | required for `RECORD_SIGNATURE`, not accepted otherwise: a date, not in the future and not before the contract was sent                                                                     |
+| `documentReference` | required for `RECORD_SIGNATURE`, not accepted otherwise: 1 to 100 characters identifying the signed contract                                                                                |
+
+## Acceptance criteria
+
+**Creating and changing an application**
+
+- **AC-1** When an applicant creates an application, the system shall save it as Draft. (Behaviour change: today a
+  new application is Submitted.)
+- **AC-2** While an application is a Draft, the system shall accept changes to its details.
+- **AC-3** If an application that isn't a Draft is changed, then the system shall reject the change with 409 as a
+  problem detail naming its current status. (Behaviour change: today only Submitted applications can be changed.)
+- **AC-4** The system shall apply the same field rules to a Draft as to any application: required fields must be
+  filled in; optional fields may be empty.
+
+**Moving an application**
+
+- **AC-5** When the applicant submits a Draft, the system shall change it to Submitted.
+- **AC-6** When an assessor picks up a Submitted application with the Start assessment action, the system shall
+  change it to In assessment, so others can see it is being worked on.
+- **AC-7** When an assessor approves an application in assessment and every condition of `APPROVE` is met, the
+  system shall change it to Credit approved.
+- **AC-8** If any condition of an action isn't met, then the system shall reject the action with 409 as a problem
+  detail naming each unmet condition and why it isn't met.
+- **AC-9** When an assessor declines an application in assessment, with a decline reason, the system shall change
+  it to Declined.
+- **AC-10** When sending the contract is recorded for a Credit approved application, the system shall change it to
+  Contract sent.
+- **AC-11** When the borrower's signature is recorded for an application whose contract was sent, with the date it
+  was signed and a reference to the signed contract, the system shall change it to Contract signed and keep that
+  evidence.
+- **AC-12** When the borrower declining to sign or the contract expiring is recorded for an application whose
+  contract was sent, the system shall change it back to Credit approved, so the contract can be sent again.
+- **AC-13** When a hold is recorded, with a reason, for an application that is Submitted, In assessment, Credit
+  approved, Contract sent or Contract signed, the system shall change it to On hold.
+- **AC-14** When the hold is released, the system shall return the application to the status it had before the hold.
+- **AC-15** When settlement is recorded for a Contract signed application, the system shall change it to Settled.
+- **AC-16** When the applicant withdraws an application that isn't final, the system shall change it to Withdrawn,
+  with a reason if one is given.
+- **AC-17** When the applicant copies a Withdrawn application, the system shall create a new Draft with the same
+  details, linked to the original, and leave the original unchanged.
+
+**Rules for every action**
+
+- **AC-18** If an action isn't allowed from the application's current status, then the system shall reject it with
+  409 as a problem detail naming the action, the current status and the actions available now.
+- **AC-19** If an action is repeated (the application's latest status change was made by the same action, or a
+  Withdrawn application was already copied), then the system shall answer 200 with the application as it is (for a
+  copy, the existing copy) and change nothing.
+- **AC-20** The system shall never change the status of a Settled, Declined or Withdrawn application.
+- **AC-21** If two actions on the same application arrive at the same time, then the system shall apply only one,
+  and reject the other with 409.
+- **AC-22** When a user asks which actions are available for an application, the system shall list every action its
+  current status allows, with the action's role, the reason codes it accepts, and each of its conditions shown as met
+  or not met with why; an action is available only when all its conditions are met.
+- **AC-23** If an action's reason is missing, has a code the action doesn't accept, is `OTHER` without text, or has
+  text longer than 500 characters, then the system shall reject it with 400 as a problem detail naming the field and
+  the rule.
+- **AC-24** If the signature is recorded without the date signed or the document reference, or with a date in the
+  future or before the contract was sent, then the system shall reject it with 400 as a problem detail naming the
+  field and the rule.
+- **AC-25** When an application's status changes, the system shall record the status before and after, the action,
+  the role that made it, the reason code and text if any, the signature evidence if any, and when.
+- **AC-26** If the application doesn't exist, then the system shall answer 404 for any action or list of actions.
+  (LP-4 extends this: an application that belongs to another applicant is also a 404, so its existence isn't
+  revealed.)
+
+**Existing data**
+
+- **AC-27** When the database is migrated, the system shall keep existing applications: Submitted stays Submitted,
+  Approved becomes Credit approved, and Rejected becomes Declined with the reason code `MIGRATED`.
+
+## Out of scope
+
+- Checking that the caller has the action's role, that an applicant owns the application, and recording which user
+  acted: LP-4.
+- The conditions themselves: credit check (LP-23), affordability (LP-20), valuation (LP-6), manager approval above
+  $250,000 (LP-4).
+- Checklist items that people tick by hand, such as "ID sighted": a possible later backlog item.
+- Storing the signed contract document itself: LP-2 keeps only its reference.
+- Reading the status history through the API: `GET /api/loanApplications/{id}/history` on Day 5.
+- Sending the contract, recording the signature and booking the loan automatically, and what those events do while
+  an application is on hold: LP-8 and LP-19.
+- Notifications and reports by reason code.
