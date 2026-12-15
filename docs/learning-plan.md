@@ -161,21 +161,27 @@ reviewed.
 
 **Where to work:** Desktop app: the spec interview, then one new session per task in the sidebar, which is the easy way to start each task with a clear context. IntelliJ for the final review and full build.
 
-- [ ] **10 min**: Plan
-- [ ] **15 min**: Added on the day: a "Working rules for agents" section in `AGENTS.md`, so every tool follows what
+Added on the day, mostly started by questions in review: library checks and plain JUnit properties (INC-27,
+INC-30; CHG-13, CHG-14); ADR 0005 on the workflow design, expiry and reinstating (INC-29); a fresh-context rules
+reviewer, `/check-rules`, run before every commit (INC-31, CHG-15); ADR 0006 on Spring scheduling instead of
+Quartz, and cited caveats in every ADR (CHG-16); two bugs found on the local deployment and fixed (INC-35,
+INC-36). All tasks were built in this one session, not one session per task: the context was summarised instead.
+
+- [x] **10 min**: Plan
+- [x] **15 min**: Added on the day: a "Working rules for agents" section in `AGENTS.md`, so every tool follows what
   only Claude's memory holds today: check `docs/ai-incident.md` before choosing a fix (INC-25); back every claim about
   running behaviour with the deciding evidence, such as the log line or the response (INC-14, INC-16); test commands
   in the shell that will run them (INC-12, INC-20); one branch and pull request per task, with each commit reviewed
   before it's made, and the branch checked first (INC-22). Record it as CHG-11.
-- [ ] **25 min**: Ask the agent to interview you about LP-2, starting from the rewritten backlog item (open question: is On hold, from LP-19, a status of its own?); it writes the spec from your answers. Edit it.
-- [ ] **15 min**: Split into tasks an agent can each finish alone: state machine, persistence and history, API, tests.
-- [ ] **45 min**: Added on the day: Flyway, before LP-2 changes the schema. The `postgres` profile uses
+- [x] **25 min**: Ask the agent to interview you about LP-2, starting from the rewritten backlog item (open question: is On hold, from LP-19, a status of its own?); it writes the spec from your answers. Edit it.
+- [x] **15 min**: Split into tasks an agent can each finish alone: state machine, persistence and history, API, tests.
+- [x] **45 min**: Added on the day: Flyway, before LP-2 changes the schema. The `postgres` profile uses
   `ddl-auto=update`, which can add columns but never rename or remove them. `V1` creates today's schema (compare it
   with what Hibernate generated in PostgreSQL), and Hibernate switches to `validate`; LP-2's persistence task then adds
   `V2`. Keep the repository test's own schema setting and its reason (see the comment in the test).
-- [ ] **100 min**: Build the tasks one per session (about 25 min each): clear the context between tasks, start each with the spec and the task, review before moving on.
-- [ ] **20 min**: Full build, final review, merge.
-- [ ] **10 min**: Log
+- [x] **100 min**: Build the tasks one per session (about 25 min each): clear the context between tasks, start each with the spec and the task, review before moving on.
+- [x] **20 min**: Full build, final review, merge: PR #21.
+- [x] **10 min**: Log
 
 **Done when:** every allowed and forbidden status change has a test; `api.yml`, the README API table, the Postman
 collections and `architecture.md` (with a state diagram) describe the new workflow; and the `AGENTS.md` change (new
@@ -183,7 +189,7 @@ applications start as Draft) is proposed for you to approve.
 
 **SQL practice (20 min): CTEs and window functions.** On the status history table: the latest status of each
 application (`ROW_NUMBER()` over a partition, in a CTE), and the average time spent in assessment (`LAG()`). Then
-the anti-join: applications that never reached assessment, with `NOT EXISTS`.
+the anti-join: applications that never reached assessment, with `NOT EXISTS`. Not done: moved to Day 5.
 
 ### Day 5 · Wed 16 Dec · Custom commands
 **Skills:** custom slash commands
@@ -197,7 +203,12 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
   don't install Spec Kit or any of its community extensions.
 - [ ] **15 min**: A spec template in `docs/specs/_template/`: the four files with their required headings, and
   placeholders for EARS acceptance criteria and properties `P-n`. The `spec` command starts every spec from it, so none
-  starts without a slot for architecture or security (INC-18).
+  starts without a slot for architecture or security (INC-18), a state diagram for a workflow (INC-28), or a task
+  list whose first task is the `api.yml` change (INC-31).
+- [ ] **10 min**: Carried over from Day 4: decide whether the agent's edit-check script (it refuses to write Java with
+  an unindented class body) moves into `scripts/` (INC-32, INC-34); and whether the expiry and signature dates should
+  use the lender's time zone, Australia/Sydney, instead of UTC (LP-2 D-13, D-16).
+- [ ] **20 min**: Carried over from Day 4: the SQL practice on the status history table.
 - [ ] **60 min**: Write three commands in `.claude/commands/`: `spec` (backlog item → acceptance criteria and spec), `new-endpoint` (api.yml → generate → controller → tests → CHANGELOG), `commit` (writes an `LP-n:` message from the diff).
 - [ ] **50 min**: Use `/new-endpoint` to add `GET /api/loanApplications/{id}/history`.
 - [ ] **30 min**: Fix the commands wherever the agent misread them; rerun the step that went wrong; merge.

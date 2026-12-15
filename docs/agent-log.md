@@ -253,3 +253,61 @@ the plan shift, splitting into seven pull requests, and Fix 1 of the review, whi
 30 because its first approach failed. The last 53 minutes, after this entry was first written, went to branch
 cleanup, interview stories and a prompt lessons document.
 Cost: Pro subscription.
+
+## Day 4 – Tue 15 Dec – Spec-driven at feature scale (LP-2 assessment workflow)
+Goal / done when: every allowed and forbidden status change has a test; `api.yml`, the README, Postman and
+`architecture.md` describe the new workflow; the `AGENTS.md` change is proposed. Done: PR #21 merged, with all 31
+acceptance criteria, 61 test cases and 6 properties tested, and the `AGENTS.md` change approved as CHG-17. Not done:
+the SQL practice, and one session per task.
+
+What I asked the agent to do:
+- Morning:
+  - Working rules for agents in `AGENTS.md` (CHG-11), and EARS acceptance criteria and properties `P-n` from Kiro
+    (CHG-10).
+  - Interviewed me about LP-2 and wrote the spec; asked for the top 3 designs and chose one transition table
+    (ADR 0005).
+  - Flyway `V1` for the existing schema before LP-2 changed it.
+  - Task 1, the state machine, with plain JUnit properties checked in every reachable state. Reviewing it, I asked
+    for the status diagram the approved spec lacked (INC-28), which showed that nothing ends a Draft nobody finishes
+    (INC-29): abandoned applications now expire after 30 days, and a Withdrawn one can be reinstated as a new Draft.
+- Afternoon:
+  - Asked why the task list built the service before `api.yml`, against the rules (INC-31), and how to make sure the
+    rules are actually applied. Led to `/check-rules`: a reviewer with a fresh context that checks the diff against
+    every rule before each commit (CHG-15).
+  - Tasks 2, 2b and 3: persistence and history, the daily expiry job, the actions endpoints. Asked whether Spring
+    scheduling can replace Quartz, as used at work: ADR 0006, then cited caveats in every ADR (CHG-16).
+  - Deployed locally: V2 migrated the two existing rows on PostgreSQL. Calling the endpoints found two bugs the tests
+    had missed (INC-35, INC-36).
+  - Task 4: README, CHANGELOG 0.0.3, `architecture.md`, a Postman "Actions" folder following the worked examples,
+    and the `AGENTS.md` Architecture section (CHG-17). Ran the collection in Postman, reviewed PR #21, merged it.
+
+What it got wrong (and how I caught it):
+- **INC-26: the review diff left out the new migration**, because the file wasn't tracked. Caught by me; new files
+  are now added with `--intent-to-add` (CHG-12).
+- **INC-27 and INC-30: libraries from memory.** jqwik asks not to be used by AI agents; Spring Statemachine is no
+  longer maintained. The agent found the first, I found the second; it now checks at the source first (CHG-14).
+- **INC-28 and INC-29: gaps in the spec**, no diagram and no end for abandoned Drafts. Caught by me reviewing task 1
+  and then the diagram.
+- **INC-31: broke the API-first rule** it had in its instructions. Caught by my question.
+- **INC-32 and INC-34: stripped indentation** in edits made with scripts, twice. The fresh-context review caught the
+  first; writing the prevention in the log didn't stop the second, which a check in its edit script then caught.
+- **INC-33: an ADR draft with unchecked claims**, hours after the rule against it (CHG-14). Caught by the review.
+- **INC-35: a 409 with two `status` keys**, and **INC-36: times in nanoseconds in memory but microseconds in the
+  database**, so a 201 and a later read disagreed. Both found on the running app, not by tests.
+
+What I did wrong:
+- **Thought task 3's controller was written by hand**, against the API-first rule. It implements the interface
+  generated from `api.yml`, which task 2 changed.
+
+Prompt or command worth keeping:
+- "Why did this happen, how do we make sure you actually apply the rules": led to a check, not another rule.
+- "At work we use Quartz for job scheduling, is Spring a good replacement": an ADR with sources, not an opinion.
+- `/check-rules uncommitted`: the fresh-context review before a commit.
+- The lesson of the day: written rules didn't change the agent's behaviour (INC-31, INC-33, INC-34); automatic checks
+  did (the reviewer, the edit script's check, the running app).
+
+Time: planned 3 h; active 4 h 40 min from `scripts/session-time.jsh` (09:52 to 17:12, 7 h 20 min span; +56%), plus
+my time running tests in IntelliJ and Postman. The extra time went to unplanned work: the configuration changes
+CHG-10 to CHG-17, ADRs 0005 and 0006 and the caveats, expiry and reinstating, review rounds before each commit, and
+the two fixes found on the deployment.
+Cost: Pro subscription.
