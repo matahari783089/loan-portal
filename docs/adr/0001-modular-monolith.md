@@ -41,3 +41,17 @@ ABN and title lookups stay adapters in the core.
   an architecture test (for example ArchUnit) can enforce it once there are more features.
 - The integration services bring the real distributed-systems work (messaging, idempotency, reconciliation) where it
   pays for itself, rather than everywhere.
+
+## Caveats
+
+Added 15 Dec 2026 (CHG-16), each from this ADR's own decision and consequences:
+
+- **The module boundaries are only conventions.** "Features must keep to their packages and talk through services, or
+  extraction later becomes hard", but nothing enforces it yet: `AGENTS.md` only says packages are by feature, then
+  layer, so neither the build nor `/check-rules` catches one feature using another's repository or entity. Add the
+  architecture test the consequences name once there is a second feature with its own data.
+- **One deployable shares one fate.** The decision lists needing "to scale, deploy or fail independently of the core"
+  as a reason to extract a service; until a capability is extracted, it scales, deploys and fails with everything else.
+- **One database for the core.** It gives the single transaction the consequences rely on, and with it the chance to
+  join or reference another feature's tables, which would make a later extraction harder; keep each feature's tables
+  to itself.

@@ -58,3 +58,19 @@ Option 1. The workflow is one transition table in `LoanWorkflow` (LP-2 D-1), wit
 - Adding a status or action means editing the table and both `LoanStatus` enums; the table checks at startup that
   every action has a rule.
 - If statuses ever need nesting or parallel regions, revisit options 3 and 4 in a new ADR.
+
+## Caveats
+
+Added 15 Dec 2026 (CHG-16):
+
+- **The state diagram is kept by hand.** `architecture.md` draws the statuses and actions, but nothing generates it
+  from `LoanWorkflow`'s table, so a change to the table can leave the picture wrong (INC-28 was a spec with no
+  diagram at all). Update both in the same change; a test that checks the diagram against the table would catch it.
+- **Two status enums must stay in step.** The entity's `LoanStatus` and the one generated from `api.yml` are mapped by
+  name. For a constant added only to the entity, MapStruct raises an error by default unless a `@ValueMapping` covers
+  it ([MapStruct 1.6.3 reference](https://mapstruct.org/documentation/stable/reference/html/), "Mapping enum to enum
+  types"; `EXPIRE` has one in `LoanApplicationMapper`). One added only to `api.yml` goes unnoticed, because nothing
+  maps API statuses to the entity.
+- **State is worked out from the whole history.** Each action reads every history row of its application
+  (`LoanApplicationService.state()`), so the cost grows with the history. If histories grow long, store what the
+  workflow needs on the application instead.

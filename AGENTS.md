@@ -39,7 +39,9 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
   …"; or "The system shall …" for a rule that always holds.
 - `docs/architecture.md` describes the whole system and its cross-cutting rules; a feature that changes any of it
   updates it in the same pull request. A significant decision (architecture style, database, messaging, security
-  approach) gets an ADR in `docs/adr/`; an accepted ADR is never edited, only superseded by a new one.
+  approach) gets an ADR in `docs/adr/`; an accepted ADR's decision is never edited, only superseded by a new one.
+  Every ADR ends with a "Caveats" section: the top issues to watch, each cited (CHG-14). On an accepted ADR, a dated
+  addition to that section is the one change allowed (CHG-16).
 - Once a spec exists, it decides the behaviour, not the backlog or the existing code. A change to one file flows to the
   others: an AC change updates design, test cases, tests and code.
 - Decide which kind of change a task is before starting, and say which:

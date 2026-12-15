@@ -28,3 +28,15 @@ configuration and migration scripts.
 - Repository tests run against real PostgreSQL in Testcontainers, so they catch dialect differences that H2 hides.
 - H2 and PostgreSQL can behave differently; anything database-specific is tested against PostgreSQL.
 - SQL Server experience still applies: standard SQL, indexing and reading query plans carry over.
+
+## Caveats
+
+Added 15 Dec 2026 (CHG-16):
+
+- **H2 can hide PostgreSQL problems.** `spring-boot:run` uses in-memory H2, and an app can run on H2 when PostgreSQL
+  was meant (INC-16). Check the log's `jdbc:postgresql` line after a deployment, and test anything database-specific
+  against PostgreSQL; migrations must run on both.
+- **PostgreSQL 16 has an end date.** Its final release is due on 9 November 2028, five years after its first release,
+  and a major upgrade needs a dump and reload or `pg_upgrade`
+  ([versioning policy](https://www.postgresql.org/support/versioning/)). Plan the move to a newer major version, and
+  test the migrations on it, well before then.
