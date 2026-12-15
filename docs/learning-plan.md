@@ -1,9 +1,9 @@
 # Learning plan: agentic development with Claude Code
 
-**Goal:** in 24 working days of **3 hours a day**, move from using AI as an assistant to directing agents
+**Goal:** in 25 working days of **3 hours a day**, move from using AI as an assistant to directing agents
 that build, test, review and secure production-style software, and have the evidence to prove it at interview.
 
-**Starts:** Thursday 10 December 2026. **Ends:** Friday 15 January 2027.
+**Starts:** Thursday 10 December 2026. **Ends:** Monday 18 January 2027.
 Weekends and the public holidays (25 and 28 December, 1 January) are off. If a day slips, move the rest along;
 don't skip days, because each builds on the one before.
 
@@ -239,6 +239,10 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`.
   drift then breaks the build instead of waiting for a review.
 - [ ] **10 min**: `.github/pull_request_template.md`: the kind of change (new feature, behaviour change, fix), spec
   updated, `CHANGELOG.md`, incident or CHG rows, and tests run in IntelliJ.
+- [ ] **20 min**: Added on Day 4: a Maven mirror. Flyway's parent POM declares five more repositories (Gradle's, an
+  S3 bucket and two private feeds that answer 401), which Maven may search for Flyway's dependencies. Add
+  `.mvn/settings.xml` mirroring every repository to Maven Central, used through `.mvn/maven.config` so CI uses it
+  too, and check the build log no longer tries the others.
 - [ ] **10 min**: Log
 
 **Done when:** both skills are committed and were used automatically.
@@ -506,7 +510,7 @@ why? Name the isolation level PostgreSQL uses by default.
 
 **Done when:** a stranger could read the repository and understand how you work.
 
-## Week 6 – Core banking integration (14–15 Jan)
+## Week 6 – Core banking integration and the Gradle build (14–18 Jan)
 
 Lending platforms sit next to the bank's core banking system (the host), which holds the customer and the loan
 account. You don't control it, so the interesting part is the integration, not the host. Build a thin simulated host
@@ -538,6 +542,30 @@ with fault switches, and practise the patterns interviews for lending roles ask 
 - [ ] **10 min**: Log
 
 **Done when:** every fault switch has a test, no fault books a loan twice or leaves an application half settled, and reconciliation reports the planted difference.
+
+### Day 25 · Mon 18 Jan · Convert the build to Gradle
+**Skills:** Gradle with the Kotlin DSL, version catalogs, convention plugins, proving a migration changed nothing
+
+**Where to work:** IntelliJ for the build scripts and to run both builds. Desktop app's Changes pane to review the
+conversion module by module.
+
+Added on Day 4: the project uses Maven until the end, then converts to Gradle, so you have done the same build both
+ways. By now it is a multi-module build (Day 13), so this takes the whole day.
+
+- [ ] **10 min**: Plan
+- [ ] **20 min**: Record the decision in an ADR, with what Maven and Gradle each do better in this project.
+- [ ] **90 min**: Convert module by module, with the Gradle wrapper, `settings.gradle.kts`, a version catalog
+  (`gradle/libs.versions.toml`) and a convention plugin for the shared Java 25 and test setup. The hard parts: the
+  OpenAPI generator with the `@MultipleOf` template override, MapStruct's annotation processor, the Mockito agent
+  for tests, and repositories limited to Maven Central (`repositoriesMode` set to fail on project repositories).
+- [ ] **30 min**: Prove nothing changed: the same tests pass in both builds, and the jars hold the same classes,
+  migrations and resources. Then remove the Maven files.
+- [ ] **20 min**: CI, `deploy-local.ps1`, the Dockerfile, and the commands in `AGENTS.md` and the README. Review,
+  build, merge.
+- [ ] **10 min**: Log, with a short Maven against Gradle comparison for interviews.
+
+**Done when:** CI is green on Gradle, every test that passed on Maven passes, the local deployment works, and no
+Maven file is left.
 
 ## After this plan: Level 4 – AI integration (outline)
 
