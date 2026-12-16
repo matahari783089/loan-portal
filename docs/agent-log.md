@@ -311,3 +311,34 @@ my time running tests in IntelliJ and Postman. The extra time went to unplanned 
 CHG-10 to CHG-17, ADRs 0005 and 0006 and the caveats, expiry and reinstating, review rounds before each commit, and
 the two fixes found on the deployment.
 Cost: Pro subscription.
+
+## Wed 16 Dec – Short day: plan shift, carry-over decisions, a tighter incident log
+Not a plan day: errands and other work left little time, so Day 5 moved to Thu 17 Dec. Done: PRs #23 and #24 merged.
+
+What I asked the agent to do:
+- Shift the plan by a day and check the Week 2 header. Days 5 to 25 moved one working day; the headers kept their
+  date ranges. I asked why a week starts on a Tuesday: there was no good reason, but I kept it as it is.
+- The two decisions carried over from Day 4, done early from Day 5:
+  - The agent's edit script moved into `scripts/edit.jsh`, with an `AGENTS.md` rule that scripted Java edits go
+    through it (CHG-18). Its check, run over all of `src/`, found test lines in `LoanApplicationMapperTest` that had
+    lost their indent in LP-2; fixed in PR #24.
+  - Business dates are to use the lender's time zone, Australia/Sydney. Checking the code showed the UTC "today"
+    rejects a signature dated today before 11:00 Sydney time (INC-37). The fix is on Day 6.
+- Told the agent the incident log was full of descriptions that made no sense to me, and that small slips caught
+  during the work are not incidents. Incidents are now logged only when a mistake could have done real damage, each
+  as a short root cause analysis (CHG-19).
+
+What it got wrong (and how I caught it):
+- **INC-37: UTC dates for a lender in Sydney**, from the LP-2 design. Caught by the agent while checking the
+  carry-over decision, before any user hit it.
+- **Logged slips as incidents**, such as a cosmetic indent and a miscounted line total that it had copied from the
+  reviewer without checking. Caught by me; the new rule stops it (CHG-19).
+
+Prompt or command worth keeping:
+- "We only add lines when there was a real incident with issues that could have caused damage": a rule with a bar,
+  not more description.
+- "What caused" the lost indent: asking for the cause, not the symptom, showed it was the INC-32 mistake, a task earlier.
+
+Time: planned 3 h; active 39 min from `scripts/session-time.jsh` (14:27 to 15:43, 1 h 16 min span; -78%), a short day
+by choice, plus my time running the mapper test in IntelliJ.
+Cost: Pro subscription.
