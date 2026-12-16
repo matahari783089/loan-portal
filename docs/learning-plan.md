@@ -1,11 +1,11 @@
 # Learning plan: agentic development with Claude Code
 
-**Goal:** in 25 working days of **3 hours a day**, move from using AI as an assistant to directing agents
+**Goal:** in 31 working days of **3 hours a day**, move from using AI as an assistant to directing agents
 that build, test, review and secure production-style software, and have the evidence to prove it at interview.
 
-**Starts:** Thursday 10 December 2026. **Ends:** Tuesday 19 January 2027.
-Weekends and the public holidays (25 and 28 December, 1 January) are off. If a day slips, move the rest along;
-don't skip days, because each builds on the one before.
+**Starts:** Thursday 10 December 2026. **Ends:** Thursday 28 January 2027.
+Weekends and the public holidays (25 and 28 December, 1 January, 26 January) are off. If a day slips, move the
+rest along; don't skip days, because each builds on the one before.
 
 **Project:** this repository. Features come from [backlog.md](backlog.md); external services from [integrations.md](integrations.md).
 
@@ -79,6 +79,7 @@ debugging and reading code closely → IntelliJ.**
 | SQL refresh: joins, window functions, indexes and plans, ORM pitfalls, locking     | 4, 8, 10, 17, 21        |
 | Proving it: write-up and interview stories                                         | 22                      |
 | Core banking integration: anti-corruption layer, idempotency, saga, reconciliation | 23–24                   |
+| Multi-tenancy, event streams, public APIs, observability                           | 26–31                   |
 
 Claude Code changes often. When a command or setting below doesn't behave as described, check the current docs at docs.claude.com.
 
@@ -593,25 +594,134 @@ ways. By now it is a multi-module build (Day 13), so this takes the whole day.
 **Done when:** CI is green on Gradle, every test that passed on Maven passes, the local deployment works, and no
 Maven file is left.
 
+## Week 7 – Platform: many lenders, event stream, partner API (20–28 Jan)
+
+Added on 16 Dec from a backend job description: tenant isolation, event pipelines that stay correct with duplicate,
+late and out-of-order data, a public API customers integrate with, and observability. Backlog LP-24, LP-25 and LP-27;
+LP-26, metering and a billing ledger, is in Level 4.
+
+### Day 26 · Wed 20 Jan · LP-24 part 1: keeping lenders apart
+**Skills:** multi-tenancy, database-enforced isolation, testing that isolation holds
+
+**Where to work:** Desktop app for the spec and the ADR. IntelliJ for the migration and the tests.
+
+- [ ] **10 min**: Plan
+- [ ] **30 min**: Write the LP-24 spec and stop for approval.
+- [ ] **20 min**: An ADR on how lenders are kept apart: a lender column checked on every query, PostgreSQL row-level
+  security, or a schema per lender. Weigh the `AGENTS.md` rule that migrations run on H2 and PostgreSQL: row-level
+  security or schemas would mean changing it (a CHG). Check each option at its source first (CHG-14), and end with
+  cited caveats (CHG-16).
+- [ ] **70 min**: A Flyway migration that gives every table its lender; the lender comes from the signed-in user (LP-4),
+  and every query is limited to it.
+- [ ] **40 min**: Cross-lender tests on every endpoint (by ID, in a list, in a search): the build fails if one succeeds.
+- [ ] **10 min**: Log
+
+**Done when:** a user of one lender gets a 404 for every other lender's application, and the tests cover every endpoint.
+
+### Day 27 · Thu 21 Jan · LP-24 part 2: lender settings and limits
+**Skills:** per-tenant configuration at runtime, rate limiting, noisy neighbours
+
+**Where to work:** IntelliJ for the code and tests. Desktop app's Terminal pane to run two lenders' traffic at once.
+
+- [ ] **10 min**: Plan
+- [ ] **50 min**: Each lender's settings, versioned and published at runtime without a release; each application records
+  the version it used. Per-lender credit rules and benchmarks follow when LP-23 and LP-20 are built.
+- [ ] **50 min**: Per-lender request limits: a lender over its limit gets a 429 that says when to try again, and a test
+  shows one busy lender doesn't slow another.
+- [ ] **40 min**: Add a lender without a release, from a standard set of settings. Update `architecture.md`, and propose
+  the `AGENTS.md` change (a CHG).
+- [ ] **20 min**: Review, build, merge.
+- [ ] **10 min**: Log
+
+**Done when:** a new lender is added and used without a release, and a lender over its limit doesn't slow the others.
+
+### Day 28 · Fri 22 Jan · LP-25 part 1: the application event stream
+**Skills:** event streams, order per key, consumers that stay correct with bad data
+
+**Where to work:** IntelliJ for the publisher, the consumer and the tests. Desktop app's Terminal pane to watch events
+arrive.
+
+- [ ] **10 min**: Plan
+- [ ] **30 min**: Write the LP-25 spec and stop for approval.
+- [ ] **60 min**: Publish every change from the outbox (Day 13) to the messaging ADR 0004 chose, keyed by application so
+  events keep their order per application. An event is published if and only if its change was saved.
+- [ ] **70 min**: A consumer, such as a report of applications by status, that uses each event's application version to
+  stay correct; tests send it a duplicate, a late and an out-of-order event.
+- [ ] **10 min**: Log
+
+**Done when:** the consumer ends in the right state after a duplicate, a late and an out-of-order event.
+
+### Day 29 · Mon 25 Jan · LP-25 part 2: replay, bad events and observability
+**Skills:** rebuilding state by replay, dead letters, schema evolution, metrics and tracing
+
+**Where to work:** IntelliJ for the code. Desktop app's browser for the traces and metrics.
+
+- [ ] **10 min**: Plan
+- [ ] **40 min**: Rebuild the consumer from scratch by replaying the stream; it ends in the same state.
+- [ ] **40 min**: An event the consumer can't process is set aside with the reason and an alert, without stopping the
+  events behind it.
+- [ ] **30 min**: A published, versioned event schema; a change that would break consumers fails the build.
+- [ ] **30 min**: Metrics and tracing across loan-portal, the stream and the consumer: follow one change end to end, and
+  see how far behind the consumer is.
+- [ ] **20 min**: Update `architecture.md` for the stream and its consumer; review, build, merge.
+- [ ] **10 min**: Log
+
+**Done when:** a replayed consumer matches the original, a bad event is set aside without stopping the stream, and one
+change can be traced end to end.
+
+### Day 30 · Wed 27 Jan · LP-27 part 1: the public partner API
+**Skills:** public API design, API keys, idempotency keys
+
+**Where to work:** Desktop app for the spec and the contract. IntelliJ for the code and tests.
+
+- [ ] **10 min**: Plan
+- [ ] **30 min**: Write the LP-27 spec and stop for approval.
+- [ ] **40 min**: A separate public contract, versioned on its own and generated the same way as the internal one
+  (contract-first, ADR 0002).
+- [ ] **50 min**: An API key for each broker, linked to one lender (LP-24): issued, rotated and revoked without a
+  release, and stored only as a hash.
+- [ ] **40 min**: An idempotency key on every request that creates something: a retry returns the first result and never
+  creates a second application, even when two retries arrive at once.
+- [ ] **10 min**: Log
+
+**Done when:** a broker submits an application with its key, a retry creates nothing new, and a revoked key is refused.
+
+### Day 31 · Thu 28 Jan · LP-27 part 2: pages, limits and versions
+**Skills:** designing for traffic you haven't seen yet, API lifecycle, contract conformance
+
+**Where to work:** IntelliJ for the code and tests. Desktop app for the review.
+
+- [ ] **10 min**: Plan
+- [ ] **40 min**: Every public list comes in pages with a maximum page size.
+- [ ] **30 min**: Per-broker request limits, with a 429 that says when to try again.
+- [ ] **20 min**: A support period for each version, and a warning on responses from a deprecated version.
+- [ ] **40 min**: The build checks every public response against its contract (LP-16's idea, for this contract).
+- [ ] **30 min**: README and `architecture.md` for the public contract; review, build, merge.
+- [ ] **10 min**: Log
+
+**Done when:** every list is paged, a deprecated version warns, and the build fails when a public response doesn't match
+its contract.
+
 ## After this plan: Level 4 – AI integration (outline)
 
 **What level 4 means:** building AI features *into the product*, not just using AI to write code. You call a model
 from loan-portal, control what goes in and out, prove the output is good enough, and keep it safe and affordable.
 
-**When:** straight after Day 25, about **18 working days at 3 hours a day**, starting Wed 20 Jan
-(Australia Day, Tue 26 Jan, is off). The first three days (Wed 20, Thu 21 and Fri 22 Jan) build LP-20
-serviceability, which isn't AI but which the AI weeks depend on; the AI work starts Mon 25 Jan. The day-by-day timetable will be written near the end of week 5 (around
+**When:** straight after Day 31, about **21 working days at 3 hours a day**, starting Fri 29 Jan. The first three
+days (Fri 29 Jan, Mon 1 and Tue 2 Feb) build LP-20 serviceability, which isn't AI but which the AI weeks depend on;
+the AI work starts Wed 3 Feb. The day-by-day timetable will be written near the end of week 5 (around
 Day 21), using what Day 19 (LP-9) taught you, the current versions of the tools, and what interviews are asking for.
 
 **Stays in Java.** Spring AI or LangChain4j (pick one on the first day, as an architecture decision record),
 calling the Claude API. Python is for level 5.
 
-| Week           | Theme                                       | Builds                                                                                                                                                                                                                                                                                                                                                                                                                            | Backlog             |
-|----------------|---------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
-| Start (3 days) | Serviceability and versioned reference data | Affordability check: greater of declared and benchmark expenses, repayments at rate plus buffer, surplus and outcome (pass, fail, refer). Synthetic benchmark tables and the buffer as versioned data with effective dates, validated and published at runtime over Artemis: idempotent consumers, a dead-letter queue, and reconciliation that republishes when a service is behind. Each assessment records the version it used | LP-20               |
-| 1              | Structured extraction and classification    | Read uploaded payslips and bank statements into typed fields with a schema; categorise statement transactions into expenses; validate; a person confirms; flag mismatches with stated income and declared expenses. A source-agnostic transaction model, proven with a fake Open Banking source in the tests                                                                                                                      | LP-12 (needs LP-20) |
-| 2              | Retrieval (RAG)                             | Index a sample credit-policy document; assessors ask questions and get answers that cite the section, or "not covered"                                                                                                                                                                                                                                                                                                            | LP-13               |
-| 3              | Quality, safety and cost                    | Evaluation set and score in CI; prompt-injection tests using hostile text in uploaded documents; minimum personal data; tokens, cost and latency per request with a budget alert                                                                                                                                                                                                                                                  | LP-14, LP-15        |
+| Week           | Theme                                       | Builds                                                                                                                                                                                                                                                                                                                                                                                                                            | Backlog                    |
+|----------------|---------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------|
+| Start (3 days) | Serviceability and versioned reference data | Affordability check: greater of declared and benchmark expenses, repayments at rate plus buffer, surplus and outcome (pass, fail, refer). Synthetic benchmark tables and the buffer as versioned data with effective dates, validated and published at runtime over Artemis: idempotent consumers, a dead-letter queue, and reconciliation that republishes when a service is behind. Each assessment records the version it used | LP-20                      |
+| 1              | Structured extraction and classification    | Read uploaded payslips and bank statements into typed fields with a schema; categorise statement transactions into expenses; validate; a person confirms; flag mismatches with stated income and declared expenses. A source-agnostic transaction model, proven with a fake Open Banking source in the tests                                                                                                                      | LP-12 (needs LP-20)        |
+| 2              | Retrieval (RAG)                             | Index a sample credit-policy document; assessors ask questions and get answers that cite the section, or "not covered"                                                                                                                                                                                                                                                                                                            | LP-13                      |
+| 3              | Quality, safety and cost                    | Evaluation set and score in CI; prompt-injection tests using hostile text in uploaded documents; minimum personal data; tokens, cost and latency per request with a budget alert                                                                                                                                                                                                                                                  | LP-14, LP-15               |
+| 4 (3 days)     | Metering and billing ledger                 | Usage events for each lender from every billable action and AI request (tokens in and out); live totals per lender per minute that stay correct with duplicate, late and out-of-order events; a double-entry ledger (entries never changed, corrections as new entries, balances from the entries, balanced to the cent); a daily check that usage and ledger agree; a load test at a target rate                                 | LP-26 (needs LP-24, LP-15) |
 
 **Skills covered:** prompt and schema design, structured output, tool use, embeddings and retrieval, chunking,
 grounding and citations, evaluation (test sets, scoring, regression), prompt-injection defence, data minimisation,
@@ -623,6 +733,7 @@ cost and latency tracking, model choice and fallback.
 - an evaluation suite runs in CI and fails the build if quality drops below the threshold you set;
 - a planted injection in an uploaded document is detected or neutralised, with a test proving it;
 - you can say what each feature costs per request and how you'd keep that under a budget;
+- LP-26 bills each lender from a ledger that balances to the cent, and its usage totals stay right with duplicate and late events;
 - `docs/how-i-build-with-agents.md` has a section on building AI features, with one thing the model got wrong and how your checks caught it.
 
 **Prepare during the current plan (no extra time):** keep LP-9's prompt, schema and audit logging tidy, because level 4 reuses them.

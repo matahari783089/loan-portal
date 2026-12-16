@@ -162,6 +162,7 @@ Other teams (reporting, data, and later the AI features) need to know what happe
 - Consumers stay correct when events arrive twice, out of order (a "submitted" after an "in assessment") or late: each event carries the application's version, and a consumer never lets an older event overwrite a newer state.
 - A consumer can be rebuilt from scratch by replaying the stream, and ends up in the same state.
 - An event that a consumer can't process is set aside with the reason and an alert, without stopping the events behind it.
+- One change can be followed end to end, from the application to every consumer, and how far behind each consumer is can be seen at any time.
 - Events have a published, versioned schema; a change that would break existing consumers fails the build.
 - Comes after ADR 0004 (Day 13), which decides the messaging technology; Kafka is added to its options there and checked at its source first (CHG-14).
 
