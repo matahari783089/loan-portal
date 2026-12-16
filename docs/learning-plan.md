@@ -27,7 +27,7 @@ more than finishing every block. Items marked *If time allows* are not counted i
 PostgreSQL but transferable to SQL Server. **You write the SQL; Claude sets the task and reviews your answer.** If the
 agent writes it, you won't learn it, and there's no agent in an interview. Keep your best queries in your own notes.
 
-## Where to work: IntelliJ or the Claude desktop app
+## Where to work: IntelliJ, VS Code or the Claude desktop app
 
 Both run the same Claude Code and share `AGENTS.md` (through `CLAUDE.md`), `.claude/settings.json`, commands, skills, hooks and MCP
 configuration, so you can switch between them freely, even within a day. Each day below has a **Where to work** line.
@@ -41,6 +41,10 @@ configuration, so you can switch between them freely, even within a day. Each da
 
 Rule of thumb: **directing, planning, parallel work and reviewing a whole change → desktop app; writing, running,
 debugging and reading code closely → IntelliJ.**
+
+- **VS Code (Claude Code extension), Days 20 and 21:** the Angular front end. The IntelliJ edition used here (Community)
+  doesn't support Angular; keep IntelliJ for the backend, with both open on the same repository. Set it up before
+  Day 20: see "Front-end tools to set up before Day 20" at the end of this plan.
 
 ## The rules you're practising
 
@@ -71,7 +75,7 @@ debugging and reading code closely → IntelliJ.**
 | Agents in CI (GitHub Actions)                                                      | 16                      |
 | Headless automation (`claude -p`)                                                  | 18                      |
 | Claude API in the product (structured output, tool use, evals)                     | 19                      |
-| Front end built agentically (Angular 20)                                           | 20–21                   |
+| Front end built agentically (Angular 22)                                           | 20–21                   |
 | SQL refresh: joins, window functions, indexes and plans, ORM pitfalls, locking     | 4, 8, 10, 17, 21        |
 | Proving it: write-up and interview stories                                         | 22                      |
 | Core banking integration: anti-corruption layer, idempotency, saga, reconciliation | 23–24                   |
@@ -381,8 +385,8 @@ services: e-signature (DocuSign) and valuation (Domain). The core sends commands
 ActiveMQ Artemis; one repository with a Maven module per service.
 
 - [ ] **10 min**: Plan
-- [ ] **30 min**: Ask for 2–3 options and challenge each: which integrations become services and which stay in the core; messaging versus REST callbacks; how loan status stays in sync when a message is lost or arrives twice.
-- [ ] **30 min**: Decide, and write `docs/adr/0004-integration-services-and-messaging.md` yourself, applying the extraction rule in ADR 0001; Artemis (durable queues, redelivery limits, dead-letter queues); the outbox, so a database commit and its message can't disagree; one repository with modules; and that future data sources such as Open Banking (LP-21) come in through their own integration services behind a source-agnostic interface.
+- [ ] **30 min**: Ask for 2–3 options and challenge each: which integrations become services and which stay in the core; messaging versus REST callbacks; how loan status stays in sync when a message is lost or arrives twice. Include Kafka against Artemis for the application event stream (LP-25), which needs replay and order per application; check Kafka at its source first (CHG-14).
+- [ ] **30 min**: Decide, and write `docs/adr/0004-integration-services-and-messaging.md` yourself, applying the extraction rule in ADR 0001; the messaging choice: Artemis (durable queues, redelivery limits, dead-letter queues), Kafka (replay and order per application, for LP-25), or both; the outbox, so a database commit and its message can't disagree; one repository with modules; and that future data sources such as Open Banking (LP-21) come in through their own integration services behind a source-agnostic interface.
 - [ ] **50 min**: Restructure into a multi-module Maven build: a parent pom and a `loan-portal` module holding today's code. CI stays green; update the paths in `AGENTS.md`.
 - [ ] **50 min**: Artemis in `compose.yaml`; the outbox table and publisher in loan-portal; `esign-service` and `valuation-service` skeleton modules, each with its own `api.yml`. One test sends a command and receives the reply event over a real Artemis (Testcontainers).
 - [ ] **10 min**: Log
@@ -486,20 +490,22 @@ Run `EXPLAIN ANALYZE` on it and check it uses an index rather than a sort.
 
 **Done when:** the summary endpoint works and the evaluation set passes.
 
-### Day 20 · Tue 12 Jan · Angular 20 front end, part 1
+### Day 20 · Tue 12 Jan · Angular 22 front end, part 1
 **Skills:** directing agents on the front end, end-to-end tests
 
-**Where to work:** Desktop app's built-in browser to watch the Angular app on localhost while the agent builds it. IntelliJ Ultimate handles Angular and TypeScript well; on Community, do the front-end reading and review in the desktop app instead.
+**Where to work:** VS Code for the Angular code: the Angular Language Service checks templates as you read, and the
+Claude Code extension sees the open file, as the IntelliJ plugin does. IntelliJ for the Spring Boot backend the
+screens call. Desktop app's built-in browser to watch the app on localhost while the agent builds it.
 
 - [ ] **10 min**: Plan
-- [ ] **30 min**: Agent scaffolds the Angular 20 app and generates a TypeScript client from `api.yml`.
+- [ ] **30 min**: Agent scaffolds the Angular 22 app and generates a TypeScript client from `api.yml`.
 - [ ] **90 min**: Applicant flow: submit an application, repayment calculator, track status.
 - [ ] **40 min**: Playwright end-to-end test for the main flow, running in CI.
 - [ ] **10 min**: Log
 
 **Done when:** an applicant can submit and track an application in the browser.
 
-### Day 21 · Wed 13 Jan · Angular 20 front end, part 2
+### Day 21 · Wed 13 Jan · Angular 22 front end, part 2
 **Skills:** supervising a larger feature, front-end security
 
 **Where to work:** Same split as Day 20, plus `/security-review` in the desktop app and its browser to check each role sees only what it should.
@@ -634,3 +640,22 @@ Synthetic test documents only: never real payslips or statements.
 | DocuSign developer account              | Day 15            | Free, demo environment                             |
 | Dropbox Sign                            | Day 15 (optional) | Free test mode                                     |
 | Anthropic API key with a spending limit | Day 16            | For GitHub Actions and the Day 19 feature          |
+
+## Front-end tools to set up before Day 20 (outside the 3 hours, about 20 min)
+
+Checked 16 Dec 2026: Angular 22 is the supported version (v20 and earlier are no longer supported) and needs Node.js
+`^22.22.3`, `^24.15.0` or `^26.0.0` and TypeScript `>=6.0.0 <6.1.0`
+([versions](https://angular.dev/reference/versions), [releases](https://angular.dev/reference/releases)). Check again
+on the day: a new major version ships about every six months.
+
+1. Install VS Code from code.visualstudio.com.
+2. Check Node.js: `node --version` must match one of the ranges above.
+3. Install the Angular CLI for that version, `npm install -g @angular/cli@22`, then check it with `ng version`.
+4. In VS Code's Extensions view, install
+   [Angular Language Service](https://marketplace.visualstudio.com/items?itemName=Angular.ng-template) (publisher
+   Angular) and [Claude Code for VS Code](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)
+   (publisher Anthropic), and sign in to Claude Code.
+5. Open the repository folder in VS Code (File, Open Folder). The project's `AGENTS.md`, `CLAUDE.md` and
+   `.claude/settings.json` should apply there too, so check that Claude Code lists the deny rules before letting it edit.
+6. On Day 20 the agent creates the Angular app in its own folder; open a terminal in VS Code there and run
+   `ng serve` to see it on localhost.
