@@ -82,6 +82,8 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 - Test a command or script in the shell that will run it. Project scripts run in Windows PowerShell 5.1, which drops
   inner double quotes from arguments to native programs; pass multi-line text such as commit messages and pull
   request bodies through a file (`git commit -F`, `gh pr create --body-file`) (INC-12, INC-20).
+- Scripted edits to Java files go through `scripts/edit.jsh` (`/open scripts/edit.jsh`, then `run(file, edits)`):
+  it refuses an anchor that isn't unique and a class body line that lost its indent (INC-32, INC-34).
 - One branch and pull request per task, with follow-ups on the same branch. Check the current branch before every
   commit (INC-22), and show the user the diff before each commit and the whole branch before each merge; commit or
   merge only on their approval.

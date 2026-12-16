@@ -207,9 +207,11 @@ Moved from Wed 16 Dec, when there was no time for the plan; the rest of the plan
   placeholders for EARS acceptance criteria and properties `P-n`. The `spec` command starts every spec from it, so none
   starts without a slot for architecture or security (INC-18), a state diagram for a workflow (INC-28), or a task
   list whose first task is the `api.yml` change (INC-31).
-- [ ] **10 min**: Carried over from Day 4: decide whether the agent's edit-check script (it refuses to write Java with
+- [x] **10 min**: Carried over from Day 4: decide whether the agent's edit-check script (it refuses to write Java with
   an unindented class body) moves into `scripts/` (INC-32, INC-34); and whether the expiry and signature dates should
-  use the lender's time zone, Australia/Sydney, instead of UTC (LP-2 D-13, D-16).
+  use the lender's time zone, Australia/Sydney, instead of UTC (LP-2 D-13, D-16). Done early, on Wed 16 Dec: yes to
+  both. The script is `scripts/edit.jsh`, with an `AGENTS.md` rule (CHG-18); the time zone change is on Day 6
+  (INC-37).
 - [ ] **20 min**: Carried over from Day 4: the SQL practice on the status history table.
 - [ ] **60 min**: Write three commands in `.claude/commands/`: `spec` (backlog item → acceptance criteria and spec), `new-endpoint` (api.yml → generate → controller → tests → CHANGELOG), `commit` (writes an `LP-n:` message from the diff).
 - [ ] **50 min**: Use `/new-endpoint` to add `GET /api/loanApplications/{id}/history`.
@@ -240,6 +242,10 @@ Moved from Wed 16 Dec, when there was no time for the plan; the rest of the plan
 **Where to work:** Desktop app to confirm the skills load on their own: expand the tool steps to see which skill was used. IntelliJ for the money edge-case tests and stepping through the rounding.
 
 - [ ] **10 min**: Plan
+- [ ] **45 min**: Decided on Day 5: business dates use the lender's time zone, Australia/Sydney (INC-37). A
+  behaviour change to LP-2: update D-13 and D-16 and add a test case for a signature recorded before 11:00 Sydney
+  time; then one time zone setting used for "today", the contract-sent date and the expiry schedule (02:00 Sydney
+  time). Instants stay UTC in the database and the API.
 - [ ] **45 min**: Project skill `tests-from-acceptance-criteria`, capturing how you already prompt Copilot from QA test cases.
 - [ ] **45 min**: Skill `money-and-rounding`: your currency rules plus a reference file of edge cases.
 - [ ] **55 min**: Use both skills to add LP-3's "total interest" and "final repayment adjustment". Check the agent loaded them without being told. Merge.
@@ -258,7 +264,8 @@ Moved from Wed 16 Dec, when there was no time for the plan; the rest of the plan
   too, and check the build log no longer tries the others.
 - [ ] **10 min**: Log
 
-**Done when:** both skills are committed and were used automatically.
+**Done when:** both skills are committed and were used automatically, and a signature recorded before 11:00 Sydney
+time with that day's date is accepted.
 
 ### Day 7 · Mon 21 Dec · Subagents (LP-4 part 1: roles)
 **Skills:** subagents, implement → review loops
