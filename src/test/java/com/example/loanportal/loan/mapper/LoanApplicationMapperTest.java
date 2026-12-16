@@ -46,56 +46,56 @@ class LoanApplicationMapperTest {
 		assertThat(response.getStatus().name()).isEqualTo(status.name());
 	}
 
-@Test
-void mapsTheDraftAReinstatementMade() {
-	LoanApplication draft = entity(LoanStatus.DRAFT);
-	ReflectionTestUtils.setField(draft, "reinstatedFromId", 41L);
+	@Test
+	void mapsTheDraftAReinstatementMade() {
+		LoanApplication draft = entity(LoanStatus.DRAFT);
+		ReflectionTestUtils.setField(draft, "reinstatedFromId", 41L);
 
-	assertThat(this.mapper.toResponse(draft).getReinstatedFromId()).isEqualTo(41L);
-}
+		assertThat(this.mapper.toResponse(draft).getReinstatedFromId()).isEqualTo(41L);
+	}
 
-@Test
-void mapsAnActionOptionWithItsConditions() {
-	ActionOption option = new ActionOption(LoanAction.WITHDRAW, ActorRole.APPLICANT,
-			List.of(ReasonCode.NO_LONGER_NEEDED, ReasonCode.OTHER), false,
-			List.of(ConditionResult.met("credit check"), ConditionResult.notMet("valuation", "not ordered")), false);
+	@Test
+	void mapsAnActionOptionWithItsConditions() {
+		ActionOption option = new ActionOption(LoanAction.WITHDRAW, ActorRole.APPLICANT,
+				List.of(ReasonCode.NO_LONGER_NEEDED, ReasonCode.OTHER), false,
+				List.of(ConditionResult.met("credit check"), ConditionResult.notMet("valuation", "not ordered")), false);
 
-	assertThat(this.mapper.toActionOptions(List.of(option))).containsExactly(
-			new com.example.loanportal.api.model.ActionOption(com.example.loanportal.api.model.LoanAction.WITHDRAW,
-					com.example.loanportal.api.model.ActorRole.APPLICANT, false,
-					List.of(com.example.loanportal.api.model.ReasonCode.NO_LONGER_NEEDED,
-							com.example.loanportal.api.model.ReasonCode.OTHER),
-					false,
-					List.of(new com.example.loanportal.api.model.ConditionResult("credit check", true),
-							new com.example.loanportal.api.model.ConditionResult("valuation", false)
-								.reason("not ordered"))));
-}
+		assertThat(this.mapper.toActionOptions(List.of(option))).containsExactly(
+				new com.example.loanportal.api.model.ActionOption(com.example.loanportal.api.model.LoanAction.WITHDRAW,
+						com.example.loanportal.api.model.ActorRole.APPLICANT, false,
+						List.of(com.example.loanportal.api.model.ReasonCode.NO_LONGER_NEEDED,
+								com.example.loanportal.api.model.ReasonCode.OTHER),
+						false,
+						List.of(new com.example.loanportal.api.model.ConditionResult("credit check", true),
+								new com.example.loanportal.api.model.ConditionResult("valuation", false)
+									.reason("not ordered"))));
+	}
 
-@ParameterizedTest
-@EnumSource(value = LoanAction.class, names = "EXPIRE", mode = EnumSource.Mode.EXCLUDE)
-void mapsEachActionUsersCanAskForByName(LoanAction action) {
-	assertThat(this.mapper.toApiAction(action).name()).isEqualTo(action.name());
-}
+	@ParameterizedTest
+	@EnumSource(value = LoanAction.class, names = "EXPIRE", mode = EnumSource.Mode.EXCLUDE)
+	void mapsEachActionUsersCanAskForByName(LoanAction action) {
+		assertThat(this.mapper.toApiAction(action).name()).isEqualTo(action.name());
+	}
 
-@Test
-void expireHasNoApiAction() {
-	assertThatIllegalArgumentException().isThrownBy(() -> this.mapper.toApiAction(LoanAction.EXPIRE));
-}
+	@Test
+	void expireHasNoApiAction() {
+		assertThatIllegalArgumentException().isThrownBy(() -> this.mapper.toApiAction(LoanAction.EXPIRE));
+	}
 
-@Test
-void mapsAnActionRequest() {
-	var request = new com.example.loanportal.api.model.ActionRequest(
-			com.example.loanportal.api.model.LoanAction.RECORD_SIGNATURE)
-		.reasonText("Signed at the branch")
-		.signedOn(LocalDate.of(2026, 12, 12))
-		.documentReference("CT-1001");
+	@Test
+	void mapsAnActionRequest() {
+		var request = new com.example.loanportal.api.model.ActionRequest(
+				com.example.loanportal.api.model.LoanAction.RECORD_SIGNATURE)
+			.reasonText("Signed at the branch")
+			.signedOn(LocalDate.of(2026, 12, 12))
+			.documentReference("CT-1001");
 
-	assertThat(this.mapper.toActionRequest(request)).isEqualTo(new ActionRequest(LoanAction.RECORD_SIGNATURE, null,
-			"Signed at the branch", LocalDate.of(2026, 12, 12), "CT-1001"));
-}
+		assertThat(this.mapper.toActionRequest(request)).isEqualTo(new ActionRequest(LoanAction.RECORD_SIGNATURE, null,
+				"Signed at the branch", LocalDate.of(2026, 12, 12), "CT-1001"));
+	}
 
-@Test
-void returnsNullForNullEntity() {
+	@Test
+	void returnsNullForNullEntity() {
 		assertThat(this.mapper.toResponse(null)).isNull();
 	}
 
