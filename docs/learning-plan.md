@@ -206,7 +206,7 @@ Moved from Wed 16 Dec, when there was no time for the plan; the rest of the plan
 - [ ] **15 min**: A spec template in `docs/specs/_template/`: the four files with their required headings, and
   placeholders for EARS acceptance criteria and properties `P-n`. The `spec` command starts every spec from it, so none
   starts without a slot for architecture or security (INC-18), a state diagram for a workflow (INC-28), or a task
-  list whose first task is the `api.yml` change (INC-31).
+  list whose first task is the `api.yml` change (INC-31), or the time zone of any dates (INC-37).
 - [x] **10 min**: Carried over from Day 4: decide whether the agent's edit-check script (it refuses to write Java with
   an unindented class body) moves into `scripts/` (INC-32, INC-34); and whether the expiry and signature dates should
   use the lender's time zone, Australia/Sydney, instead of UTC (LP-2 D-13, D-16). Done early, on Wed 16 Dec: yes to
