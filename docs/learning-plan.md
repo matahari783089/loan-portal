@@ -71,15 +71,15 @@ debugging and reading code closely → IntelliJ.**
 | MCP: building a server                                                             | 11                      |
 | Third-party integrations and resilience                                            | 12–15                   |
 | Parallel agents (git worktrees)                                                    | 14                      |
-| Architecture decisions, microservices and messaging (Artemis, outbox)              | 3, 13–15, 23–24         |
+| Architecture decisions, microservices and messaging (Artemis, outbox)              | 3, 13–15, 22–23         |
 | Agents in CI (GitHub Actions)                                                      | 16                      |
 | Headless automation (`claude -p`)                                                  | 18                      |
 | Claude API in the product (structured output, tool use, evals)                     | 19                      |
 | Front end built agentically (Angular 22)                                           | 20–21                   |
 | SQL refresh: joins, window functions, indexes and plans, ORM pitfalls, locking     | 4, 8, 10, 17, 21        |
-| Proving it: write-up and interview stories                                         | 22                      |
-| Core banking integration: anti-corruption layer, idempotency, saga, reconciliation | 23–24                   |
-| Multi-tenancy, event streams, public APIs, observability                           | 26–31                   |
+| Proving it: write-up and interview stories                                         | 31                      |
+| Core banking integration: anti-corruption layer, idempotency, saga, reconciliation | 22–23                   |
+| Multi-tenancy, event streams, public APIs, observability                           | 25–30                   |
 
 Claude Code changes often. When a command or setting below doesn't behave as described, check the current docs at docs.claude.com.
 
@@ -524,26 +524,13 @@ In two `psql` sessions, show that a plain `SELECT` then `UPDATE` lets both take 
 `SELECT … FOR UPDATE SKIP LOCKED`. Compare with optimistic locking (`@Version` in JPA): which fits a work queue, and
 why? Name the isolation level PostgreSQL uses by default.
 
-## Week 6 – Proof, core banking integration and the Gradle build (14–19 Jan)
+## Week 6 – Core banking integration and the Gradle build (14–18 Jan)
 
-Days 23 and 24 (LP-19): lending platforms sit next to the bank's core banking system (the host), which holds the
+Days 22 and 23 (LP-19): lending platforms sit next to the bank's core banking system (the host), which holds the
 customer and the loan account. You don't control it, so the interesting part is the integration, not the host. Build
 a thin simulated host with fault switches, and practise the patterns interviews for lending roles ask about.
 
-### Day 22 · Thu 14 Jan · Prove it
-**Skills:** explaining your workflow
-
-**Where to work:** Desktop app: search your past sessions for the examples and mistakes to write up. IntelliJ's Markdown preview for the final edit of the write-up and README.
-
-- [ ] **10 min**: Plan
-- [ ] **80 min**: Write `docs/how-i-build-with-agents.md` from your agent log: workflow, tools and configuration, three examples, three times the agent was wrong and how you caught it.
-- [ ] **30 min**: Tidy the README, tag release `0.1.0`, add the repository link to your CV.
-- [ ] **50 min**: Rehearse aloud: "Walk us through how you build with agents", "Tell us about a time the AI was wrong", "How do you keep quality and security up at agent speed?"
-- [ ] **10 min**: Log
-
-**Done when:** a stranger could read the repository and understand how you work.
-
-### Day 23 · Fri 15 Jan · LP-19 part 1: the simulated host and customer lookup
+### Day 22 · Thu 14 Jan · LP-19 part 1: the simulated host and customer lookup
 **Skills:** anti-corruption layer, idempotency keys, testing against unreliable systems
 
 **Where to work:** Desktop app for the spec and for scaffolding the stub module. IntelliJ for the anti-corruption layer and the fault tests.
@@ -556,7 +543,7 @@ a thin simulated host with fault switches, and practise the patterns interviews 
 
 **Done when:** booking the same loan twice with the same idempotency key creates one account, including when the first call timed out after the host did the work.
 
-### Day 24 · Mon 18 Jan · LP-19 part 2: settlement, host updates and reconciliation
+### Day 23 · Fri 15 Jan · LP-19 part 2: settlement, host updates and reconciliation
 **Skills:** sagas and compensation, idempotent consumers, reconciliation
 
 **Where to work:** IntelliJ for the settlement flow and consumers. Desktop app's Terminal pane to watch Artemis queues while you trigger faults.
@@ -570,7 +557,7 @@ a thin simulated host with fault switches, and practise the patterns interviews 
 
 **Done when:** every fault switch has a test, no fault books a loan twice or leaves an application half settled, and reconciliation reports the planted difference.
 
-### Day 25 · Tue 19 Jan · Convert the build to Gradle
+### Day 24 · Mon 18 Jan · Convert the build to Gradle
 **Skills:** Gradle with the Kotlin DSL, version catalogs, convention plugins, proving a migration changed nothing
 
 **Where to work:** IntelliJ for the build scripts and to run both builds. Desktop app's Changes pane to review the
@@ -594,13 +581,13 @@ ways. By now it is a multi-module build (Day 13), so this takes the whole day.
 **Done when:** CI is green on Gradle, every test that passed on Maven passes, the local deployment works, and no
 Maven file is left.
 
-## Week 7 – Platform: many lenders, event stream, partner API (20–28 Jan)
+## Week 7 – Platform: many lenders, event stream, partner API, and proof (19–28 Jan)
 
 Added on 16 Dec from a backend job description: tenant isolation, event pipelines that stay correct with duplicate,
 late and out-of-order data, a public API customers integrate with, and observability. Backlog LP-24, LP-25 and LP-27;
-LP-26, metering and a billing ledger, is in Level 4.
+LP-26, metering and a billing ledger, is in Level 4. Day 31 writes up and rehearses the whole plan.
 
-### Day 26 · Wed 20 Jan · LP-24 part 1: keeping lenders apart
+### Day 25 · Tue 19 Jan · LP-24 part 1: keeping lenders apart
 **Skills:** multi-tenancy, database-enforced isolation, testing that isolation holds
 
 **Where to work:** Desktop app for the spec and the ADR. IntelliJ for the migration and the tests.
@@ -618,7 +605,7 @@ LP-26, metering and a billing ledger, is in Level 4.
 
 **Done when:** a user of one lender gets a 404 for every other lender's application, and the tests cover every endpoint.
 
-### Day 27 · Thu 21 Jan · LP-24 part 2: lender settings and limits
+### Day 26 · Wed 20 Jan · LP-24 part 2: lender settings and limits
 **Skills:** per-tenant configuration at runtime, rate limiting, noisy neighbours
 
 **Where to work:** IntelliJ for the code and tests. Desktop app's Terminal pane to run two lenders' traffic at once.
@@ -635,7 +622,7 @@ LP-26, metering and a billing ledger, is in Level 4.
 
 **Done when:** a new lender is added and used without a release, and a lender over its limit doesn't slow the others.
 
-### Day 28 · Fri 22 Jan · LP-25 part 1: the application event stream
+### Day 27 · Thu 21 Jan · LP-25 part 1: the application event stream
 **Skills:** event streams, order per key, consumers that stay correct with bad data
 
 **Where to work:** IntelliJ for the publisher, the consumer and the tests. Desktop app's Terminal pane to watch events
@@ -651,7 +638,7 @@ arrive.
 
 **Done when:** the consumer ends in the right state after a duplicate, a late and an out-of-order event.
 
-### Day 29 · Mon 25 Jan · LP-25 part 2: replay, bad events and observability
+### Day 28 · Fri 22 Jan · LP-25 part 2: replay, bad events and observability
 **Skills:** rebuilding state by replay, dead letters, schema evolution, metrics and tracing
 
 **Where to work:** IntelliJ for the code. Desktop app's browser for the traces and metrics.
@@ -669,7 +656,7 @@ arrive.
 **Done when:** a replayed consumer matches the original, a bad event is set aside without stopping the stream, and one
 change can be traced end to end.
 
-### Day 30 · Wed 27 Jan · LP-27 part 1: the public partner API
+### Day 29 · Mon 25 Jan · LP-27 part 1: the public partner API
 **Skills:** public API design, API keys, idempotency keys
 
 **Where to work:** Desktop app for the spec and the contract. IntelliJ for the code and tests.
@@ -686,7 +673,7 @@ change can be traced end to end.
 
 **Done when:** a broker submits an application with its key, a retry creates nothing new, and a revoked key is refused.
 
-### Day 31 · Thu 28 Jan · LP-27 part 2: pages, limits and versions
+### Day 30 · Wed 27 Jan · LP-27 part 2: pages, limits and versions
 **Skills:** designing for traffic you haven't seen yet, API lifecycle, contract conformance
 
 **Where to work:** IntelliJ for the code and tests. Desktop app for the review.
@@ -701,6 +688,19 @@ change can be traced end to end.
 
 **Done when:** every list is paged, a deprecated version warns, and the build fails when a public response doesn't match
 its contract.
+
+### Day 31 · Thu 28 Jan · Prove it
+**Skills:** explaining your workflow
+
+**Where to work:** Desktop app: search your past sessions for the examples and mistakes to write up. IntelliJ's Markdown preview for the final edit of the write-up and README.
+
+- [ ] **10 min**: Plan
+- [ ] **80 min**: Write `docs/how-i-build-with-agents.md` from your agent log: workflow, tools and configuration, three examples, three times the agent was wrong and how you caught it, and the platform week (many lenders, the event stream, the partner API).
+- [ ] **30 min**: Tidy the README, tag release `0.1.0`, add the repository link to your CV.
+- [ ] **50 min**: Rehearse aloud: "Walk us through how you build with agents", "Tell us about a time the AI was wrong", "How do you keep quality and security up at agent speed?", and whiteboard the event stream end to end.
+- [ ] **10 min**: Log
+
+**Done when:** a stranger could read the repository and understand how you work.
 
 ## After this plan: Level 4 – AI integration (outline)
 
