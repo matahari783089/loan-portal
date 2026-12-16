@@ -76,7 +76,7 @@ Assessors want a quick summary before reading an application in detail.
 ## LP-10 Assessor and applicant screens
 - Applicant: submit and track an application; see repayments; sign the contract.
 - Assessor: work queue, application detail with valuation, title and ABN panels, approve or decline with a reason.
-- Built in Angular 20, talking to the existing REST API.
+- Built in Angular (the supported version: 22 on 16 Dec 2026), talking to the existing REST API.
 
 ## LP-11 Security and vulnerability detection
 The platform must be secure by default and stay that way.
@@ -147,6 +147,33 @@ Before approving a loan, the assessor needs the applicant's credit history and a
 - Each credit report request is recorded in the audit log.
 - Australian credit bureaus (Equifax, Experian, illion) need a commercial agreement, so build against a simulated bureau whose answer depends on the test data, so every outcome can be reproduced. Synthetic applicants only.
 
+## LP-24 Multi-lender platform
+loan-portal serves several lenders at once, from a small credit union to a major bank, the way loan origination platforms are sold. Each lender's data and rules must stay its own.
+- Every application, applicant, document and status change belongs to one lender. A user of one lender can never see or change another lender's data, whichever way they ask: by ID, in a list, a search or an export.
+- Tests try to cross between lenders on every endpoint, and the build fails if one succeeds.
+- Each lender has its own versions of the credit rules (LP-23), serviceability benchmarks and buffer (LP-20), and settings, published without a release.
+- One lender's traffic can't slow the others: each lender has its own request limits, and a lender over its limit is told so clearly.
+- A new lender can be added without a release or downtime, starting from a standard set of rules and settings.
+- To decide before the spec: how lenders are kept apart in the database (a lender column checked on every query, database-enforced row security, or a schema per lender), with the trade-offs in an ADR.
+
+## LP-25 Application event stream
+Other teams (reporting, data, and later the AI features) need to know what happens to applications as it happens, without calling loan-portal or reading its database. Builds on LP-2.
+- Every status change and every change to an application's details is published as an event, in the order it happened for that application, and never lost: an event is published if and only if the change was saved.
+- Consumers stay correct when events arrive twice, out of order (a "submitted" after an "in assessment") or late: each event carries the application's version, and a consumer never lets an older event overwrite a newer state.
+- A consumer can be rebuilt from scratch by replaying the stream, and ends up in the same state.
+- An event that a consumer can't process is set aside with the reason and an alert, without stopping the events behind it.
+- Events have a published, versioned schema; a change that would break existing consumers fails the build.
+- Comes after ADR 0004 (Day 13), which decides the messaging technology; Kafka is added to its options there and checked at its source first (CHG-14).
+
+## LP-27 Public partner API
+Many Australian loans come through mortgage brokers. They need an API they can integrate with once and rely on for years, separate from the internal API the screens use. Builds on LP-24 and LP-16.
+- Brokers submit and track applications through a public API with its own published contract, versioned separately from the internal one.
+- Each broker authenticates with its own API key, linked to one lender; keys can be issued, rotated and revoked without a release.
+- Every request that creates something carries an idempotency key, so a retried request never creates a second application.
+- Lists come in pages, so no request returns an unbounded number of results.
+- Each broker has request limits, and a broker over its limit is told when to try again.
+- A version is supported for a published period after its successor ships; responses warn when the version used is deprecated.
+
 ---
 
 # Level 4 – AI integration (after the current plan)
@@ -180,3 +207,13 @@ The business needs to know what AI features cost and when they misbehave.
 - Record tokens, cost, response time and model for every AI request.
 - A daily cost budget; an alert when it is exceeded or when error rates rise.
 - If the model is unavailable, the feature degrades gracefully (the assessor can still work manually).
+
+## LP-26 Usage metering and billing ledger
+Each lender (LP-24) pays for what it uses: applications processed, checks ordered, and AI requests by the token. The figures must be live and exact, because they become invoices. Extends LP-15.
+- Every billable action and every AI request records a usage event: lender, what was used, how much (tokens in and out for AI) and when.
+- Usage totals per lender are available live, minute by minute, and stay correct when usage events arrive twice, late or out of order.
+- Charges are kept in a double-entry ledger: entries are never changed or deleted, a correction is a new entry, every balance is calculated from the entries, and the ledger always balances to the cent.
+- A daily check proves the usage totals and the ledger agree, and alerts on any difference.
+- A lender's budget alert fires within a minute of the budget being crossed.
+- A load test shows usage events are accepted at the target rate with no loss and no double counting.
+- To decide before the spec: the target rate of usage events, and how far ahead of today's traffic to design for.
