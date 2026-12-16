@@ -57,13 +57,17 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 
 ## AI incidents
 
-- When a mistake by an AI agent is found, by a test, a review, the user or the agent itself, add a row to
-  `docs/ai-incident.md`: the next `INC-n` ID, date, feature, one tag (`DRIFT`, `WRONG`, `SCOPE`, `RULE` or
-  `SECURITY`), what happened, and what caught it. Say so in the reply.
+- Add an incident to `docs/ai-incident.md` only when an AI agent's mistake got into the code or documents and could
+  have done real damage if it hadn't been caught: wrong behaviour for users, a security or privacy problem, data
+  loss, a broken build or deployment, or a broken rule that would have shipped. A slip caught while doing the work
+  (a failed edit, a script bug, a wrong figure fixed in review) is not an incident. Write it as a short root cause
+  analysis, one sentence a field: the next `INC-n` ID, date, feature, one tag (`DRIFT`, `WRONG`, `SCOPE`, `RULE` or
+  `SECURITY`), what happened, impact, root cause, what caught it, fix and prevention. Say so in the reply (CHG-19).
 - Don't change the AI configuration (this file, `CLAUDE.md`, and tool settings such as `.claude/` commands, skills,
   agents, hooks and settings) unless the user asks; when they do, record it under Configuration changes with the
   incident it responds to.
-- Never edit or delete earlier rows; add a new row to correct one.
+- Never edit or delete a row once it is on `main`; add a new row to correct one. Before it reaches `main`, a row may
+  be changed or removed with the user's approval, recorded in a CHG row (CHG-19).
 
 ## Working rules for agents
 
@@ -82,6 +86,8 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 - Test a command or script in the shell that will run it. Project scripts run in Windows PowerShell 5.1, which drops
   inner double quotes from arguments to native programs; pass multi-line text such as commit messages and pull
   request bodies through a file (`git commit -F`, `gh pr create --body-file`) (INC-12, INC-20).
+- Scripted edits to Java files go through `scripts/edit.jsh` (`/open scripts/edit.jsh`, then `run(file, edits)`):
+  it refuses an anchor that isn't unique and a class body line that lost its indent (INC-32, INC-34).
 - One branch and pull request per task, with follow-ups on the same branch. Check the current branch before every
   commit (INC-22), and show the user the diff before each commit and the whole branch before each merge; commit or
   merge only on their approval.

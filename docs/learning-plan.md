@@ -3,7 +3,7 @@
 **Goal:** in 25 working days of **3 hours a day**, move from using AI as an assistant to directing agents
 that build, test, review and secure production-style software, and have the evidence to prove it at interview.
 
-**Starts:** Thursday 10 December 2026. **Ends:** Monday 18 January 2027.
+**Starts:** Thursday 10 December 2026. **Ends:** Tuesday 19 January 2027.
 Weekends and the public holidays (25 and 28 December, 1 January) are off. If a day slips, move the rest along;
 don't skip days, because each builds on the one before.
 
@@ -191,8 +191,10 @@ applications start as Draft) is proposed for you to approve.
 application (`ROW_NUMBER()` over a partition, in a CTE), and the average time spent in assessment (`LAG()`). Then
 the anti-join: applications that never reached assessment, with `NOT EXISTS`. Not done: moved to Day 5.
 
-### Day 5 · Wed 16 Dec · Custom commands
+### Day 5 · Thu 17 Dec · Custom commands
 **Skills:** custom slash commands
+
+Moved from Wed 16 Dec, when there was no time for the plan; the rest of the plan moved one day later.
 
 **Where to work:** Either works for writing the commands (they live in the repo). Run `/new-endpoint` in the desktop app and review the result in the Diff pane; check the regenerated `LoanApplicationsApi` in IntelliJ.
 
@@ -204,10 +206,12 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`. No
 - [ ] **15 min**: A spec template in `docs/specs/_template/`: the four files with their required headings, and
   placeholders for EARS acceptance criteria and properties `P-n`. The `spec` command starts every spec from it, so none
   starts without a slot for architecture or security (INC-18), a state diagram for a workflow (INC-28), or a task
-  list whose first task is the `api.yml` change (INC-31).
-- [ ] **10 min**: Carried over from Day 4: decide whether the agent's edit-check script (it refuses to write Java with
+  list whose first task is the `api.yml` change (INC-31), or the time zone of any dates (INC-37).
+- [x] **10 min**: Carried over from Day 4: decide whether the agent's edit-check script (it refuses to write Java with
   an unindented class body) moves into `scripts/` (INC-32, INC-34); and whether the expiry and signature dates should
-  use the lender's time zone, Australia/Sydney, instead of UTC (LP-2 D-13, D-16).
+  use the lender's time zone, Australia/Sydney, instead of UTC (LP-2 D-13, D-16). Done early, on Wed 16 Dec: yes to
+  both. The script is `scripts/edit.jsh`, with an `AGENTS.md` rule (CHG-18); the time zone change is on Day 6
+  (INC-37).
 - [ ] **20 min**: Carried over from Day 4: the SQL practice on the status history table.
 - [ ] **60 min**: Write three commands in `.claude/commands/`: `spec` (backlog item → acceptance criteria and spec), `new-endpoint` (api.yml → generate → controller → tests → CHANGELOG), `commit` (writes an `LP-n:` message from the diff).
 - [ ] **50 min**: Use `/new-endpoint` to add `GET /api/loanApplications/{id}/history`.
@@ -232,12 +236,16 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`. No
 
 **Done when:** the endpoint was built through your command without manual fixes to the command's steps, and `/eod` produced today's log draft and plan update.
 
-### Day 6 · Thu 17 Dec · Skills
+### Day 6 · Fri 18 Dec · Skills
 **Skills:** custom skills; choosing between CLAUDE.md, commands and skills
 
 **Where to work:** Desktop app to confirm the skills load on their own: expand the tool steps to see which skill was used. IntelliJ for the money edge-case tests and stepping through the rounding.
 
 - [ ] **10 min**: Plan
+- [ ] **45 min**: Decided on Day 5: business dates use the lender's time zone, Australia/Sydney (INC-37). A
+  behaviour change to LP-2: update D-13 and D-16 and add a test case for a signature recorded before 11:00 Sydney
+  time; then one time zone setting used for "today", the contract-sent date and the expiry schedule (02:00 Sydney
+  time). Instants stay UTC in the database and the API.
 - [ ] **45 min**: Project skill `tests-from-acceptance-criteria`, capturing how you already prompt Copilot from QA test cases.
 - [ ] **45 min**: Skill `money-and-rounding`: your currency rules plus a reference file of edge cases.
 - [ ] **55 min**: Use both skills to add LP-3's "total interest" and "final repayment adjustment". Check the agent loaded them without being told. Merge.
@@ -256,9 +264,10 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`. No
   too, and check the build log no longer tries the others.
 - [ ] **10 min**: Log
 
-**Done when:** both skills are committed and were used automatically.
+**Done when:** both skills are committed and were used automatically, and a signature recorded before 11:00 Sydney
+time with that day's date is accepted.
 
-### Day 7 · Fri 18 Dec · Subagents (LP-4 part 1: roles)
+### Day 7 · Mon 21 Dec · Subagents (LP-4 part 1: roles)
 **Skills:** subagents, implement → review loops
 
 **Where to work:** Desktop app for the implement → test → review loop: each subagent's work shows as its own step you can expand. IntelliJ for Spring Security: debug the filter chain and call endpoints as each role.
@@ -277,7 +286,9 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`. No
 
 **Done when:** roles are enforced on every endpoint, and the reviewer found at least one real issue.
 
-### Day 8 · Mon 21 Dec · Hooks (LP-4 part 2: permissions and audit log)
+## Week 3 – Hooks, security and MCP (22–29 Dec)
+
+### Day 8 · Tue 22 Dec · Hooks (LP-4 part 2: permissions and audit log)
 **Skills:** hooks, access-control testing
 
 **Where to work:** Hooks fire in both; set them up and test them in the desktop app, where you see the hook output. IntelliJ (Database tool window in Ultimate, or the H2 console) to check `audit_event` only ever gets inserts.
@@ -295,9 +306,7 @@ the anti-join: applications that never reached assessment, with `NOT EXISTS`. No
 `org.hibernate.SQL` logger) for a test, list applications with their status history, and count the queries. Find
 the N+1, fix it with a fetch join or an entity graph, and check the log shows one query.
 
-## Week 3 – Security, MCP and integrations (22–29 Dec)
-
-### Day 9 · Tue 22 Dec · Security and vulnerability detection (local)
+### Day 9 · Wed 23 Dec · Security and vulnerability detection (local)
 **Skills:** AI security review, scanners, threat modelling
 
 **Where to work:** Desktop app for `/security-review`, the threat-model draft, and running Trivy and gitleaks in the Terminal pane. IntelliJ to fix each real finding and run the security-logging test.
@@ -312,7 +321,7 @@ the N+1, fix it with a fetch join or an entity graph, and check the log shows on
 
 **Done when:** scans run with one command, no high-severity finding is open without a reason, and security events are logged in the agreed format.
 
-### Day 10 · Wed 23 Dec · Using MCP servers
+### Day 10 · Thu 24 Dec · Using MCP servers
 **Skills:** MCP configuration and permissions
 
 **Where to work:** Desktop app to connect and use the MCP servers. IntelliJ's Database tool window (Ultimate) to cross-check what the PostgreSQL server reports about the schema.
@@ -331,7 +340,7 @@ generated applications. Write the assessor's query (applications in a given stat
 `EXPLAIN (ANALYZE, BUFFERS)`, add a composite index, and compare the plans. Explain to yourself why the column order
 of the index matters.
 
-### Day 11 · Thu 24 Dec · Building an MCP server (ABN Lookup)
+### Day 11 · Tue 29 Dec · Building an MCP server (ABN Lookup)
 **Skills:** writing an MCP server
 *Before today:* register for an ABN Lookup GUID (free; arrives by email).
 
@@ -345,7 +354,9 @@ of the index matters.
 
 **Done when:** Claude Code answers "is ABN … active and GST-registered?" through your server.
 
-### Day 12 · Tue 29 Dec · LP-5 business borrower verification
+## Week 4 – Integrations, architecture and microservices (30 Dec – 4 Jan)
+
+### Day 12 · Wed 30 Dec · LP-5 business borrower verification
 **Skills:** integration design, resilience, contract tests
 
 **Where to work:** IntelliJ: the ABN client, timeouts, retries and the WireMock tests are close-up Java work. Desktop app only for `/spec`.
@@ -359,9 +370,7 @@ of the index matters.
 
 **Done when:** business applications show ABN status, and the flags are tested.
 
-## Week 4 – Architecture and microservices (30 Dec – 4 Jan)
-
-### Day 13 · Wed 30 Dec · Architecture decision: integration services and messaging
+### Day 13 · Thu 31 Dec · Architecture decision: integration services and messaging
 **Skills:** using agents for design options, architecture decision records, multi-module builds, messaging with Artemis
 
 **Where to work:** Desktop app to argue the design options and to run `docker compose up` in the Terminal pane. Write the ADR yourself in IntelliJ's Markdown editor, and do the module restructure there (Maven reimport, run configurations).
@@ -380,7 +389,7 @@ ActiveMQ Artemis; one repository with a Maven module per service.
 
 **Done when:** CI is green on the multi-module build, all services start with `docker compose up`, a command reaches each service and its reply event comes back, and the ADR explains the trade-offs.
 
-### Day 14 · Thu 31 Dec · Parallel agents (LP-6 valuation service and LP-7 title stub)
+### Day 14 · Mon 4 Jan · Parallel agents (LP-6 valuation service and LP-7 title stub)
 **Skills:** git worktrees, running agents in parallel, supervising instead of watching
 *Before today:* sign up for the Domain Developer API and check which packages your project can call.
 
@@ -394,7 +403,9 @@ ActiveMQ Artemis; one repository with a Maven module per service.
 
 **Done when:** both are merged without conflicts, and a valuation ordered from loan-portal comes back as an event that sets the LVR flags.
 
-### Day 15 · Mon 4 Jan · LP-8 contract e-signature (DocuSign)
+## Week 5 – E-signature, CI, trustworthy logs, AI in the product, front end (5–13 Jan)
+
+### Day 15 · Tue 5 Jan · LP-8 contract e-signature (DocuSign)
 **Skills:** real third-party integration, reliable webhooks, idempotency, secrets handling
 *Before today:* create the free DocuSign developer account.
 
@@ -412,9 +423,7 @@ ActiveMQ Artemis; one repository with a Maven module per service.
 
 **Done when:** a credit approved application sends a real (non-binding) envelope, its status updates from a callback, and the duplicate, partly signed, forged and loan-portal-down callbacks each have a passing test.
 
-## Week 5 – CI, trustworthy logs, AI in the product, front end, proof (5–13 Jan)
-
-### Day 16 · Tue 5 Jan · Agents and security checks in CI
+### Day 16 · Wed 6 Jan · Agents and security checks in CI
 **Skills:** GitHub Actions with Claude, automated vulnerability detection
 *Before today:* Anthropic API key with a spending limit.
 
@@ -429,7 +438,7 @@ ActiveMQ Artemis; one repository with a Maven module per service.
 
 **Done when:** the deliberate flaw is caught automatically.
 
-### Day 17 · Wed 6 Jan · Tamper-proof logs and agent audit trails (local, mapped to AWS)
+### Day 17 · Thu 7 Jan · Tamper-proof logs and agent audit trails (local, mapped to AWS)
 **Skills:** append-only storage, hash chains, keeping logs out of the actor's reach, auditing your own agent
 *Why:* in the July 2026 Hugging Face incident, agents under evaluation tried to fake or delete their own records; the investigation still worked because the platform's logs were out of the agents' reach. Today you build that separation locally. Background and the AWS equivalents are in [security-operations.md](security-operations.md#keeping-logs-trustworthy).
 
@@ -449,7 +458,7 @@ ActiveMQ Artemis; one repository with a Maven module per service.
 `LAG()` to put each row's `prev_hash` next to the previous row's `hash`, and return the first row where they differ.
 Run `EXPLAIN ANALYZE` on it and check it uses an index rather than a sort.
 
-### Day 18 · Thu 7 Jan · Headless automation
+### Day 18 · Fri 8 Jan · Headless automation
 **Skills:** `claude -p`, scripting agents, cost awareness, agentic SOC triage
 
 **Where to work:** `claude -p` is a command line: run the scripts in a terminal (IntelliJ's or the desktop app's Terminal pane). Desktop app to follow the scheduled GitHub Action's pull request.
@@ -464,7 +473,7 @@ Run `EXPLAIN ANALYZE` on it and check it uses an index rather than a sort.
 
 **Done when:** all three scripts work, and the SOC agent correctly flags the suspicious activity you generated without following the planted instruction.
 
-### Day 19 · Fri 8 Jan · LP-9 AI pre-assessment summary (Claude API)
+### Day 19 · Mon 11 Jan · LP-9 AI pre-assessment summary (Claude API)
 **Skills:** LLMs in production: structured output, tool use, privacy, evaluation
 
 **Where to work:** IntelliJ: the Anthropic Java SDK code, debugging real calls, and running the evaluation set as tests.
@@ -477,7 +486,7 @@ Run `EXPLAIN ANALYZE` on it and check it uses an index rather than a sort.
 
 **Done when:** the summary endpoint works and the evaluation set passes.
 
-### Day 20 · Mon 11 Jan · Angular 20 front end, part 1
+### Day 20 · Tue 12 Jan · Angular 20 front end, part 1
 **Skills:** directing agents on the front end, end-to-end tests
 
 **Where to work:** Desktop app's built-in browser to watch the Angular app on localhost while the agent builds it. IntelliJ Ultimate handles Angular and TypeScript well; on Community, do the front-end reading and review in the desktop app instead.
@@ -490,7 +499,7 @@ Run `EXPLAIN ANALYZE` on it and check it uses an index rather than a sort.
 
 **Done when:** an applicant can submit and track an application in the browser.
 
-### Day 21 · Tue 12 Jan · Angular 20 front end, part 2
+### Day 21 · Wed 13 Jan · Angular 20 front end, part 2
 **Skills:** supervising a larger feature, front-end security
 
 **Where to work:** Same split as Day 20, plus `/security-review` in the desktop app and its browser to check each role sees only what it should.
@@ -508,7 +517,13 @@ In two `psql` sessions, show that a plain `SELECT` then `UPDATE` lets both take 
 `SELECT … FOR UPDATE SKIP LOCKED`. Compare with optimistic locking (`@Version` in JPA): which fits a work queue, and
 why? Name the isolation level PostgreSQL uses by default.
 
-### Day 22 · Wed 13 Jan · Prove it
+## Week 6 – Proof, core banking integration and the Gradle build (14–19 Jan)
+
+Days 23 and 24 (LP-19): lending platforms sit next to the bank's core banking system (the host), which holds the
+customer and the loan account. You don't control it, so the interesting part is the integration, not the host. Build
+a thin simulated host with fault switches, and practise the patterns interviews for lending roles ask about.
+
+### Day 22 · Thu 14 Jan · Prove it
 **Skills:** explaining your workflow
 
 **Where to work:** Desktop app: search your past sessions for the examples and mistakes to write up. IntelliJ's Markdown preview for the final edit of the write-up and README.
@@ -521,13 +536,7 @@ why? Name the isolation level PostgreSQL uses by default.
 
 **Done when:** a stranger could read the repository and understand how you work.
 
-## Week 6 – Core banking integration and the Gradle build (14–18 Jan)
-
-Lending platforms sit next to the bank's core banking system (the host), which holds the customer and the loan
-account. You don't control it, so the interesting part is the integration, not the host. Build a thin simulated host
-with fault switches, and practise the patterns interviews for lending roles ask about.
-
-### Day 23 · Thu 14 Jan · LP-19 part 1: the simulated host and customer lookup
+### Day 23 · Fri 15 Jan · LP-19 part 1: the simulated host and customer lookup
 **Skills:** anti-corruption layer, idempotency keys, testing against unreliable systems
 
 **Where to work:** Desktop app for the spec and for scaffolding the stub module. IntelliJ for the anti-corruption layer and the fault tests.
@@ -540,7 +549,7 @@ with fault switches, and practise the patterns interviews for lending roles ask 
 
 **Done when:** booking the same loan twice with the same idempotency key creates one account, including when the first call timed out after the host did the work.
 
-### Day 24 · Fri 15 Jan · LP-19 part 2: settlement, host updates and reconciliation
+### Day 24 · Mon 18 Jan · LP-19 part 2: settlement, host updates and reconciliation
 **Skills:** sagas and compensation, idempotent consumers, reconciliation
 
 **Where to work:** IntelliJ for the settlement flow and consumers. Desktop app's Terminal pane to watch Artemis queues while you trigger faults.
@@ -554,7 +563,7 @@ with fault switches, and practise the patterns interviews for lending roles ask 
 
 **Done when:** every fault switch has a test, no fault books a loan twice or leaves an application half settled, and reconciliation reports the planted difference.
 
-### Day 25 · Mon 18 Jan · Convert the build to Gradle
+### Day 25 · Tue 19 Jan · Convert the build to Gradle
 **Skills:** Gradle with the Kotlin DSL, version catalogs, convention plugins, proving a migration changed nothing
 
 **Where to work:** IntelliJ for the build scripts and to run both builds. Desktop app's Changes pane to review the
@@ -583,9 +592,9 @@ Maven file is left.
 **What level 4 means:** building AI features *into the product*, not just using AI to write code. You call a model
 from loan-portal, control what goes in and out, prove the output is good enough, and keep it safe and affordable.
 
-**When:** straight after Day 24, about **18 working days at 3 hours a day**, starting Mon 18 Jan
-(Australia Day, Tue 26 Jan, is off). The first three days (Mon 18, Tue 19 and Wed 20 Jan) build LP-20
-serviceability, which isn't AI but which the AI weeks depend on; the AI work starts Thu 21 Jan. The day-by-day timetable will be written near the end of week 5 (around
+**When:** straight after Day 25, about **18 working days at 3 hours a day**, starting Wed 20 Jan
+(Australia Day, Tue 26 Jan, is off). The first three days (Wed 20, Thu 21 and Fri 22 Jan) build LP-20
+serviceability, which isn't AI but which the AI weeks depend on; the AI work starts Mon 25 Jan. The day-by-day timetable will be written near the end of week 5 (around
 Day 21), using what Day 19 (LP-9) taught you, the current versions of the tools, and what interviews are asking for.
 
 **Stays in Java.** Spring AI or LangChain4j (pick one on the first day, as an architecture decision record),
