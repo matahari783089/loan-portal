@@ -313,7 +313,7 @@ the two fixes found on the deployment.
 Cost: Pro subscription.
 
 ## Wed 16 Dec – Short day: plan shift, carry-over decisions, a tighter incident log
-Not a plan day: errands and other work left little time, so Day 5 moved to Thu 17 Dec. Done: PRs #23 and #24 merged.
+Not a plan day: errands and other work left little time, so Day 5 moved to Thu 17 Dec. Done: PRs #23 to #28 merged.
 
 What I asked the agent to do:
 - Shift the plan by a day and check the Week 2 header. Days 5 to 25 moved one working day; the headers kept their
@@ -327,18 +327,30 @@ What I asked the agent to do:
 - Told the agent the incident log was full of descriptions that made no sense to me, and that small slips caught
   during the work are not incidents. Incidents are now logged only when a mistake could have done real damage, each
   as a short root cause analysis (CHG-19).
+- Afternoon: review the backlog and my interview stories against a backend job description (event pipelines,
+  metering, many customers on one system, reliability at scale). Four backlog items came out of it: LP-24 many
+  lenders, LP-25 an application event stream, LP-26 usage metering and a billing ledger, LP-27 a public partner API.
+  Six suggestions went into the stories doc, for me to accept or reject.
+- Plan the front end in VS Code: my IntelliJ is Community, which doesn't do Angular. Checking versions showed
+  Angular 20 was out of support, so the plan now uses Angular 22, with setup steps before Day 20 (PR #26).
+- Schedule the four items: Week 7, Days 25 to 30, for LP-24, LP-25 and LP-27, and LP-26 as a fourth Level 4 week
+  (PR #27). Then Prove it moved to Day 31, so the write-up covers the platform week (PR #28). The plan now ends
+  Thu 28 Jan, and Level 4 starts Fri 29 Jan.
 
 What it got wrong (and how I caught it):
 - **INC-37: UTC dates for a lender in Sydney**, from the LP-2 design. Caught by the agent while checking the
   carry-over decision, before any user hit it.
 - **Logged slips as incidents**, such as a cosmetic indent and a miscounted line total that it had copied from the
   reviewer without checking. Caught by me; the new rule stops it (CHG-19).
+- **Week 7 tasks that broke rules**: paging the internal lists without a spec change, LP-25 never merged, and an
+  isolation option that doesn't run on H2. Caught by the rules review during the work, before the commit, so not
+  incidents under CHG-19.
 
 Prompt or command worth keeping:
 - "We only add lines when there was a real incident with issues that could have caused damage": a rule with a bar,
   not more description.
 - "What caused" the lost indent: asking for the cause, not the symptom, showed it was the INC-32 mistake, a task earlier.
 
-Time: planned 3 h; active 39 min from `scripts/session-time.jsh` (14:27 to 15:43, 1 h 16 min span; -78%), a short day
-by choice, plus my time running the mapper test in IntelliJ.
+Time: planned 3 h; active 1 h 15 min from `scripts/session-time.jsh` (14:27 to 16:34, 2 h 07 min span; -58%), a
+short day by choice, plus my time running the mapper test in IntelliJ.
 Cost: Pro subscription.
