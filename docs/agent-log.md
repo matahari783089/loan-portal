@@ -354,3 +354,34 @@ Prompt or command worth keeping:
 Time: planned 3 h; active 1 h 15 min from `scripts/session-time.jsh` (14:27 to 16:34, 2 h 07 min span; -58%), a
 short day by choice, plus my time running the mapper test in IntelliJ.
 Cost: Pro subscription.
+
+## Thu 17 Dec – Not a plan day: a smaller loan system, and a new product's plan
+Not a plan day: Day 5 moved to Fri 18 Dec. I reviewed an idea for a separate product, which will read loan-portal's
+data, against this plan; its plan and design are in its own private repository. Done: PR #30 merged.
+
+What I asked the agent to do:
+- Explain the requirements format we use: EARS acceptance criteria since CHG-10, and LP-3's older Given/When/Then.
+- Work out what loan-portal needs to support the other application, what we can drop, and the days saved. We went
+  through it in several rounds: screens to enter data, exports, an event stream to keep a copy in sync, no writing
+  into loan-portal, a badge on a button, documents, and a field-level change history.
+- Choose the document storage: object storage was new to me, so I asked what it is on a laptop and whether it's free.
+  SeaweedFS (Apache-2.0, maintained); MinIO's repository is archived.
+- Rewrite the plan (PR #30): 27 days instead of 31, ending Fri 22 Jan. Dropped LP-5, LP-7, LP-8, LP-9, LP-13, LP-19,
+  LP-27 and Gradle; deferred LP-24 and LP-26; moved out LP-12, LP-14 and LP-15; added LP-28 to LP-31.
+
+What it got wrong (and how I caught it):
+- **The public files said too much about the other application**: read together, the plan and backlog described the
+  idea. Caught by the rules review before the commit and rewritten neutrally; not an incident under CHG-19, because
+  nothing reached `main`.
+- **The plan still named MinIO for the log vault** on Day 17 (now 16), though its repository is archived. Found
+  while rewriting; the day now names SeaweedFS if it supports Object Lock, or another free store that does.
+- **A failed file write ran an old script**, which duplicated four backlog items. Seen straight away and restored
+  before anything was committed.
+
+Prompt or command worth keeping:
+- "List the dropped items to double check": seeing everything we'd lose in one list made me keep two items I
+  would have lost, and ask what an anti-corruption layer is and whether it was really lost.
+
+Time: planned 3 h; active 1 h 10 min from `scripts/session-time.jsh` (13:54 to 16:12, 2 h 17 min span; -61%), not
+a plan day.
+Cost: Pro subscription.
