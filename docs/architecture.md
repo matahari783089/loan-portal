@@ -76,7 +76,7 @@ another's data goes through that feature's service.
 **Planned:** the core stays one deployable ([ADR 0001](adr/0001-modular-monolith.md)). Integrations with slow,
 callback-driven providers (valuation, Open Banking) become separate services that talk to the core through
 ActiveMQ Artemis, with an outbox so a database commit and its message can't disagree. That decision is due in
-ADR 0004 (Day 13); synchronous calls (the insurer quote) stay adapters inside the core. Document files go to
+ADR 0004 (Day 11); synchronous calls (the insurer quote) stay adapters inside the core. Document files go to
 S3-compatible object storage, SeaweedFS locally (checked 17 Dec 2026: Apache-2.0, release 4.58 of 14 Dec 2026
 ([repository](https://github.com/seaweedfs/seaweedfs)); MinIO's [repository](https://github.com/minio/minio) is
 archived. Not yet checked: that the AWS SDK for Java works with its S3 API), with their details in PostgreSQL (LP-28);
@@ -217,7 +217,7 @@ loading happens outside a transaction.
 | [0001](adr/0001-modular-monolith.md)               | Start as a modular monolith; extract a service only where it earns its keep                                       | Accepted      |
 | [0002](adr/0002-contract-first-api.md)             | Contract-first API from OpenAPI                                                                                   | Accepted      |
 | [0003](adr/0003-postgresql.md)                     | PostgreSQL rather than SQL Server                                                                                 | Accepted      |
-| 0004                                               | Integration services and messaging (Artemis, outbox)                                                              | Due on Day 13 |
+| 0004                                               | Integration services and messaging (Artemis, outbox)                                                              | Due on Day 11 |
 | [0005](adr/0005-workflow-as-a-transition-table.md) | The loan workflow as one transition table                                                                         | Accepted      |
 | [0006](adr/0006-scheduled-jobs-with-spring.md)     | Scheduled jobs with Spring's `@Scheduled`, written to be safe to rerun; ShedLock once there are several instances | Accepted      |
 
