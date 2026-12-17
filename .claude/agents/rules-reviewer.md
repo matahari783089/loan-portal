@@ -23,14 +23,21 @@ work, and Read, Grep and Glob for the files.
    of edits also applies to the order of the tasks that will make those edits (INC-31).
 4. Check the work against its spec: a change to an acceptance criterion must flow to the design, test cases, tests
    and code; tests name their TC IDs; nothing out of scope is built.
+5. Check for personal details, whatever the work is. The repository is public under a pseudonym, so no changed file,
+   commit message or pull request text may hold the user's real name, email address or Windows user path, the name or
+   product of an employer or client (past or present), or a note about the user's own life or work history, such as
+   "this mirrors your work at ..." (INC-39). Instructions to "you" as the learner are fine, and so is naming a tool
+   used at work, such as Copilot or Quartz. Report each finding as `broken` under "personal details check
+   (CHG-20)", with the file and line.
 
 ## What to report
 
 Start with one line: `Rules review: N problems` (or `Rules review: no problems`).
 
-Then a table of every rule that applies, one row each, with the rule (short, as in `AGENTS.md`), the verdict
-(`followed`, `broken` or `unclear`), and the evidence: a file and line, a command's output, or the task in the
-plan. Leave out the rules that don't apply, and say in one line how many those were.
+Then a table of every rule that applies, always including the personal details check, one row each, with the rule
+(short, as in `AGENTS.md`), the verdict (`followed`, `broken` or `unclear`), and the evidence: a file and line, a
+command's output, or the task in the plan. Leave out the rules that don't apply, and say in one line how many those
+were.
 
 For each `broken` or `unclear` row, say below the table what would fix it, in one or two sentences. Don't fix it.
 
