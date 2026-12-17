@@ -10,6 +10,8 @@ in the same pull request.
 ## 1. Purpose and quality goals
 
 loan-portal handles loan applications from submission through assessment to a signed contract and a settled loan.
+Since 17 Dec 2026 it is also the system other applications read from, without ever writing to it: through its REST
+API, an XML export and an event stream.
 It is a learning project modelled on a real lending platform: not deployed, and holding synthetic data only (see
 [SECURITY.md](../SECURITY.md)).
 
@@ -20,13 +22,13 @@ Quality goals, in priority order:
 | Correct money           | Amounts are exact to the cent; rounding is defined in the spec and tested against independently calculated examples.                    |
 | Security and privacy    | Applications hold personal and financial data. Only the people who need it see it, and inputs can't be used to attack the service.      |
 | Traceability            | Every decision on an application can be explained later: who did what, when, and under which rules.                                     |
-| Resilience to providers | A slow or failing third party (e-signature, valuation, core banking) never blocks or corrupts an application.                           |
+| Resilience to providers | A slow or failing third party (valuation, insurer) never blocks or corrupts an application.                                             |
 | Changeability           | Features are added one at a time by humans and AI agents, so the code must make the right change easy and the wrong one fail the build. |
 
 ## 2. Constraints
 
 - Java 25, Spring Boot 4, Maven; PostgreSQL 16 ([ADR 0003](adr/0003-postgresql.md)).
-- Free sandboxes only for third parties; where none exists (title search, credit bureau, core banking), a simulator.
+- Free sandboxes only for third parties; where none exists (credit bureau, insurer), a simulator.
 - Synthetic data only: no real customers, documents or licensed benchmark data.
 
 ## 3. Context
@@ -35,29 +37,26 @@ Who uses the system and what it talks to. Dashed lines are planned.
 
 ```mermaid
 flowchart LR
-    applicant([Applicant])
+    officer([Lending officer])
     assessor([Assessor / Manager])
     lp[loan-portal]
-    abn[ABN Lookup]
     val[Valuation provider<br/>Domain API]
-    title[Title search<br/>simulated]
+    lmi[Mortgage insurer<br/>simulated]
     bureau[Credit bureau<br/>simulated]
-    esign[E-signature<br/>DocuSign, Dropbox Sign]
-    host[Core banking<br/>simulated]
     cdr[Open Banking<br/>aggregator]
-    applicant --> lp
+    other[Other systems<br/>read-only]
+    officer -.-> lp
     assessor -.-> lp
-    lp -.-> abn
     lp -.-> val
-    lp -.-> title
+    lp -.-> lmi
     lp -.-> bureau
-    lp -.-> esign
-    lp -.-> host
     lp -.-> cdr
+    other -.-> lp
 ```
 
-Today only the applicant-facing API exists, and no external system is connected. Integrations arrive with their
-features (LP-5 to LP-8, LP-19, LP-21, LP-23); [integrations.md](integrations.md) lists the free test options.
+Today only the API exists, and no external system is connected. Integrations arrive with their features (LP-6,
+LP-21, LP-23, LP-30); other systems read through LP-25, LP-29 and LP-31. [integrations.md](integrations.md) lists
+the free test options.
 
 ## 4. Building blocks
 
@@ -75,20 +74,22 @@ Features depend on `validation` and the generated `api`, never on each other's i
 another's data goes through that feature's service.
 
 **Planned:** the core stays one deployable ([ADR 0001](adr/0001-modular-monolith.md)). Integrations with slow,
-callback-driven providers (e-signature, valuation, Open Banking) become separate services that talk to the core through
+callback-driven providers (valuation, Open Banking) become separate services that talk to the core through
 ActiveMQ Artemis, with an outbox so a database commit and its message can't disagree. That decision is due in
-ADR 0004 (Day 13); synchronous lookups (ABN, title) stay adapters inside the core.
+ADR 0004 (Day 13); synchronous calls (the insurer quote) stay adapters inside the core. Document files go to
+S3-compatible object storage, SeaweedFS locally (checked 17 Dec 2026: Apache-2.0, release 4.58 of 14 Dec 2026
+([repository](https://github.com/seaweedfs/seaweedfs)); MinIO's [repository](https://github.com/minio/minio) is
+archived. Not yet checked: that the AWS SDK for Java works with its S3 API), with their details in PostgreSQL (LP-28);
+ADR 0004 records the decision.
 
 ```mermaid
 flowchart LR
     core[core: loan-portal]
     db[(PostgreSQL)]
     mq{{Artemis}}
-    es[esign-service]
     vs[valuation-service]
     core --- db
     core -.-> mq
-    mq -.-> es
     mq -.-> vs
 ```
 
@@ -137,22 +138,22 @@ default handling.
 
 ### Security
 
-| Concern          | Now                                                                                                      | Planned                                                                                                                        |
-|------------------|----------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
-| Authentication   | **None. Every endpoint is open.** Acceptable only because nothing is deployed and the data is synthetic. | LP-4: every endpoint requires a signed-in user, except an explicit allow list (the repayment estimate).                        |
-| Authorisation    | None.                                                                                                    | LP-4: roles Applicant, Assessor, Manager; applicants see only their own applications; checked in the service, tested per role. |
-| Input validation | Bean Validation from `api.yml` on every request; bounded inputs.                                         | LP-11: OWASP Top 10 tests.                                                                                                     |
-| Secrets          | Environment variables or a git-ignored `.env`; GitHub secret scanning with push protection.              | A secrets manager in the cloud.                                                                                                |
-| Transport        | Local only; container ports bound to 127.0.0.1.                                                          | TLS at the load balancer.                                                                                                      |
-| Dependencies     | Dependabot alerts and security updates.                                                                  | LP-11: scanning, SBOM and an AI security review on every pull request.                                                         |
-| Abuse            | None.                                                                                                    | Rate limiting at the gateway, with LP-4.                                                                                       |
+| Concern          | Now                                                                                                      | Planned                                                                                                                         |
+|------------------|----------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| Authentication   | **None. Every endpoint is open.** Acceptable only because nothing is deployed and the data is synthetic. | LP-4: every endpoint requires a signed-in user, except an explicit allow list (the repayment estimate).                         |
+| Authorisation    | None.                                                                                                    | LP-4: roles Lending officer, Assessor, Manager and a read-only role for other systems; checked in the service, tested per role. |
+| Input validation | Bean Validation from `api.yml` on every request; bounded inputs.                                         | LP-11: OWASP Top 10 tests.                                                                                                      |
+| Secrets          | Environment variables or a git-ignored `.env`; GitHub secret scanning with push protection.              | A secrets manager in the cloud.                                                                                                 |
+| Transport        | Local only; container ports bound to 127.0.0.1.                                                          | TLS at the load balancer.                                                                                                       |
+| Dependencies     | Dependabot alerts and security updates.                                                                  | LP-11: scanning, SBOM and an AI security review on every pull request.                                                          |
+| Abuse            | None.                                                                                                    | Rate limiting at the gateway, with LP-4.                                                                                        |
 
 ### Personal data and privacy
 
 Loan applications hold personal data (name, email) and, later, financial data (income, expenses, statements, credit
 reports). Rules: collect only what a feature needs; never log personal data beyond ids
-([security-operations.md](security-operations.md)); send a third party or an AI service only the fields it needs
-(LP-9, LP-12); delete data from a source when its consent ends (LP-21). Retention periods are decided with LP-4.
+([security-operations.md](security-operations.md)); send a third party, or another system reading loan-portal, only the
+fields it needs (LP-29); delete data from a source when its consent ends (LP-21). Retention periods are decided with LP-4.
 
 ### Logging, audit and time
 

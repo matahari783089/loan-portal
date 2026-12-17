@@ -1,6 +1,8 @@
 # Third-party integrations: free test options
 
 Checked on 8 December 2026. Sign-up terms change, so confirm each one when you register.
+Since 17 Dec 2026, the features using ABN Lookup (LP-5), DocuSign and Dropbox Sign (LP-8) and the title search (LP-7)
+are dropped; their entries stay for reference. ABN Lookup is still used by the MCP server on Day 11.
 Keep every key, secret and GUID in environment variables or a git-ignored `.env` file. Never commit them,
 and never paste them into a prompt.
 

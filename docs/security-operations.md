@@ -40,7 +40,6 @@ The SOC can only detect what the application records. Making the app observable 
 | Data export or bulk read                      | Data theft                                                         |
 | Validation failures on suspicious input       | Injection attempts and scanning                                    |
 | Calls to external services failing repeatedly | Outage, or tampering with an integration                           |
-| AI summary requests (LP-9)                    | What data was sent to an AI service, by whom                       |
 
 ### How to log them
 
@@ -75,9 +74,9 @@ were out of the agents' reach.
 
 ### Local practice → AWS
 
-What you build on your laptop on Day 17, and how the same control is done in AWS.
+What you build on your laptop on Day 16, and how the same control is done in AWS.
 
-| Control                                | Local (Day 17)                                                                                       | AWS                                                                                                                                                                                        |
+| Control                                | Local (Day 16)                                                                                       | AWS                                                                                                                                                                                        |
 |----------------------------------------|------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Append-only audit table                | PostgreSQL: app user has INSERT and SELECT only; trigger rejects UPDATE, DELETE, TRUNCATE            | Same on RDS or Aurora PostgreSQL; add `pgaudit` with logs exported to CloudWatch Logs, or Database Activity Streams                                                                        |
 | Tamper evidence                        | Hash chain (`prev_hash`, `hash`) plus a verifier and tests                                           | Same in the app; for AWS API activity, CloudTrail log file integrity validation (signed digest files)                                                                                      |
