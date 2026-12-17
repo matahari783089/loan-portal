@@ -183,5 +183,5 @@ created before Flyway is marked as already at version 1 (a baseline), so only la
 - [docs/adr/](docs/adr/): architecture decision records, one per significant decision
 - [docs/learning-plan.md](docs/learning-plan.md): the day-by-day plan (about 3 hours a day)
 - [docs/backlog.md](docs/backlog.md): features to build, written as business requirements
-- [docs/integrations.md](docs/integrations.md): free sandbox APIs for ABN, e-signature, valuation and title services
+- [docs/integrations.md](docs/integrations.md): free sandbox APIs for the third-party services
 - [docs/security-operations.md](docs/security-operations.md): what a SOC (and an agentic SOC) needs from this application, and the security events it logs
