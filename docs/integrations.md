@@ -32,7 +32,6 @@ and never paste them into a prompt.
   for a server-to-server integration. There is an official Java SDK (`docusign-esign-java`).
 - Webhooks: DocuSign Connect can call your service when an envelope is completed. For local testing,
   poll the envelope status instead, or expose your service with a tunnel.
-- This mirrors your Lendfast–DocuSign work, so it is a strong interview story.
 
 ## Dropbox Sign (free test mode)
 
