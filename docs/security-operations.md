@@ -74,9 +74,9 @@ were out of the agents' reach.
 
 ### Local practice → AWS
 
-What you build on your laptop on Day 16, and how the same control is done in AWS.
+What you build on your laptop on Day 24, and how the same control is done in AWS.
 
-| Control                                | Local (Day 16)                                                                                       | AWS                                                                                                                                                                                        |
+| Control                                | Local (Day 24)                                                                                       | AWS                                                                                                                                                                                        |
 |----------------------------------------|------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Append-only audit table                | PostgreSQL: app user has INSERT and SELECT only; trigger rejects UPDATE, DELETE, TRUNCATE            | Same on RDS or Aurora PostgreSQL; add `pgaudit` with logs exported to CloudWatch Logs, or Database Activity Streams                                                                        |
 | Tamper evidence                        | Hash chain (`prev_hash`, `hash`) plus a verifier and tests                                           | Same in the app; for AWS API activity, CloudTrail log file integrity validation (signed digest files)                                                                                      |
@@ -95,8 +95,8 @@ with which permissions (a separate OS user or container locally; a separate IAM 
 
 | Day | Work                                                                                                                                            |
 |-----|-------------------------------------------------------------------------------------------------------------------------------------------------|
-| 7   | Audit log of sensitive actions (LP-4), insert-only from the start                                                                               |
-| 8   | Structured security-event logging using the table above                                                                                         |
-| 15  | Automated security checks in CI                                                                                                                 |
-| 16  | Tamper-proof logs: append-only, hash-chained audit table; Object Lock log vault; audit trail of your own agent; alerts on tampering and silence |
-| 17  | A mini agentic SOC: a headless agent checks the chain, triages the security log, resists a planted instruction, and writes an incident summary  |
+| 8   | Audit log of sensitive actions (LP-4), insert-only from the start                                                                               |
+| 22  | Structured security-event logging using the table above                                                                                         |
+| 23  | Automated security checks in CI                                                                                                                 |
+| 24  | Tamper-proof logs: append-only, hash-chained audit table; Object Lock log vault; audit trail of your own agent; alerts on tampering and silence |
+| 25  | A mini agentic SOC: a headless agent checks the chain, triages the security log, resists a planted instruction, and writes an incident summary  |

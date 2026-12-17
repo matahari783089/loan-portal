@@ -40,7 +40,7 @@ Different people may do different things.
 - Every change to an application's data, and every document upload or replacement, keeps the value before and after, who made it, when and why. The history can't be changed.
 
 ## LP-5 Business borrower verification
-**Dropped on 17 Dec 2026:** not needed for the smaller loan system. Day 11 keeps the ABN Lookup MCP server as an exercise.
+**Dropped on 17 Dec 2026:** not needed for the smaller loan system.
 Business borrowers must give a valid ABN.
 - Check the ABN with the Australian Business Register (ABN Lookup).
 - Record the registered entity name, entity type, GST registration and whether the ABN is active.
@@ -170,7 +170,7 @@ Reporting, data and other systems need to know what happens to applications as i
 - Every status change and every change to an application's details is published as an event, in the order it happened for that application, and never lost: an event is published if and only if the change was saved.
 - Each event carries the application's version, so a consumer can ignore an event older than what it already has, whether it arrives twice, out of order (a "submitted" after an "in assessment") or late.
 - Events have a published, versioned schema; a change that would break existing consumers fails the build.
-- Comes after ADR 0004 (Day 13), which decides the messaging technology; Kafka is added to its options there and checked at its source first (CHG-14).
+- Comes after ADR 0004 (Day 11), which decides the messaging technology; Kafka is added to its options there and checked at its source first (CHG-14).
 
 ## LP-27 Public partner API
 **Dropped on 17 Dec 2026:** other systems read loan-portal through LP-29 and LP-25 instead.
