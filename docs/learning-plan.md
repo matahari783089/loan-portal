@@ -230,10 +230,10 @@ and Day 4's SQL practice is now part of the history endpoint.
 - [ ] **50 min**: Use `/new-endpoint` to add `GET /api/loanApplications/{id}/history`. Write its query yourself
   first, as Day 4's SQL practice (under Day 4): the status history is the audit trail other systems and auditors read.
 - [ ] **15 min**: Fix the commands wherever the agent misread them; rerun the step that went wrong; merge.
-- [ ] **20 min**: Write `/eod`, the end-of-day command, in `.claude/commands/eod.md` yourself. In order:
-  1. Loose ends: uncommitted changes, stashes, unpushed branches, open pull requests and their checks. Delete local
-     branches whose pull request is merged (git shows their remote branch as "gone"); list unmerged branches and
-     stashes and ask what to do with each, never deleting them.
+- [ ] **20 min**: Write `/eod`, the end-of-day command, as the skill `.claude/skills/eod/SKILL.md` (CHG-22). In order:
+  1. Loose ends: uncommitted changes, stashes, unpushed branches, open pull requests and their checks. List local
+     branches whose pull request is merged (git shows their remote branch as "gone"), with the command to delete
+     them; list unmerged branches and stashes and ask what to do with each, never deleting them.
   2. Security: review only today's changes (the diff since the day's first commit), and list open Dependabot alerts with `gh`. Report, don't fix.
   3. Rules: code changed without a spec update, `CHANGELOG.md` not updated, tables not formatted, an agent mistake from today not in `docs/ai-incident.md`.
   4. Learning plan: tick today's tasks that are done, with the evidence (commit, pull request or file); move unfinished ones to the next day. Show it as a proposed diff and wait for approval.

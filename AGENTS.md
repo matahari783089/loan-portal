@@ -121,7 +121,8 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - Work on a branch, never commit to `main` directly; open a pull request with `gh pr create`.
 - Pull request titles start with the ticket number, like commits: `LP-3: Add repayment calculator`.
 - The `Build` workflow must pass before merging; check with `gh pr checks`.
-- Merge with `gh pr merge --squash`. The remote branch is deleted automatically on merge.
+- Merge with `gh pr merge --squash --delete-branch`, which deletes the local and remote branch after the merge (gh
+  manual, `gh pr merge`). GitHub also deletes the remote branch on merge.
 
 ## Architecture
 
