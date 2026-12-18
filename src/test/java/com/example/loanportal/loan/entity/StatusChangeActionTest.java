@@ -8,6 +8,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class StatusChangeActionTest {
 
+	@Test
+	void theApiReturnsEveryRecordedActionUnderTheSameName() {
+		assertThat(com.example.loanportal.api.model.StatusChangeAction.values()).extracting(Enum::name)
+			.containsExactly(java.util.Arrays.stream(StatusChangeAction.values()).map(Enum::name).toArray(String[]::new));
+	}
+
 	@ParameterizedTest(name = "{0} is recorded under the same name and read back as itself")
 	@EnumSource(LoanAction.class)
 	void everyLoanActionCanBeRecorded(LoanAction action) {

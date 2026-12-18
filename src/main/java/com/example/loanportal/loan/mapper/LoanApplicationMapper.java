@@ -8,9 +8,11 @@ import java.util.List;
 import com.example.loanportal.api.model.LoanApplicationResponse;
 import com.example.loanportal.loan.entity.LoanAction;
 import com.example.loanportal.loan.entity.LoanApplication;
+import com.example.loanportal.loan.entity.LoanStatusChange;
 import com.example.loanportal.loan.service.ActionOption;
 import com.example.loanportal.loan.service.ActionRequest;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 import org.mapstruct.ValueMapping;
 
@@ -35,6 +37,12 @@ public interface LoanApplicationMapper {
 	/** The API's action enum leaves out {@code EXPIRE}, which {@code LoanWorkflow.options()} never lists (D-16). */
 	@ValueMapping(source = "EXPIRE", target = MappingConstants.THROW_EXCEPTION)
 	com.example.loanportal.api.model.LoanAction toApiAction(LoanAction action);
+
+	/** The status history, as {@code GET /api/loanApplications/{id}/history} returns it (LP-2 D-18). */
+	List<com.example.loanportal.api.model.StatusChange> toStatusChanges(List<LoanStatusChange> changes);
+
+	@Mapping(target = "role", source = "actorRole")
+	com.example.loanportal.api.model.StatusChange toStatusChange(LoanStatusChange change);
 
 	ActionRequest toActionRequest(com.example.loanportal.api.model.ActionRequest request);
 

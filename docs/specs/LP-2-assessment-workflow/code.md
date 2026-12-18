@@ -29,7 +29,7 @@ Each small enough for one agent session, started with this spec and the task. Te
   following W-1 to W-7), the expiry settings in the README, `architecture.md` (its state diagram is already there),
   `CHANGELOG.md`, and the proposed `AGENTS.md` change (new applications start as Draft; only Drafts can be changed;
   actions go through `LoanWorkflow`).
-- [ ] 5. Status history through the API (D-18), Day 5, with `/new-endpoint`. First `GET
+- [x] 5. Status history through the API (D-18), Day 5, with `/new-endpoint`. First `GET
   /api/loanApplications/{id}/history`, `StatusChange` and the `StatusChangeAction` enum in `api.yml`, regenerated
   (INC-31). Then the tests, failing first: TC-32.1 to TC-32.3 and TC-33.1 as web tests on
   `LoanApplicationActionsController`; TC-33.1 in `LoanApplicationServiceTest`; the `LoanStatusChange` to

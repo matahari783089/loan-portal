@@ -71,6 +71,31 @@ class LoanApplicationServiceTest {
 				Mappers.getMapper(LoanApplicationMapper.class), clock);
 	}
 
+	// ---- Status history (AC-32, AC-33) ----
+
+	@Test
+	void historyReturnsTheRowsNewestFirstAsTheRepositoryGivesThem() {
+		given(this.repository.findById(42L)).willReturn(Optional.of(existing(LoanStatus.SUBMITTED)));
+		given(this.history.findByLoanApplicationIdOrderByIdDesc(42L)).willReturn(List.of(
+				new LoanStatusChange(42L, LoanStatus.DRAFT, LoanStatus.SUBMITTED, StatusChangeAction.SUBMIT,
+						ActorRole.APPLICANT, null, null, null, null, NOW),
+				new LoanStatusChange(42L, null, LoanStatus.DRAFT, StatusChangeAction.CREATE, ActorRole.APPLICANT, null,
+						null, null, null, EARLIER)));
+
+		var changes = this.service.history(42L);
+
+		assertThat(changes).extracting(change -> change.getAction().name()).containsExactly("SUBMIT", "CREATE");
+	}
+
+	@Test
+	@DisplayName("TC-33.1 Reading the history of an unknown application throws not found")
+	void historyThrowsWhenApplicationDoesNotExist() {
+		given(this.repository.findById(999L)).willReturn(Optional.empty());
+
+		assertThatExceptionOfType(LoanApplicationNotFoundException.class)
+			.isThrownBy(() -> this.service.history(999L));
+	}
+
 	// ---- Creating and changing (AC-1 to AC-3) ----
 
 	@Test

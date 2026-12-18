@@ -1,8 +1,8 @@
 # LP-2 Assessment workflow: acceptance criteria
 
-**Status:** Implemented (Draft → Approved → Implemented), except the status history through the API (AC-32, AC-33,
-D-18, TC-32.1 to TC-33.1, task 5), which is Approved (18 Dec 2026). The status applies to all four files in this folder.
-Related: [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-2.
+**Status:** Implemented (Draft → Approved → Implemented); the status history through the API (AC-32, AC-33, D-18,
+TC-32.1 to TC-33.1, task 5) was added on 18 Dec 2026. The status applies to all four files in this folder. Related:
+[design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-2.
 
 ## User story
 

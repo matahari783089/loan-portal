@@ -11,7 +11,9 @@ import com.example.loanportal.loan.entity.ActorRole;
 import com.example.loanportal.loan.entity.LoanAction;
 import com.example.loanportal.loan.entity.LoanApplication;
 import com.example.loanportal.loan.entity.LoanStatus;
+import com.example.loanportal.loan.entity.LoanStatusChange;
 import com.example.loanportal.loan.entity.ReasonCode;
+import com.example.loanportal.loan.entity.StatusChangeAction;
 import com.example.loanportal.loan.service.ActionOption;
 import com.example.loanportal.loan.service.ActionRequest;
 import com.example.loanportal.loan.service.ConditionResult;
@@ -28,6 +30,33 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 class LoanApplicationMapperTest {
 
 	private final LoanApplicationMapper mapper = Mappers.getMapper(LoanApplicationMapper.class);
+
+	@Test
+	void statusChangeIsMappedWithItsRoleEvidenceAndTimeInUtc() {
+		var row = new LoanStatusChange(42L, LoanStatus.CONTRACT_SENT, LoanStatus.CONTRACT_SIGNED,
+				StatusChangeAction.RECORD_SIGNATURE, ActorRole.APPLICANT, null, null, LocalDate.parse("2026-12-12"),
+				"CT-1001", Instant.parse("2026-12-15T09:00:00Z"));
+
+		var change = this.mapper.toStatusChange(row);
+
+		assertThat(change.getFromStatus()).hasToString("CONTRACT_SENT");
+		assertThat(change.getToStatus()).hasToString("CONTRACT_SIGNED");
+		assertThat(change.getAction()).hasToString("RECORD_SIGNATURE");
+		assertThat(change.getRole()).hasToString("APPLICANT");
+		assertThat(change.getReasonCode()).isNull();
+		assertThat(change.getSignedOn()).isEqualTo(LocalDate.parse("2026-12-12"));
+		assertThat(change.getDocumentReference()).isEqualTo("CT-1001");
+		assertThat(change.getChangedAt()).isEqualTo(OffsetDateTime.parse("2026-12-15T09:00:00Z"));
+	}
+
+	@ParameterizedTest(name = "{0} is returned under the same name")
+	@EnumSource(StatusChangeAction.class)
+	void everyRecordedActionCanBeReturned(StatusChangeAction action) {
+		var row = new LoanStatusChange(42L, null, LoanStatus.DRAFT, action, ActorRole.SYSTEM, null, null, null, null,
+				Instant.parse("2026-12-15T09:00:00Z"));
+
+		assertThat(this.mapper.toStatusChange(row).getAction()).hasToString(action.name());
+	}
 
 	@Test
 	void mapsEveryFieldOfTheEntity() {

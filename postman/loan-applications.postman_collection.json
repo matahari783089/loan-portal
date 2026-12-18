@@ -919,6 +919,32 @@
                   ]
                 }
               }
+            },
+            {
+              "name": "History, newest first (TC-32.1)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                      "const history = pm.response.json();",
+                      "pm.test('Four changes, newest first', () => pm.expect(history.map(c => c.action)).to.eql(['DECLINE', 'START_ASSESSMENT', 'SUBMIT', 'CREATE']));",
+                      "pm.test('The decline keeps its reason', () => { pm.expect(history[0].reasonCode).to.eql('AFFORDABILITY'); pm.expect(history[0].reasonText).to.eql('Expenses exceed income'); });",
+                      "pm.test('Times are in UTC', () => history.forEach(c => pm.expect(c.changedAt).to.match(/Z$/)));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/history",
+                  "host": [ "{{baseUrl}}" ],
+                  "path": [ "api", "loanApplications", "{{appId}}", "history" ]
+                }
+              }
             }
           ]
         },

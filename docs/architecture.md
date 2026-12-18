@@ -158,7 +158,8 @@ fields it needs (LP-29); delete data from a source when its consent ends (LP-21)
 ### Logging, audit and time
 
 - Security events, their format and how they are kept tamper-evident: [security-operations.md](security-operations.md).
-- Every status change records before, after, who and when (LP-2); the audit log for sensitive actions comes with LP-4.
+- Every status change records before, after, who and when, and can be read through
+  `GET /api/loanApplications/{id}/history` (LP-2); the audit log for sensitive actions comes with LP-4.
 - Time comes from an injected `Clock`, so tests control it and every timestamp is UTC.
 
 ### Loan application statuses (LP-2)

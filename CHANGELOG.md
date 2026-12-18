@@ -16,6 +16,8 @@
   application gets one `MIGRATED` history row
 - A 400 for an invalid request body names the field and the rule it breaks, e.g. `reasonText must be at most 500
   characters`; a change that loses a race with another change to the same application is a 409
+- `GET /api/loanApplications/{id}/history` lists an application's status changes, newest first, with the
+  action, role, reason, signature evidence and time of each (LP-2 AC-32)
 - Every ADR ends with a cited "Caveats" section
 - Times are kept in whole microseconds, as the database stores them, so a 201's `createdAt` matches later reads
   (INC-36)
