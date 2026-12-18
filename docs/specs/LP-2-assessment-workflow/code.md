@@ -29,8 +29,23 @@ Each small enough for one agent session, started with this spec and the task. Te
   following W-1 to W-7), the expiry settings in the README, `architecture.md` (its state diagram is already there),
   `CHANGELOG.md`, and the proposed `AGENTS.md` change (new applications start as Draft; only Drafts can be changed;
   actions go through `LoanWorkflow`).
+- [x] 5. Status history through the API (D-18), Day 5, with `/new-endpoint`. First `GET
+  /api/loanApplications/{id}/history`, `StatusChange` and the `StatusChangeAction` enum in `api.yml`, regenerated
+  (INC-31). Then the tests, failing first: TC-32.1 to TC-32.3 and TC-33.1 as web tests on
+  `LoanApplicationActionsController`; TC-33.1 in `LoanApplicationServiceTest`; the `LoanStatusChange` to
+  `StatusChange` mapping in `LoanApplicationMapperTest`; TC-32.4 in the repository test; and a test that keeps the
+  entity's and the generated `StatusChangeAction` in step. Then the code: the repository query, newest first by `id`,
+  as a derived Spring Data method (`findByLoanApplicationIdOrderByIdDesc`, the query reviewed on Day 5); the service
+  method; the mapper method; and the controller method. Then the README API table, a "History" request with tests in
+  the Postman "Actions" folder, the audit line in `architecture.md` ("Logging, audit and time": the history can be
+  read through the API), and `CHANGELOG.md`.
 
 ## Implementation notes
+
+- Task 5: the generated `com.example.loanportal.api.model.StatusChangeAction` has the same simple name as the
+  entity's enum, as the two `LoanStatus` enums do; the mapper maps them by constant name. The new derived query
+  `findByLoanApplicationIdOrderByIdDesc` sits beside the existing `findByLoanApplicationIdOrderByIdAsc`, which the
+  workflow keeps using to find the latest change; TC-32.4 runs against the new one.
 
 - Task 2: the history's `action` is `StatusChangeAction`, every `LoanAction` plus `CREATE` and `MIGRATED`, which
   aren't workflow actions; a test keeps the two enums in step. An entry from no status (`CREATE`, `MIGRATED`, a

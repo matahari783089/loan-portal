@@ -11,6 +11,8 @@ import com.example.loanportal.api.model.LoanAction;
 import com.example.loanportal.api.model.LoanApplicationResponse;
 import com.example.loanportal.api.model.LoanStatus;
 import com.example.loanportal.api.model.ReasonCode;
+import com.example.loanportal.api.model.StatusChange;
+import com.example.loanportal.api.model.StatusChangeAction;
 import com.example.loanportal.loan.entity.LoanApplication;
 import com.example.loanportal.loan.exception.ActionNotAllowedException;
 import com.example.loanportal.loan.exception.InvalidActionInputException;
@@ -51,6 +53,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class LoanApplicationActionsControllerTest {
 
 	private static final String ACTIONS = "/api/loanApplications/42/actions";
+
+	private static final String HISTORY = "/api/loanApplications/42/history";
 
 	@Autowired
 	private MockMvc mvc;
@@ -182,6 +186,83 @@ class LoanApplicationActionsControllerTest {
 			.andExpect(jsonPath("$[1].reasonCodes[0]").value("NO_LONGER_NEEDED"))
 			.andExpect(jsonPath("$[1].reasonRequired").value(false))
 			.andExpect(jsonPath("$[1].conditions").isEmpty());
+	}
+
+	// ---- Status history (AC-32, AC-33) ----
+
+	@Test
+	@DisplayName("TC-32.1 W-2's history is returned newest first, each change with its time in UTC")
+	void historyIsNewestFirst() throws Exception {
+		given(this.service.history(42L)).willReturn(List.of(
+				change(LoanStatus.IN_ASSESSMENT, LoanStatus.DECLINED, StatusChangeAction.DECLINE, ActorRole.ASSESSOR)
+					.reasonCode(ReasonCode.AFFORDABILITY)
+					.reasonText("Expenses exceed income"),
+				change(LoanStatus.SUBMITTED, LoanStatus.IN_ASSESSMENT, StatusChangeAction.START_ASSESSMENT,
+						ActorRole.ASSESSOR),
+				change(LoanStatus.DRAFT, LoanStatus.SUBMITTED, StatusChangeAction.SUBMIT, ActorRole.APPLICANT),
+				change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE, ActorRole.APPLICANT)));
+
+		this.mvc.perform(get(HISTORY))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(4))
+			.andExpect(jsonPath("$[*].action").value(org.hamcrest.Matchers.contains("DECLINE", "START_ASSESSMENT",
+					"SUBMIT", "CREATE")))
+			.andExpect(jsonPath("$[0].fromStatus").value("IN_ASSESSMENT"))
+			.andExpect(jsonPath("$[0].toStatus").value("DECLINED"))
+			.andExpect(jsonPath("$[0].role").value("ASSESSOR"))
+			.andExpect(jsonPath("$[0].reasonCode").value("AFFORDABILITY"))
+			.andExpect(jsonPath("$[0].reasonText").value("Expenses exceed income"))
+			.andExpect(jsonPath("$[0].changedAt").value("2026-12-15T09:00:00Z"))
+			.andExpect(jsonPath("$[3].fromStatus").doesNotExist())
+			.andExpect(jsonPath("$[3].toStatus").value("DRAFT"));
+	}
+
+	@Test
+	@DisplayName("TC-32.2 The signature's date and document reference are returned on its entry only")
+	void historyShowsSignatureEvidence() throws Exception {
+		given(this.service.history(42L)).willReturn(List.of(
+				change(LoanStatus.CONTRACT_SIGNED, LoanStatus.SETTLED, StatusChangeAction.RECORD_SETTLEMENT,
+						ActorRole.SYSTEM),
+				change(LoanStatus.CONTRACT_SENT, LoanStatus.CONTRACT_SIGNED, StatusChangeAction.RECORD_SIGNATURE,
+						ActorRole.APPLICANT)
+					.signedOn(java.time.LocalDate.parse("2026-12-12"))
+					.documentReference("CT-1001")));
+
+		this.mvc.perform(get(HISTORY))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[1].signedOn").value("2026-12-12"))
+			.andExpect(jsonPath("$[1].documentReference").value("CT-1001"))
+			.andExpect(jsonPath("$[0].signedOn").doesNotExist())
+			.andExpect(jsonPath("$[0].documentReference").doesNotExist());
+	}
+
+	@Test
+	@DisplayName("TC-32.3 An expired application's history is returned, the expiry first, by the System role")
+	void historyOfAnExpiredApplication() throws Exception {
+		given(this.service.history(42L)).willReturn(List.of(
+				change(LoanStatus.DRAFT, LoanStatus.EXPIRED, StatusChangeAction.EXPIRE, ActorRole.SYSTEM),
+				change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE, ActorRole.APPLICANT)));
+
+		this.mvc.perform(get(HISTORY))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(2))
+			.andExpect(jsonPath("$[0].action").value("EXPIRE"))
+			.andExpect(jsonPath("$[0].toStatus").value("EXPIRED"))
+			.andExpect(jsonPath("$[0].role").value("SYSTEM"));
+	}
+
+	@Test
+	@DisplayName("TC-33.1 The history of an unknown application is a 404 problem detail")
+	void historyOfUnknownApplicationIsNotFound() throws Exception {
+		given(this.service.history(999L)).willThrow(new LoanApplicationNotFoundException(999L));
+
+		this.mvc.perform(get("/api/loanApplications/999/history"))
+			.andExpect(status().isNotFound())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+	}
+
+	private static StatusChange change(LoanStatus from, LoanStatus to, StatusChangeAction action, ActorRole role) {
+		return new StatusChange(to, action, role, OffsetDateTime.parse("2026-12-15T09:00:00Z")).fromStatus(from);
 	}
 
 	@Test

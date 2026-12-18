@@ -11,4 +11,7 @@ public interface LoanStatusChangeRepository extends JpaRepository<LoanStatusChan
 	/** An application's history, oldest first. */
 	List<LoanStatusChange> findByLoanApplicationIdOrderByIdAsc(Long loanApplicationId);
 
+	/** An application's history, newest first, as {@code GET /api/loanApplications/{id}/history} returns it (D-18). */
+	List<LoanStatusChange> findByLoanApplicationIdOrderByIdDesc(Long loanApplicationId);
+
 }

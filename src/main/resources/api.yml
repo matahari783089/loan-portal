@@ -156,6 +156,29 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+  /api/loanApplications/{id}/history:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      operationId: getLoanApplicationHistory
+      tags: [LoanApplicationActions]
+      summary: List every status change of the application, newest first (LP-2 AC-32)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StatusChange'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/repaymentEstimates:
     get:
       operationId: getRepaymentEstimate
@@ -308,6 +331,39 @@ components:
         reason:
           description: Why the condition isn't met
           type: string
+    StatusChange:
+      description: One status change of an application, as the history records it (LP-2 D-11, D-18)
+      type: object
+      required: [toStatus, action, role, changedAt]
+      properties:
+        fromStatus:
+          description: Empty for the change that created the application
+          $ref: '#/components/schemas/LoanStatus'
+        toStatus:
+          $ref: '#/components/schemas/LoanStatus'
+        action:
+          $ref: '#/components/schemas/StatusChangeAction'
+        role:
+          $ref: '#/components/schemas/ActorRole'
+        reasonCode:
+          $ref: '#/components/schemas/ReasonCode'
+        reasonText:
+          type: string
+        signedOn:
+          type: string
+          format: date
+        documentReference:
+          type: string
+        changedAt:
+          type: string
+          format: date-time
+    StatusChangeAction:
+      description: >-
+        What made a status change: every LoanAction, plus CREATE for a new application, MIGRATED for the row the V2
+        migration wrote, and EXPIRE for the expiry job. Only ever returned, never accepted.
+      type: string
+      enum: [CREATE, MIGRATED, SUBMIT, START_ASSESSMENT, APPROVE, DECLINE, SEND_CONTRACT, RECORD_SIGNATURE,
+             RECORD_CONTRACT_NOT_SIGNED, PUT_ON_HOLD, RELEASE_HOLD, RECORD_SETTLEMENT, WITHDRAW, REINSTATE, EXPIRE]
     LoanAction:
       description: The actions users can ask for. EXPIRE is done only by the expiry job, so it isn't accepted here.
       type: string

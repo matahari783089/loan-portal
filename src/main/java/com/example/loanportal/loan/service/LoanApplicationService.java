@@ -157,6 +157,16 @@ public class LoanApplicationService {
 		return this.mapper.toActionOptions(this.workflow.options(state(find(id))));
 	}
 
+	/**
+	 * The application's status history, newest first, ordered by id: one application's changes are written one at a
+	 * time, so ids follow the order they happened, and two can share a time (AC-32, AC-33, D-18).
+	 */
+	@Transactional(readOnly = true)
+	public List<com.example.loanportal.api.model.StatusChange> history(long id) {
+		find(id);
+		return this.mapper.toStatusChanges(this.history.findByLoanApplicationIdOrderByIdDesc(id));
+	}
+
 	/** What the workflow needs to know, worked out from the application's history (D-4, D-7, D-8, D-13). */
 	private WorkflowState state(LoanApplication application) {
 		LoanAction lastAction = null;

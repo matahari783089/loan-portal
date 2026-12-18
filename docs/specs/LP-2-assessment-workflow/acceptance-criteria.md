@@ -1,7 +1,8 @@
 # LP-2 Assessment workflow: acceptance criteria
 
-**Status:** Implemented (Draft → Approved → Implemented). The status applies to all four files in this folder.
-Related: [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-2.
+**Status:** Implemented (Draft → Approved → Implemented); the status history through the API (AC-32, AC-33, D-18,
+TC-32.1 to TC-33.1, task 5) was added on 18 Dec 2026. The status applies to all four files in this folder. Related:
+[design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-2.
 
 ## User story
 
@@ -142,6 +143,15 @@ the mechanism and shows them. There are none yet.
 - **AC-31** The system shall leave Expired applications out of the list of loan applications; reading one by its ID
   still answers, for support and audit.
 
+**Status history** (Behaviour change: today the history is only stored; moved in from "Out of scope" on 18 Dec 2026)
+
+- **AC-32** When an application's status history is read, the system shall return every status change recorded for
+  it (AC-25), newest first, each with the status before and after, the action, the role, the reason code and text if
+  any, the signature evidence if any, and when it was made, in UTC; for an application in any status, Expired
+  included.
+- **AC-33** If the application whose status history is read doesn't exist, then the system shall answer 404 as a
+  problem detail.
+
 **Existing data**
 
 - **AC-27** When the database is migrated, the system shall keep existing applications: Submitted stays Submitted,
@@ -155,7 +165,8 @@ the mechanism and shows them. There are none yet.
   $250,000 (LP-4).
 - Checklist items that people tick by hand, such as "ID sighted": a possible later backlog item.
 - Storing the signed contract document itself: LP-2 keeps only its reference.
-- Reading the status history through the API: `GET /api/loanApplications/{id}/history` on Day 5.
+- Paging, filtering or sorting the status history: not needed while histories are short (design, Non-functional).
+- Limiting who may read the status history or its reason text: LP-4.
 - Sending the contract, recording the signature and booking the loan automatically, and what those events do while
   an application is on hold: LP-8 and LP-19.
 - Notifications and reports by reason code, including warning an applicant before their Draft expires.

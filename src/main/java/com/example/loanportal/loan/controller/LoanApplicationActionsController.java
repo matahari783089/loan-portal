@@ -8,6 +8,7 @@ import com.example.loanportal.api.LoanApplicationsApi;
 import com.example.loanportal.api.model.ActionOption;
 import com.example.loanportal.api.model.ActionRequest;
 import com.example.loanportal.api.model.LoanApplicationResponse;
+import com.example.loanportal.api.model.StatusChange;
 import com.example.loanportal.loan.service.ActionResult;
 import com.example.loanportal.loan.service.LoanApplicationService;
 
@@ -30,6 +31,11 @@ class LoanApplicationActionsController implements LoanApplicationActionsApi {
 	@Override
 	public ResponseEntity<List<ActionOption>> listLoanApplicationActions(Long id) {
 		return ResponseEntity.ok(this.service.availableActions(id));
+	}
+
+	@Override
+	public ResponseEntity<List<StatusChange>> getLoanApplicationHistory(Long id) {
+		return ResponseEntity.ok(this.service.history(id));
 	}
 
 	@Override

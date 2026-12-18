@@ -119,6 +119,21 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
+	@DisplayName("TC-32.4 Two status changes at the same instant are read back newest written first")
+	void historyWithTheSameTimeIsNewestWrittenFirst() {
+		long id = createDraft();
+		this.service.act(id, request(LoanAction.SUBMIT));
+		this.entityManager.flush();
+		this.entityManager.clear();
+
+		var rows = this.history.findByLoanApplicationIdOrderByIdDesc(id);
+
+		assertThat(rows).extracting(LoanStatusChange::getChangedAt).containsOnly(NOW);
+		assertThat(rows).extracting(LoanStatusChange::getAction).containsExactly(StatusChangeAction.SUBMIT,
+				StatusChangeAction.CREATE);
+	}
+
+	@Test
 	@DisplayName("TC-25.1 W-2 writes one history row per status change, with the decline's code and text")
 	void historyOfADecline() {
 		long id = createDraft();

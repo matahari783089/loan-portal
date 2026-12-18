@@ -13,7 +13,8 @@ The workflow's shape, one transition table rather than the State pattern or a st
 ([ADR 0006](../../adr/0006-scheduled-jobs-with-spring.md)).
 `architecture.md` gets a state diagram of the statuses and actions. Later features plug into this workflow rather
 than changing it: conditions (LP-23, LP-20, LP-6, LP-4), role and ownership checks (LP-4), and events that replace
-the manual actions (LP-8, LP-19). No new service or external system is needed.
+the manual actions (LP-8, LP-19). No new service or external system is needed. Reading the history through the API
+(D-18) makes it the audit trail that other systems and auditors read, ahead of LP-4's full audit log.
 
 ## Status flow
 
@@ -153,6 +154,22 @@ stateDiagram-v2
   the available actions), `ConditionsNotMetException` (409, names each unmet condition and why) and
   `InvalidActionInputException` (400, names the field and the rule). The existing
   `LoanApplicationNotFoundException` gives the 404.
+- **D-18 History** (AC-32, AC-33). `GET /api/loanApplications/{id}/history`, under the `LoanApplicationActions` tag:
+  the history is the workflow's record, so `LoanApplicationActionsController` implements it and no new controller or
+  tag is needed. It answers 200 with an array of `StatusChange`, or 404 through `LoanApplicationNotFoundException`.
+  `StatusChange` is `{"fromStatus", "toStatus", "action", "role", "reasonCode", "reasonText", "signedOn",
+  "documentReference", "changedAt"}`, with `fromStatus` and the four reason and evidence fields null when empty, and
+  `role` named as in `ActionOption`. `action` is a new enum `StatusChangeAction` in `api.yml`: every action in
+  `api.yml`'s `LoanAction` plus `CREATE`, `MIGRATED` and `EXPIRE`, the same constants as the entity's
+  `StatusChangeAction`. It stays apart from `api.yml`'s `LoanAction`, which requests use: `EXPIRE` must stay rejected
+  there (AC-29), and `CREATE` and `MIGRATED` aren't actions. `changedAt` is a UTC date-time, like the application's
+  timestamps. Entries are listed newest first, as people read an audit trail, and ordered by `id`, the order they were
+  written, not by `changedAt`, which two rows can share (a fixed `Clock` in tests, or two changes within the clock's
+  resolution). One application's changes are written one at a time (the `@Version` check), so their ids follow the
+  order they happened. The index `loan_status_change_application_idx` on `(loan_application_id, id)`, read
+  backwards, already gives that order. The service checks
+  that the application exists and reads its rows in one read-only transaction; the mapper converts each row, so the
+  entity stays in the service layer. No query parameters: see Non-functional.
 
 ## Reasons, evidence and history
 
@@ -189,15 +206,18 @@ stateDiagram-v2
 - **Who may call it:** anyone, until LP-4 adds authentication, roles and ownership. This is an accepted risk for a
   learning project that isn't deployed: the README already says it isn't for production use. Each action's role is
   recorded so LP-4 can enforce it without changing the workflow. LP-4 answers 404, not 403, for another applicant's
-  application, so IDs don't reveal which applications exist.
+  application, so IDs don't reveal which applications exist. The history (D-18) shows reason text to any caller
+  until then; LP-4 decides which roles may read it, and whether an applicant sees their own history without it.
 - **Personal data:** `reasonText` is free text and may contain personal information about the applicant. It is
   stored only in the history, never written to the application log, and limited to 500 characters. Reinstating
   copies the applicant's details into a new row and expires the old one. Test data is synthetic only.
 - **Input limits and abuse:** `action` and `reasonCode` are enums and every text field is bounded, so every request
-  has a small, fixed cost. An action changes at most one row and writes one history row; `REINSTATE` adds one row, at
-  most once per application.
+  has a small, fixed cost. Reading the history takes only the path `id`, an `int64`; anything else is a 400. Its
+  answer grows with the number of status changes (see Non-functional). An action changes at most one row and writes
+  one history row; `REINSTATE` adds one row, at most once per application.
 - **Logging and audit:** each status change is logged at INFO with the application ID, the action and the statuses,
-  without the reason text. The history table is the first part of the audit trail LP-4 completes.
+  without the reason text. The history table is the first part of the audit trail LP-4 completes. Reading the
+  history is not logged: it changes nothing, and LP-4 records who read what.
 
 ## Data
 
@@ -207,6 +227,7 @@ stateDiagram-v2
 - Expired applications are kept, with their personal data, but left out of lists. Deleting or anonymising them after
   a retention period is decided with LP-21 and LP-4.
 - Schema changes go through Flyway from now on; Hibernate validates the schema instead of updating it.
+- The history endpoint (D-18) only reads `loan_status_change`: no schema change.
 
 ## Non-functional
 
@@ -218,3 +239,6 @@ stateDiagram-v2
 - **Availability:** no change; no external system is involved yet. If the expiry job misses a day, the next run
   expires everything that is due, so nothing is lost but a day's delay.
 - **Expiry job:** one indexed query a day, then one short transaction per expiring application.
+- **History (D-18):** one primary-key read and one read on the index `(loan_application_id, id)`. The history isn't
+  paged: the full path (W-1) has 7 rows, and only `PUT_ON_HOLD` and `RELEASE_HOLD` can repeat, each a deliberate
+  assessor action. Page it when LP-8 and LP-19's automatic events can make histories long.
