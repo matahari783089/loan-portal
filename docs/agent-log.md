@@ -385,3 +385,30 @@ Prompt or command worth keeping:
 Time: planned 3 h; active 1 h 10 min from `scripts/session-time.jsh` (13:54 to 16:12, 2 h 17 min span; -61%), not
 a plan day.
 Cost: Pro subscription.
+
+## Day 5 – Fri 18 Dec – Custom commands as skills, and the status history endpoint
+Goal / done when: the endpoint is built through my command without manual fixes to its steps, and `/eod` produces
+the log draft and the plan update. Partly done: the skills are written, and the endpoint followed `/new-endpoint`'s
+steps, but by hand: the session started in `C:\dev`, where the project's skills don't load.
+
+What I asked the agent to do:
+- Morning: remove a personal note from a public document and log it (INC-39); add a personal-details check to every
+  rules review (CHG-20); reorder the plan to put feature work first (PR #34).
+- A spec template in `docs/specs/_template/`, and the skills `/spec`, `/new-endpoint` and `/commit` (CHG-21).
+- LP-2 status history: I reviewed the query and asked for newest first (`ORDER BY id DESC`). Spec approved and
+  committed first, then `api.yml`, failing tests (exactly the two expected), the service, docs and Postman.
+- The skill `/eod`, and merges that delete their branches (`--delete-branch`, CHG-22).
+
+What it got wrong (and how I caught it):
+- **INC-39: a personal note in a public document**, public for a week. Caught by me.
+- Slips caught before any commit: the spec status still said Approved (the review); the `AGENTS.md` line about
+  `--delete-branch` claimed more than gh's manual (the review); a reformatted Postman file and a merged list (the
+  agent, from the diff).
+- It asked me for an SQL query the endpoint didn't need. Caught by my question.
+
+Prompt or command worth keeping: "Any security, audit related or otherwise important but non functional tasks
+should stay and if they take a long time, they can be queued to the end."
+
+Time: planned 3 h 10 min; active 1 h 38 min (from `scripts/session-time.jsh`, span 09:53-14:46), plus test runs in
+IntelliJ and reading. About an hour went to waiting for the usage limit to reset.
+Cost: Pro subscription.
