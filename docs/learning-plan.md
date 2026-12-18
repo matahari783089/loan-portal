@@ -216,24 +216,28 @@ and Day 4's SQL practice is now part of the history endpoint.
 
 **Where to work:** Either works for writing the commands (they live in the repo). Run `/new-endpoint` in the desktop app and review the result in the Diff pane; check the regenerated `LoanApplicationsApi` in IntelliJ.
 
-- [ ] **10 min**: Plan
-- [ ] **15 min**: A spec template in `docs/specs/_template/`: the four files with their required headings, and
+- [ ] **10 min**: Plan. Skipped: no goal was written at the start; it is in the log entry.
+- [x] **15 min**: A spec template in `docs/specs/_template/`: the four files with their required headings, and
   placeholders for EARS acceptance criteria and properties `P-n`. The `spec` command starts every spec from it, so none
   starts without a slot for architecture or security (INC-18), a state diagram for a workflow (INC-28), or a task
-  list whose first task is the `api.yml` change (INC-31), or the time zone of any dates (INC-37).
+  list whose first task is the `api.yml` change (INC-31), or the time zone of any dates (INC-37). Done: `4b7d28f`.
 - [x] **10 min**: Carried over from Day 4: decide whether the agent's edit-check script (it refuses to write Java with
   an unindented class body) moves into `scripts/` (INC-32, INC-34); and whether the expiry and signature dates should
   use the lender's time zone, Australia/Sydney, instead of UTC (LP-2 D-13, D-16). Done early, on Wed 16 Dec: yes to
   both. The script is `scripts/edit.jsh`, with an `AGENTS.md` rule (CHG-18); the time zone change is on Day 6
   (INC-37).
-- [ ] **60 min**: Write three commands in `.claude/commands/`: `spec` (backlog item → acceptance criteria and spec), `new-endpoint` (api.yml → generate → controller → tests → CHANGELOG), `commit` (writes an `LP-n:` message from the diff).
-- [ ] **50 min**: Use `/new-endpoint` to add `GET /api/loanApplications/{id}/history`. Write its query yourself
+- [x] **60 min**: Write three skills in `.claude/skills/` (commands are now folded into skills, CHG-21): `spec` (backlog item → acceptance criteria and spec), `new-endpoint` (api.yml → generate → controller → tests → CHANGELOG), `commit` (writes an `LP-n:` message from the diff). Done: `38b5bc0`.
+- [x] **50 min**: Use `/new-endpoint` to add `GET /api/loanApplications/{id}/history`. Write its query yourself
   first, as Day 4's SQL practice (under Day 4): the status history is the audit trail other systems and auditors read.
-- [ ] **15 min**: Fix the commands wherever the agent misread them; rerun the step that went wrong; merge.
-- [ ] **20 min**: Write `/eod`, the end-of-day command, in `.claude/commands/eod.md` yourself. In order:
-  1. Loose ends: uncommitted changes, stashes, unpushed branches, open pull requests and their checks. Delete local
-     branches whose pull request is merged (git shows their remote branch as "gone"); list unmerged branches and
-     stashes and ask what to do with each, never deleting them.
+  Done: `4f2a5a1` (spec) and `41b4c1f` (endpoint). You wrote the query (`ORDER BY id DESC`); the endpoint uses the
+  Spring Data method that does the same. The skill's steps were followed by hand, because the
+  session started in `C:\dev`, where the project's skills don't load.
+- [ ] **15 min**: Fix the commands wherever the agent misread them; rerun the step that went wrong; merge. Moved to
+  Day 6: the skills never ran as slash commands.
+- [x] **20 min**: Write `/eod`, the end-of-day command, as the skill `.claude/skills/eod/SKILL.md` (CHG-22). In order:
+  1. Loose ends: uncommitted changes, stashes, unpushed branches, open pull requests and their checks. List local
+     branches whose pull request is merged (git shows their remote branch as "gone"), with the command to delete
+     them; list unmerged branches and stashes and ask what to do with each, never deleting them.
   2. Security: review only today's changes (the diff since the day's first commit), and list open Dependabot alerts with `gh`. Report, don't fix.
   3. Rules: code changed without a spec update, `CHANGELOG.md` not updated, tables not formatted, an agent mistake from today not in `docs/ai-incident.md`.
   4. Learning plan: tick today's tasks that are done, with the evidence (commit, pull request or file); move unfinished ones to the next day. Show it as a proposed diff and wait for approval.
@@ -242,8 +246,9 @@ and Day 4's SQL practice is now part of the history endpoint.
   6. Draft today's `docs/agent-log.md` entry for you to edit, with the time from step 5.
   7. Summary: done, open, and the first thing tomorrow.
 
-  Guardrails in the command: never commit, push or merge; don't run Maven tests (ask you to run them in IntelliJ); change nothing in step 4 or 6 without your approval. It is AI configuration, so record it as a CHG.
-- [ ] **10 min**: Log, by running `/eod` for the first time. Fix anything it got wrong in the command, not by hand.
+  Guardrails in the command: never commit, push or merge; don't run Maven tests (ask you to run them in IntelliJ); change nothing in step 4 or 6 without your approval. It is AI configuration, so record it as a CHG. Done: `20a3139`.
+- [x] **10 min**: Log, by running `/eod` for the first time. Fix anything it got wrong in the command, not by hand.
+  Done: run by hand, following its steps (Day 5 in `docs/agent-log.md`).
 
 **Done when:** the endpoint was built through your command without manual fixes to the command's steps, and `/eod` produced today's log draft and plan update.
 
@@ -253,6 +258,8 @@ and Day 4's SQL practice is now part of the history endpoint.
 **Where to work:** Desktop app to confirm the skills load on their own: expand the tool steps to see which skill was used. IntelliJ for the money edge-case tests and stepping through the rounding.
 
 - [ ] **10 min**: Plan
+- [ ] **15 min**: Moved from Day 5: run `/new-endpoint` as a slash command, from a session started on
+  `C:\dev\loan-portal` (or IntelliJ), on a small change; fix the skill wherever the agent misreads it.
 - [ ] **45 min**: Decided on Day 5: business dates use the lender's time zone, Australia/Sydney (INC-37). A
   behaviour change to LP-2: update D-13 and D-16 and add a test case for a signature recorded before 11:00 Sydney
   time; then one time zone setting used for "today", the contract-sent date and the expiry schedule (02:00 Sydney
