@@ -3,9 +3,12 @@
 **Goal:** in 26 working days of **3 hours a day**, move from using AI as an assistant to directing agents
 that build, test, review and secure production-style software, and have the evidence to prove it at interview.
 
-**Starts:** Thursday 10 December 2026. **Ends:** Thursday 25 February 2027, with a pause from 15 January to about 18
-February for the other application below. Weekends and the public holidays (25 and 28 December, 1 January) are off. If
-a day slips, move the rest along; don't skip days, because each builds on the one before.
+**Starts:** Thursday 10 December 2026. From Day 6 on, the days have no dates: each one starts when the one before it
+is done, with a pause of about five weeks after Day 21 for the other application below. Don't skip days, because each
+builds on the one before.
+
+**Changed on 22 Dec 2026:** the dates were taken out of Days 6 to 26 and the weeks, because the holidays will skip
+many days. Days 1 to 5 keep theirs, as a record of when they were done.
 
 **Project:** this repository. Features come from [backlog.md](backlog.md); external services from [integrations.md](integrations.md).
 
@@ -170,7 +173,7 @@ day went to work that wasn't planned, started by questions in review:
 **Done when:** the four pull requests are merged, the app runs on PostgreSQL with no stray containers, and PR #7 is
 reviewed.
 
-## Week 2 – Extending the toolchain (15–22 Dec)
+## Week 2 – Extending the toolchain
 
 ### Day 4 · Tue 15 Dec · Spec-driven at feature scale (LP-2 assessment workflow)
 **Skills:** decomposition, context management
@@ -252,7 +255,7 @@ and Day 4's SQL practice is now part of the history endpoint.
 
 **Done when:** the endpoint was built through your command without manual fixes to the command's steps, and `/eod` produced today's log draft and plan update.
 
-### Day 6 · Mon 21 Dec · Skills
+### Day 6 · Skills
 **Skills:** custom skills; choosing between CLAUDE.md, commands and skills
 
 **Where to work:** Desktop app to confirm the skills load on their own: expand the tool steps to see which skill was used. IntelliJ for the money edge-case tests and stepping through the rounding.
@@ -275,7 +278,7 @@ and Day 4's SQL practice is now part of the history endpoint.
 **Done when:** both skills are committed and were used automatically, and a signature recorded before 11:00 Sydney
 time with that day's date is accepted.
 
-### Day 7 · Tue 22 Dec · Subagents (LP-4 part 1: roles)
+### Day 7 · Subagents (LP-4 part 1: roles)
 **Skills:** subagents, implement → review loops
 
 **Where to work:** Desktop app for the implement → test → review loop: each subagent's work shows as its own step you can expand. IntelliJ for Spring Security: debug the filter chain and call endpoints as each role.
@@ -295,9 +298,9 @@ time with that day's date is accepted.
 
 **Done when:** roles are enforced on every endpoint, and the reviewer found at least one real issue.
 
-## Week 3 – Hooks and MCP (23–24 Dec)
+## Week 3 – Hooks and MCP
 
-### Day 8 · Wed 23 Dec · Hooks (LP-4 part 2: permissions and audit log)
+### Day 8 · Hooks (LP-4 part 2: permissions and audit log)
 **Skills:** hooks, access-control testing
 
 **Where to work:** Hooks fire in both; set them up and test them in the desktop app, where you see the hook output. IntelliJ (Database tool window in Ultimate, or the H2 console) to check `audit_event` only ever gets inserts.
@@ -315,7 +318,7 @@ time with that day's date is accepted.
 `org.hibernate.SQL` logger) for a test, list applications with their status history, and count the queries. Find
 the N+1, fix it with a fetch join or an entity graph, and check the log shows one query.
 
-### Day 9 · Thu 24 Dec · Using MCP servers
+### Day 9 · Using MCP servers
 **Skills:** MCP configuration and permissions
 
 **Where to work:** Desktop app to connect and use the MCP servers. IntelliJ's Database tool window (Ultimate) to cross-check what the PostgreSQL server reports about the schema.
@@ -339,9 +342,9 @@ generated applications. Write the assessor's query (applications in a given stat
 `EXPLAIN (ANALYZE, BUFFERS)`, add a composite index, and compare the plans. Explain to yourself why the column order
 of the index matters.
 
-## Week 4 – Financial details, architecture and documents (29–31 Dec)
+## Week 4 – Financial details, architecture and documents
 
-### Day 10 · Tue 29 Dec · LP-20 part 1: the applicant's financial details
+### Day 10 · LP-20 part 1: the applicant's financial details
 **Skills:** a feature from spec to merge with the commands and skills from Days 5–7; modelling money and households
 
 **Where to work:** Desktop app for `/spec`. IntelliJ for the migration, the API change and the tests.
@@ -358,7 +361,7 @@ of the index matters.
 
 **Done when:** a Draft application holds the financial details, and every amount is validated and stored to the cent.
 
-### Day 11 · Wed 30 Dec · Architecture decision: how other systems read loan-portal, and messaging
+### Day 11 · Architecture decision: how other systems read loan-portal, and messaging
 **Skills:** using agents for design options, architecture decision records, multi-module builds, messaging with Artemis
 
 **Where to work:** Desktop app to argue the design options and to run `docker compose up` in the Terminal pane. Write the ADR yourself in IntelliJ's Markdown editor, and do the module restructure there (Maven reimport, run configurations).
@@ -386,7 +389,7 @@ service publishes events over ActiveMQ Artemis; one repository with a Maven modu
 **Done when:** CI is green on the multi-module build, all services start with `docker compose up`, a command reaches
 the valuation service and its reply event comes back, and the ADR explains the trade-offs.
 
-### Day 12 · Thu 31 Dec · Parallel agents (LP-6 valuation service and LP-28 documents)
+### Day 12 · Parallel agents (LP-6 valuation service and LP-28 documents)
 **Skills:** git worktrees, running agents in parallel, supervising instead of watching, object storage
 *Before today:* sign up for the Domain Developer API and check which packages your project can call.
 
@@ -409,9 +412,9 @@ LP-28 inside loan-portal. IntelliJ to review the combined code after merging.
 **Done when:** both are merged without conflicts, a valuation ordered from loan-portal comes back as an event that
 sets the LVR, and an uploaded payslip is stored with its checksum, and replacing it keeps the old version.
 
-## Week 5 – Serviceability, insurance, front end and change history (4–8 Jan)
+## Week 5 – Serviceability, insurance, front end and change history
 
-### Day 13 · Mon 4 Jan · LP-20 part 2: the serviceability result
+### Day 13 · LP-20 part 2: the serviceability result
 **Skills:** versioned reference data, explainable calculations, property tests
 
 **Where to work:** Desktop app for the spec change. IntelliJ for the calculation and the property tests.
@@ -431,7 +434,7 @@ sets the LVR, and an uploaded payslip is stored with its checksum, and replacing
 **Done when:** an application's serviceability result shows the surplus, the outcome and the benchmark version it
 used, and the worked examples pass.
 
-### Day 14 · Tue 5 Jan · LP-30 lenders mortgage insurance: the quote trigger
+### Day 14 · LP-30 lenders mortgage insurance: the quote trigger
 **Skills:** a lender-configured rule, integrating with a provider you stub, idempotency
 
 **Where to work:** Desktop app for `/spec`. IntelliJ for the client and the WireMock tests.
@@ -449,7 +452,7 @@ used, and the worked examples pass.
 **Done when:** an application above the threshold has a recorded quote request and response, one below it has none,
 and each records the setting version it used.
 
-### Day 15 · Wed 6 Jan · Angular 22 front end, part 1
+### Day 15 · Angular 22 front end, part 1
 **Skills:** directing agents on the front end, end-to-end tests
 
 **Where to work:** VS Code for the Angular code: the Angular Language Service checks templates as you read, and the
@@ -465,7 +468,7 @@ screens call. Desktop app's built-in browser to watch the app on localhost while
 
 **Done when:** a lending officer can enter an application with its financial details and property in the browser.
 
-### Day 16 · Thu 7 Jan · Angular 22 front end, part 2
+### Day 16 · Angular 22 front end, part 2
 **Skills:** supervising a larger feature, front-end security
 
 **Where to work:** Same split as Day 15, plus `/security-review` in the desktop app and its browser to check each role sees only what it should.
@@ -487,7 +490,7 @@ In two `psql` sessions, show that a plain `SELECT` then `UPDATE` lets both take 
 `SELECT … FOR UPDATE SKIP LOCKED`. Compare with optimistic locking (`@Version` in JPA): which fits a work queue, and
 why? Name the isolation level PostgreSQL uses by default.
 
-### Day 17 · Fri 8 Jan · LP-4 part 3: field-level change history
+### Day 17 · LP-4 part 3: field-level change history
 **Skills:** auditing changes to data, not just actions
 
 **Where to work:** IntelliJ for the migration and the tests. VS Code for the history panel.
@@ -506,12 +509,12 @@ why? Name the isolation level PostgreSQL uses by default.
 **Done when:** changing an income shows who changed it, from what to what, when and why, and the history can't be
 changed.
 
-## Week 6 – Open to other systems (11–14 Jan)
+## Week 6 – Open to other systems
 
 Another application will read loan-portal's data without ever writing to it. These days build the ways in, and a
 guide for whoever integrates. Backlog LP-25, LP-29 and LP-31.
 
-### Day 18 · Mon 11 Jan · LP-29 part 1: the XML export and "changed since"
+### Day 18 · LP-29 part 1: the XML export and "changed since"
 **Skills:** XML with a published schema, incremental sync, read-only access
 
 **Where to work:** Desktop app for `/spec`. IntelliJ for the export, the schema and the tests.
@@ -531,7 +534,7 @@ guide for whoever integrates. Backlog LP-25, LP-29 and LP-31.
 **Done when:** the export validates against its schema, and a change made in the UI shows up in the next "changed
 since" call.
 
-### Day 19 · Tue 12 Jan · LP-25: the application event stream
+### Day 19 · LP-25: the application event stream
 **Skills:** event streams, order per key, a published event schema
 
 **Where to work:** IntelliJ for the publisher and the tests. Desktop app's Terminal pane to watch events arrive.
@@ -549,7 +552,7 @@ since" call.
 **Done when:** every change publishes one event, in order for its application, and a breaking schema change fails the
 build.
 
-### Day 20 · Wed 13 Jan · LP-31: the link to an outside app, and test loan files
+### Day 20 · LP-31: the link to an outside app, and test loan files
 **Skills:** linking a front end to another system, test data with known answers
 
 **Where to work:** VS Code for the button and the badge. IntelliJ for the test data.
@@ -568,7 +571,7 @@ build.
 **Done when:** the button opens the outside app with the ID only, the badge shows the stub's summary or says it's
 unavailable, and the synthetic files load with their list of known characteristics.
 
-### Day 21 · Thu 14 Jan · Integration guide and an end-to-end check
+### Day 21 · Integration guide and an end-to-end check
 **Skills:** documenting for an outside integrator, security of read-only interfaces, load
 
 **Where to work:** Desktop app for `/security-review` and its browser. IntelliJ for the fixes.
@@ -587,17 +590,17 @@ unavailable, and the synthetic files load with their list of known characteristi
 **Done when:** an outside developer could integrate from the guide alone, and one change is visible through every way
 in.
 
-## Paused: the other application (15 Jan – about 18 Feb)
+## Paused: the other application (about five weeks)
 
-From Fri 15 Jan, the work moves to the other application, in its own private repository, where its plan lives. By
+After Day 21, the work moves to the other application, in its own private repository, where its plan lives. By
 then loan-portal runs with every way in that application reads. Days 22 to 26 follow once both applications run.
 
-## Week 7 – Queued until both applications run: security, CI, logs and automation, then proof (19–25 Feb)
+## Week 7 – Queued until both applications run: security, CI, logs and automation, then proof
 
 Security and audit work inside the feature days stays there. These longer days, which change no behaviour, were
 queued on 18 Dec 2026 so that both applications run sooner.
 
-### Day 22 · Fri 19 Feb · Security and vulnerability detection (local)
+### Day 22 · Security and vulnerability detection (local)
 **Skills:** AI security review, scanners, threat modelling
 
 **Where to work:** Desktop app for `/security-review`, the threat-model draft, and running Trivy and gitleaks in the Terminal pane. IntelliJ to fix each real finding and run the security-logging test.
@@ -612,7 +615,7 @@ queued on 18 Dec 2026 so that both applications run sooner.
 
 **Done when:** scans run with one command, no high-severity finding is open without a reason, and security events are logged in the agreed format.
 
-### Day 23 · Mon 22 Feb · Agents and security checks in CI
+### Day 23 · Agents and security checks in CI
 **Skills:** GitHub Actions with Claude, automated vulnerability detection
 *Before today:* Anthropic API key with a spending limit.
 
@@ -627,7 +630,7 @@ queued on 18 Dec 2026 so that both applications run sooner.
 
 **Done when:** the deliberate flaw is caught automatically.
 
-### Day 24 · Tue 23 Feb · Tamper-proof logs and agent audit trails (local, mapped to AWS)
+### Day 24 · Tamper-proof logs and agent audit trails (local, mapped to AWS)
 **Skills:** append-only storage, hash chains, keeping logs out of the actor's reach, auditing your own agent
 *Why:* in the July 2026 Hugging Face incident, agents under evaluation tried to fake or delete their own records; the investigation still worked because the platform's logs were out of the agents' reach. Today you build that separation locally. Background and the AWS equivalents are in [security-operations.md](security-operations.md#keeping-logs-trustworthy).
 
@@ -647,7 +650,7 @@ queued on 18 Dec 2026 so that both applications run sooner.
 `LAG()` to put each row's `prev_hash` next to the previous row's `hash`, and return the first row where they differ.
 Run `EXPLAIN ANALYZE` on it and check it uses an index rather than a sort.
 
-### Day 25 · Wed 24 Feb · Headless automation
+### Day 25 · Headless automation
 **Skills:** `claude -p`, scripting agents, cost awareness, agentic SOC triage
 
 **Where to work:** `claude -p` is a command line: run the scripts in a terminal (IntelliJ's or the desktop app's Terminal pane). Desktop app to follow the scheduled GitHub Action's pull request.
@@ -662,7 +665,7 @@ Run `EXPLAIN ANALYZE` on it and check it uses an index rather than a sort.
 
 **Done when:** all three scripts work, and the SOC agent correctly flags the suspicious activity you generated without following the planted instruction.
 
-### Day 26 · Thu 25 Feb · Prove it
+### Day 26 · Prove it
 **Skills:** explaining your workflow
 
 **Where to work:** Desktop app: search your past sessions for the examples and mistakes to write up. IntelliJ's Markdown preview for the final edit of the write-up and README.
