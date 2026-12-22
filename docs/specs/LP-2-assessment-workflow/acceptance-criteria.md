@@ -3,7 +3,8 @@
 **Status:** Implemented (Draft → Approved → Implemented); the status history through the API (AC-32, AC-33, D-18,
 TC-32.1 to TC-33.1, task 5) was added on 18 Dec 2026. Approved: the list filtered by status (AC-34 to AC-36, D-19,
 P-7, TC-34.1 to TC-36.1, task 6), added on 22 Dec 2026; D-19 was revised the same day, with the user's approval, to
-use one query for both lists. The status applies to all four files in this folder. Related:
+use one query for both lists, and AC-37 (TC-37.1) makes the list newest first, at the user's request. The status
+applies to all four files in this folder. Related:
 [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-2.
 
 ## User story
@@ -164,6 +165,9 @@ assessor's work queue in LP-10)
   shall reject it with 400 as a problem detail naming `status`.
 - **AC-36** When the list of loan applications is read with the status Expired, the system shall return an empty
   list, as Expired applications are left out of lists (AC-31).
+- **AC-37** The system shall list loan applications newest first, with or without a status. (Behaviour change:
+  today the list is oldest first; changed on 22 Dec 2026 at the user's request, as no one reads this data oldest
+  first.)
 
 **Existing data**
 
@@ -179,8 +183,8 @@ assessor's work queue in LP-10)
 - Checklist items that people tick by hand, such as "ID sighted": a possible later backlog item.
 - Storing the signed contract document itself: LP-2 keeps only its reference.
 - Paging, filtering or sorting the status history: not needed while histories are short (design, Non-functional).
-- Filtering the list of loan applications by more than one status at once, or by anything but status; paging or
-  sorting it (D-19).
+- Filtering the list of loan applications by more than one status at once, or by anything but status; paging it, or
+  letting the caller choose another order than newest first (a sort parameter) (D-19).
 - Limiting who may read the status history or its reason text: LP-4.
 - Sending the contract, recording the signature and booking the loan automatically, and what those events do while
   an application is on hold: LP-8 and LP-19.

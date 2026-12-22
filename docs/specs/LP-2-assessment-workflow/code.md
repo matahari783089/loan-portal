@@ -40,17 +40,20 @@ Each small enough for one agent session, started with this spec and the task. Te
   the Postman "Actions" folder, the audit line in `architecture.md` ("Logging, audit and time": the history can be
   read through the API), and `CHANGELOG.md`.
 - [ ] 6. The list filtered by status (D-19), Day 6, with `/new-endpoint`. First the optional `status` query
-  parameter on `listLoanApplications` in `api.yml`, of the existing `LoanStatus` schema, regenerated (INC-31). Then
+  parameter on `listLoanApplications` in `api.yml`, of the existing `LoanStatus` schema, and its summary saying
+  "newest first (LP-2 AC-37)", as the history's does, regenerated (INC-31). Then
   the tests, failing first: TC-34.4, TC-35.1 and TC-35.2 as web tests on `LoanApplicationController` (what only HTTP
   shows: the value reaching the service, the 200 and the 400s); TC-34.3 and TC-36.1 in
   `LoanApplicationServiceTest` (no query for Expired); TC-34.1, TC-34.2 and P-7 for the 10 statuses other than Expired
   (one application or more in every status, checked for each) in the repository test, where the filtering happens;
-  Expired's part of P-7 is TC-36.1 in the service test, where its rule lives. TC-31.1's tests move to the new query
-  with the same expected results. Then the code: the query `findInStatuses` replacing `findByStatusNotOrderByIdAsc`,
+  Expired's part of P-7 is TC-36.1 in the service test, where its rule lives; TC-37.1, newest first, in the repository
+  test too. TC-31.1's tests move to the new query with the same expected results. Then the code: the query
+  `findInStatuses`, newest first, replacing `findByStatusNotOrderByIdAsc`,
   the service method with its choice of statuses and the Expired rule, the API-to-entity `LoanStatus` mapping
   in the mapper, the controller method, and `ApiExceptionHandler` only if TC-35.1 shows Spring's detail doesn't name
-  `status`. Then the README API table, a "List by status" request with tests in the Postman loan-applications
-  collection, and `CHANGELOG.md`.
+  `status`. Then the README API table (the list's row says newest first and the `status` parameter), a "List by
+  status" request with tests in the Postman loan-applications collection, and `CHANGELOG.md`, which says the list's
+  order changed for existing callers.
 
 ## Implementation notes
 

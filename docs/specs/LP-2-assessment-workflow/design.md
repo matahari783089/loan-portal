@@ -170,21 +170,23 @@ stateDiagram-v2
   backwards, already gives that order. The service checks
   that the application exists and reads its rows in one read-only transaction; the mapper converts each row, so the
   entity stays in the service layer. No query parameters: see Non-functional.
-- **D-19 The list filtered by status** (AC-34 to AC-36). `GET /api/loanApplications` gets an optional query
+- **D-19 The list filtered by status** (AC-34 to AC-37). `GET /api/loanApplications` gets an optional query
   parameter `status`, of the existing `LoanStatus` schema in `api.yml`, so the generated
   `listLoanApplications(LoanStatus status)` takes the API's enum and the controller method changes with it (a compile
   error until it does). Both lists use one repository query, `findInStatuses(statuses)`, a JPQL `@Query` (`where
-  a.status in :statuses order by a.id`) that replaces the derived `findByStatusNotOrderByIdAsc`, so the two lists
-  can't drift apart. The service, like the API, takes an optional status and decides which statuses to ask for:
-  without one, every status except Expired, worked out from the enum so a status added later is listed too (the list
-  is unchanged, D-17); with one, just that status, in the same `id` order. The mapper converts the API's `LoanStatus`
-  to the entity's by constant name. For `EXPIRED` the service returns an empty list without querying (AC-36): the
-  enum keeps `EXPIRED` because responses use it, so the rule lives in the service.
+  a.status in :statuses order by a.id desc`) that replaces the derived `findByStatusNotOrderByIdAsc`, so the two lists
+  can't drift apart. Newest first by `id`, the order the applications were created, like the history (D-18), and
+  unlike `created_at`, which two rows can share (AC-37). The service, like the API, takes an optional status and
+  decides which statuses to ask for: without one, every status except Expired, worked out from the enum so a status
+  added later is listed too (D-17); with one, just that status, in the same order. The mapper converts the API's
+  `LoanStatus` to the entity's by constant name. For `EXPIRED` the service returns an empty list without querying
+  (AC-36): the enum keeps `EXPIRED` because responses use it, so the rule lives in the service.
   A value that isn't a constant of the enum, such as the old `APPROVED` or lower-case `submitted`, is expected to fail
   conversion before the controller method runs and be a 400 (AC-35); TC-35.1 and TC-35.2 confirm it, and whether
   Spring's own detail names `status`. If it doesn't, `ApiExceptionHandler` names it and the allowed values, as it does
   for invalid parameters. One status at a time is what the assessor's work queue (LP-10) needs: Submitted, then In
-  assessment; more than one, other filters, paging and sorting are out of scope, though the query already takes a set.
+  assessment; more than one, other filters, paging and a sort parameter are out of scope, though the query already
+  takes a set.
 
 ## Reasons, evidence and history
 
