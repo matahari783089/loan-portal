@@ -1,0 +1,31 @@
+# Money edge cases
+
+Each result below was checked on 22 Dec 2026 by running the expression in jshell (OpenJDK 25.0.4.1), not written
+from memory.
+Add a case the same way: run it, then copy the result.
+
+| Case                                      | Expression                                                      | Result                                                                                                                       | Rule |
+|-------------------------------------------|-----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|------|
+| A `double` is not the decimal you typed   | `new BigDecimal(0.1)`                                           | `0.1000000000000000055511151231257827021181583404541015625`                                                                  | 1    |
+| A string is                               | `new BigDecimal("0.1")`                                         | `0.1`                                                                                                                        | 1    |
+| `double` arithmetic drifts                | `0.1 + 0.2`                                                     | `0.30000000000000004`                                                                                                        | 1    |
+| `BigDecimal` arithmetic doesn't           | `new BigDecimal("0.1").add(new BigDecimal("0.2"))`              | `0.3`                                                                                                                        | 1    |
+| `equals` compares scale                   | `new BigDecimal("1.0").equals(new BigDecimal("1.00"))`          | `false`                                                                                                                      | 6    |
+| `compareTo` compares value                | `new BigDecimal("1.0").compareTo(new BigDecimal("1.00"))`       | `0`                                                                                                                          | 6    |
+| Zero at another scale                     | `new BigDecimal("0.00").equals(BigDecimal.ZERO)`                | `false`; `signum()` is `0`                                                                                                   | 6    |
+| Half way, `HALF_UP`                       | `new BigDecimal("2.345").setScale(2, RoundingMode.HALF_UP)`     | `2.35`                                                                                                                       | 4    |
+| Half way, `HALF_EVEN` (banker's)          | `2.345` and `2.355` with `HALF_EVEN`                            | `2.34` and `2.36`                                                                                                            | 4    |
+| Negative, `HALF_UP` rounds away from 0    | `new BigDecimal("-2.345").setScale(2, RoundingMode.HALF_UP)`    | `-2.35` (`HALF_DOWN` gives `-2.34`)                                                                                          | 4    |
+| Division that doesn't end                 | `BigDecimal.ONE.divide(new BigDecimal("3"))`                    | `ArithmeticException`: non-terminating decimal expansion                                                                     | 3    |
+| With a `MathContext`                      | `BigDecimal.ONE.divide(new BigDecimal("3"), DECIMAL128)`        | `0.3333333333333333333333333333333333` (34 digits)                                                                           | 3    |
+| `setScale` with no mode, when it rounds   | `new BigDecimal("2.345").setScale(2)`                           | `ArithmeticException`: rounding necessary                                                                                    | 4    |
+| `setScale` with no mode, when it doesn't  | `new BigDecimal("2.3").setScale(2)`                             | `2.30`                                                                                                                       | 4    |
+| `UNNECESSARY` on a value with more places | `new BigDecimal("2.345").setScale(2, RoundingMode.UNNECESSARY)` | `ArithmeticException`: rounding necessary                                                                                    | 4    |
+| Scale of a whole number                   | `new BigDecimal("1000").scale()`, `"1000.00"`                   | `0`, `2`                                                                                                                     | 2    |
+| `stripTrailingZeros` then `toString`      | `new BigDecimal("100.00").stripTrailingZeros()`                 | `1E+2`; `toPlainString()` gives `100`                                                                                        | 7    |
+| A negative scale prints as an exponent    | `new BigDecimal("1E+3")`                                        | `1E+3`; `toPlainString()` gives `1000`                                                                                       | 7    |
+| Rounded parts don't add up                | $100.00 / 3, each rounded `HALF_UP`                             | `33.33` × 3 = `99.99`; the last payment is `33.34`                                                                           | 5    |
+| LP-3: the monthly repayment               | $25,000 at 6.5% over 48 months, `DECIMAL128`                    | `592.8738232224423992322094124858522`, rounded `592.87`                                                                      | 3, 4 |
+| LP-3: a repayment that rounds to zero     | $1 at 0% over 360 months                                        | `0.00`: rejected as too small for the term (D-4)                                                                             | 4    |
+| LP-3: rounding repays too much            | $100 at 0% over 360 months                                      | `0.28` × 359 = `100.52`, more than the amount (D-4)                                                                          | 5    |
+| The largest stored amount                 | `NUMERIC(12, 2)`                                                | `9999999999.99`; the API stops a repayment estimate's amount at `100000000.00` (LP-3 D-10), a loan application's at `500000` | 2, 8 |
