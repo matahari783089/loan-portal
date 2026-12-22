@@ -7,8 +7,9 @@ Status: see [acceptance-criteria.md](acceptance-criteria.md).
 Each small enough for one agent session, started with this spec and the task. Tests come before code; the
 `test-writer` subagent writes them from this spec, and the user runs them in IntelliJ.
 
-- [ ] 1. `api.yml`: the bearer security scheme, `security: []` on `GET /api/repaymentEstimates`, and `401` and `403`
-  responses with each operation's roles (D-9); regenerate. README API table: a column for the roles.
+- [x] 1. `api.yml`: the bearer security scheme, `security: []` on `GET /api/repaymentEstimates`, and `401` and `403`
+  responses with each operation's roles (D-9); regenerate. README API table: a column for the roles. Done 22 Dec
+  2026: `mvnw.cmd -q test-compile` passed with no controller changed, and the generator added no security code.
 - [ ] 2. `pom.xml`: `spring-boot-starter-security-oauth2-resource-server` (D-1), and `spring-boot-starter-security-test`
   (4.1.2 is on Maven Central, checked 22 Dec 2026) in test scope. A compile skeleton: `SecurityConfiguration` (root
   package) with the filter chain, the decoder and the role converter as methods that throw; `CurrentUser`;
