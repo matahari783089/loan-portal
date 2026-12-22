@@ -20,13 +20,14 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 /**
  * Tokens made by the tests, never by Keycloak (LP-4 test-cases.md): signed with an RSA key generated when the tests
- * start, never stored in a file, and checked by a decoder that uses the application's own validators,
- * {@link SecurityConfiguration#tokenValidator} (D-2), on a clock fixed at {@link #NOW}.
+ * start, never stored in a file, and checked by the application's own decoder, {@link SecurityConfiguration#decoder}
+ * (D-2), given the test key and a clock fixed at {@link #NOW}.
  */
 public final class TestTokens {
 
@@ -57,12 +58,12 @@ public final class TestTokens {
 	}
 
 	/**
-	 * The decoder the tests use: the test key, with the validators the application uses (D-2), on {@link #CLOCK}.
+	 * The decoder the tests use: RS256 against the test key, with the application's checks (D-2), on {@link #CLOCK}.
 	 */
 	public static JwtDecoder decoder() {
-		NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey((RSAPublicKey) KEY.getPublic()).build();
-		decoder.setJwtValidator(SecurityConfiguration.tokenValidator(ISSUER, CLOCK));
-		return decoder;
+		return SecurityConfiguration.decoder(NimbusJwtDecoder.withPublicKey((RSAPublicKey) KEY.getPublic())
+			.signatureAlgorithm(SignatureAlgorithm.RS256)
+			.build(), ISSUER, CLOCK);
 	}
 
 	/**

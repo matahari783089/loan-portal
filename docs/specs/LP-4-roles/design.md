@@ -52,8 +52,10 @@ Each design item names the acceptance criteria it serves. Status: see
   `Clock` so tests control it (ADR 0007). The settings are
   `loanportal.security.issuer` (default `http://localhost:8180/realms/loan-portal`) and
   `loanportal.security.jwk-set-uri` (default the issuer plus `/protocol/openid-connect/certs`), overridden in compose
-  where the app reaches Keycloak by its service name. The decoder and its validators are built in one method that
-  the tests call with a test key, so the tests check the same validators the app uses.
+  where the app reaches Keycloak by its service name. The validators are added in one method that the app and the
+  tests both call: the app with Spring's decoder for the realm's key set (`withJwkSetUri`), the tests with one for a
+  test key, both RS256 only. So the tests check the same validators the app uses; fetching the key set is checked in
+  the running app (task 6).
 - **D-3 Roles from the token** (AC-9, AC-10). Roles are read from the `realm_access.roles` claim, where Keycloak puts
   realm roles. Each of the four names becomes the authority `ROLE_<name>`; any other name is ignored, and a token
   without the claim has no roles. A token with several of the four roles has all of them. The four are an enum,

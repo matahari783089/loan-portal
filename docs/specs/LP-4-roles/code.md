@@ -11,7 +11,8 @@ Before any code, at the user's request on 22 Dec 2026: `docs/architecture.md` sh
 section it touches: Keycloak in the context diagram (3), as a building block beside the app (4) and in the local
 containers (6); the security filter chain as a request's first step (5); the Security table, with rate limiting at a
 gateway (7); ADR 0008, Proposed, in the decisions (8); the risk "No authentication" (9); and retention moved to part 2.
-The same day the user approved one addition to the design after the spec's approval: the enum `UserRole` in D-3.
+The same day the user approved two changes to the design after the spec's approval: the enum `UserRole` in D-3, and
+in D-2 that one method adds the validators to the app's decoder and the tests' (task 4).
 
 - [x] 1. `api.yml`: the bearer security scheme, `security: []` on `GET /api/repaymentEstimates`, and `401` and `403`
   responses with each operation's roles (D-9); regenerate. README API table: a column for the roles. Done 22 Dec
@@ -29,10 +30,17 @@ The same day the user approved one addition to the design after the spec's appro
   with tokens signed by a key generated in the test (`TestTokens`, `TestSecurityConfiguration`); the three controller
   tests sign in as a lending officer. The user's run: 2148 tests, 20 failing as predicted and the 4 for allowed roles
   and the public estimate passing. Task 4 adds the one method that builds the decoder (D-2), and the tests use it.
-- [ ] 4. `SecurityConfiguration`: the "Access" table, public and denied-by-default paths, the decoder with its
-  validators on the `Clock`, the role converter, and 401 and 403 as problem details (D-1 to D-5, D-7). The decoder
-  is built in one method that takes its key source (D-2); `TestTokens.decoder()` and `TestSecurityConfiguration` then
-  call it with the test key instead of building their own, and no expected value changes.
+- [x] 4. `SecurityConfiguration`: the "Access" table, public and denied-by-default paths, the decoder with its
+  validators on the `Clock`, the role converter, and 401 and 403 as problem details (D-1 to D-5, D-7). The
+  validators are added in one method (D-2); `TestTokens.decoder()` calls it with a decoder for the test key instead
+  of adding its own, and no expected value changes.
+  Done 22 Dec 2026: `decoder(keys, issuer, clock)` gives a decoder the checks of `tokenValidator`
+  (`JwtTimestampValidator.setClock` checked in the 7.1.2 jar); the app passes Spring's
+  `NimbusJwtDecoder.withJwkSetUri(...)` with RS256, the decoder D-2's quote is about, and the tests
+  `withPublicKey(testKey)` with RS256. Settings `loanportal.security.issuer` and `.jwk-set-uri` in
+  `application.properties`. The user's run of this code: 2148 tests, no failures. Left for task 6, in the running
+  app: that the key set isn't fetched at startup, and the 401 and 403 headers and bodies as Spring Security sends
+  them there.
 - [ ] 5. `test-writer`: TC-7.1 to TC-9.1, TC-11.1 and P-2 (Mockito service tests, except TC-8.3, a
   `@WebMvcTest` of the 403 problem detail); then the action role check in
   `LoanApplicationService.perform` with `CurrentUser` and `ActionNotPermittedException`, handled by
@@ -60,5 +68,13 @@ The same day the user approved one addition to the design after the spec's appro
   show for other claims (D-3).
 - `@WebMvcTest` doesn't pick up `SecurityConfiguration` by itself; import it in the controller tests, which then
   need a role or a token on every request they already make.
+- The app's keys come through Spring's `withJwkSetUri`, the path the docs D-2 quotes cover; a Nimbus
+  `JWKSourceBuilder`, tried first so the tests could share the key handling too, was dropped because those docs
+  don't cover it. The tests share every check but not the key fetching, which task 6 checks in the running app.
+- D-2's "overridden in compose" is the key set only: the issuer stays `http://localhost:8180/realms/loan-portal`
+  inside compose too, or every token is rejected (ADR 0008, Caveats).
+- The filter chain denies every request not in the table, Spring's error page included (D-5). Task 6 checks in the
+  running app whether an error the `ApiExceptionHandler` doesn't answer, forwarded to `/error`, then becomes a 401 or
+  403; if so, letting error dispatches through is a change to D-5 for the user's approval.
 - `ArchitectureTest` (LP-1, PR #42): a class in the root package fits "packages by feature, then layer"; a new
   `security` package would not, without changing that test.
