@@ -1,6 +1,7 @@
 # LP-3 Repayment calculator: acceptance criteria
 
-**Status:** Approved (Draft → Approved → Implemented). The status applies to all four files in this folder.
+**Status:** Approved (Draft → Approved → Implemented); the rewrite in EARS form, AC-16, AC-17 and properties
+P-1 to P-7 approved on 22 Dec 2026. The status applies to all four files in this folder.
 Related: [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-3.
 
 ## User story
@@ -11,10 +12,10 @@ calculators: enter an amount, a term and an interest rate, and see the repayment
 
 ## Phasing
 
-| Part (plan day) | Delivers                                                                           | Acceptance criteria               |
-|-----------------|------------------------------------------------------------------------------------|-----------------------------------|
-| Part 1 (Day 2)  | Monthly repayment, input validation, the API operation                             | AC-1 to AC-9, AC-15 (added later) |
-| Part 2 (Day 6)  | Number of repayments, final repayment adjustment, total repayments, total interest | AC-10 to AC-14                    |
+| Part (plan day)                                      | Delivers                                                                           | Acceptance criteria                      |
+|------------------------------------------------------|------------------------------------------------------------------------------------|------------------------------------------|
+| Part 1 (Day 2)                                       | Monthly repayment, input validation, the API operation                             | AC-1 to AC-9, AC-15, AC-16 (added later) |
+| Part 2 (cut from the plan on 18 Dec 2026; not built) | Number of repayments, final repayment adjustment, total repayments, total interest | AC-10 to AC-14, AC-17 (added later)      |
 
 ## Inputs and validation
 
@@ -28,37 +29,44 @@ The screen may show the term in years, as bank calculators do, but the API takes
 
 ## Acceptance criteria
 
+In EARS form, one behaviour each (rewritten 22 Dec 2026 without changing the behaviour, except where marked). The
+figures for each case are in the worked examples and test cases in [test-cases.md](test-cases.md).
+
 **Part 1: monthly repayment**
 
-- **AC-1** Given $25,000 at 6.5% p.a. over 48 months, when I request a repayment estimate, then the monthly
-  repayment is $592.87.
-- **AC-2** Given $300,000 at 6.59% p.a. over 360 months, then the monthly repayment is $1,914.00.
-- **AC-3** Given an interest rate of 0%, then the monthly repayment is the amount divided by the term, rounded to
-  cents: $10,000 over 12 months gives $833.33.
-- **AC-4** Given an exact repayment that ends in a half cent or more, then it is rounded up to the next cent; below
-  a half cent, it is rounded down.
-- **AC-5** Given any missing input, then the response is 400 as a problem detail naming the field.
-- **AC-6** Given an amount of 0 or less, then 400. Given $600,000, which is above the loan application limit, the
-  estimate is still returned. Given an amount whose monthly repayment rounds to $0.00 ($1 over 360 months, or $0.01
-  over 6 months), then 400 with a detail saying the amount is too small for the term. Given $100,000,000.00, the
-  estimate is returned; given $100,000,000.01, then 400. *(Upper limit added 14 Dec 2026; it had none.)*
-- **AC-7** Given a rate below 0 or above 25, then 400. Exactly 0 and 25 are accepted.
-- **AC-8** Given a term below 6 or above 360, or not a whole number, then 400. Exactly 6 and 360 are accepted.
-- **AC-9** Given an amount or rate with more than 2 decimal places, then 400.
-- **AC-15** Given an amount or rate written with a huge exponent, such as `1E999999999`, then 400 at once: a short
-  input never costs more than a moment of processing. *(Added 14 Dec 2026, after the security review.)*
+- **AC-1** When a client requests a repayment estimate with a valid amount, rate and term, the system shall return
+  the monthly repayment of a principal and interest loan paid monthly in arrears.
+- **AC-2** While the rate is above 0%, however small, the system shall calculate the monthly repayment with the
+  repayment formula (D-1).
+- **AC-3** While the rate is 0%, the system shall calculate the monthly repayment as the amount divided by the term.
+- **AC-4** The system shall round the monthly repayment to cents: an exact repayment that ends in half a cent or more
+  up, and one below half a cent down.
+- **AC-5** If a required input is missing, then the system shall respond 400 with a problem detail naming the field.
+- **AC-6** If the amount is less than $0.01 or more than $100,000,000.00, then the system shall respond 400 with a
+  problem detail naming `amount`. *(Upper limit added 14 Dec 2026; it had none. Naming the field added 22 Dec
+  2026, as D-7 and the tests already required.)*
+- **AC-7** If the rate is below 0 or above 25, then the system shall respond 400 with a problem detail naming
+  `annualRate`. *(Naming the field added 22 Dec 2026, as D-7 and the tests already required.)*
+- **AC-8** If the term is not a whole number from 6 to 360, then the system shall respond 400 with a problem detail
+  naming `termMonths`. *(Naming the field added 22 Dec 2026, as D-7 and the tests already required.)*
+- **AC-9** If the amount or the rate has more than 2 decimal places, then the system shall respond 400 with a problem
+  detail naming the field. *(Naming the field added 22 Dec 2026, as D-7 and the tests already required.)*
+- **AC-15** If the amount or the rate is written with a huge exponent, such as `1E999999999`, then the system shall
+  respond 400 at once. *(Added 14 Dec 2026, after the security review.)*
+- **AC-16** If the monthly repayment rounds to $0.00, then the system shall respond 400 with a problem detail saying
+  the amount is too small for the term. *(Split out of AC-6 on 22 Dec 2026.)*
 
 **Part 2: totals and final repayment**
 
-- **AC-10** Given any valid input, then the number of repayments equals `termMonths`.
-- **AC-11** Given $25,000 at 6.5% over 48 months, then the final repayment is $593.09, total repayments are
-  $28,457.98 and total interest is $3,457.98.
-- **AC-12** Given 0% interest, then total interest is $0.00 and total repayments equal the amount exactly;
-  $1,000 over 6 months is five repayments of $166.67 and a final repayment of $166.65.
-- **AC-13** For every worked example, monthly repayment × (n − 1) + final repayment = total repayments, and total
-  repayments − amount = total interest, to the cent.
-- **AC-14** Given an amount that would be repaid before the last month, so the final repayment is zero or less
-  ($100 at 0% over 360 months), then 400 with a detail saying the amount is too small for the term.
+- **AC-10** When the system returns an estimate, it shall return the number of repayments, equal to `termMonths`.
+- **AC-11** When the system returns an estimate, it shall return the final repayment: the balance left after the
+  other repayments, with each month's interest rounded to cents, plus that month's interest (D-3).
+- **AC-12** While the rate is 0%, the system shall return total repayments equal to the amount.
+- **AC-13** The system shall return total repayments equal to the monthly repayment × (n − 1) + the final repayment.
+- **AC-14** If the final repayment would be zero or less, then the system shall respond 400 with a problem detail
+  saying the amount is too small for the term.
+- **AC-17** The system shall return total interest equal to total repayments − the amount. *(Split out of AC-13 on 22
+  Dec 2026.)*
 
 ## Out of scope
 
