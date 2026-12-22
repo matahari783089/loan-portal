@@ -412,3 +412,8 @@ should stay and if they take a long time, they can be queued to the end."
 Time: planned 3 h 10 min; active 1 h 38 min (from `scripts/session-time.jsh`, span 09:53-14:46), plus test runs in
 IntelliJ and reading. About an hour went to waiting for the usage limit to reset.
 Cost: Pro subscription.
+
+## Day 6 – Tue 22 Dec – Skills
+Goal / done when: the project's skills run as real slash commands from a session started on `C:\dev\loan-portal`;
+two new skills, `tests-from-acceptance-criteria` and `money-and-rounding`, are committed and the agent picks them up on
+LP-3 without being told; and LP-2 accepts a signature recorded before 11:00 Sydney time with that day's date.

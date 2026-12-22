@@ -35,6 +35,8 @@
       "PowerShell(git remote -v)",
       "PowerShell(git check-ignore *)",
 
+      "Bash(gh pr create *)",
+      "PowerShell(gh pr create *)",
       "Bash(gh pr view *)",
       "Bash(gh pr list *)",
       "Bash(gh pr status *)",
@@ -59,10 +61,8 @@
       "PowerShell(gh auth status)"
     ],
     "ask": [
-      "Bash(gh pr create *)",
       "Bash(gh pr merge *)",
       "Bash(gh pr close *)",
-      "PowerShell(gh pr create *)",
       "PowerShell(gh pr merge *)",
       "PowerShell(gh pr close *)"
     ],
