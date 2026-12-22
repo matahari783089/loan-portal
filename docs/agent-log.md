@@ -454,3 +454,19 @@ tests. If acs change, the tests should, too. All specs files should sync, and so
 Time: planned 3 h 15 min; active 3 h 15 min (from `scripts/session-time.jsh`, span 09:57-13:38), plus test runs in
 IntelliJ and reading the pull requests. On plan.
 Cost: Pro subscription.
+
+## Day 7 – Tue 22 Dec – Subagents (LP-4 part 1: roles)
+Goal / done when: two project subagents are committed, a read-only `code-reviewer` and a `test-writer` that writes
+tests from acceptance criteria only; ArchUnit tests fail the build when an `AGENTS.md` architecture rule is broken;
+the LP-4 roles spec (Lending officer, Assessor, Manager and a read-only role for other systems) is approved before
+any code; every endpoint enforces those roles, with the tests written by `test-writer`; and the reviewer subagent
+found at least one real issue before my own review and the merge.
+
+What I asked the agent to do:
+
+What it got wrong (and how I caught it):
+
+Prompt or command worth keeping:
+
+Time:
+Cost: Pro subscription.

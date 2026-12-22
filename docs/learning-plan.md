@@ -616,6 +616,10 @@ queued on 18 Dec 2026 so that both applications run sooner.
 
 - [ ] **10 min**: Plan
 - [ ] **50 min**: Run `/security-review`. Triage each finding (real, false positive, accepted risk); fix the real ones.
+- [ ] **15 min**: Subagent `.claude/agents/security-reviewer.md`, read-only like `code-reviewer`: checks a diff for
+  missing role checks, unbounded or unsafe input, personal data or secrets in logs and responses, and vulnerable
+  dependencies, with a severity and a location for each finding. Run it on the same code as `/security-review` and
+  compare. (Moved from Day 7 on 22 Dec 2026 at your request.)
 - [ ] **20 min**: Agent drafts a STRIDE threat model of the loan workflow; keep what's useful in `docs/security.md`.
 - [ ] **20 min**: Structured security-event logging for the SOC: the events and fields in `docs/security-operations.md` (logins, access denied, approvals, exports), JSON, no secrets or excess personal data. Test that an access-denied attempt is logged.
 - [ ] **60 min**: Add CycloneDX SBOM to the Maven build, Trivy scans (file system and image) and gitleaks, runnable with one script.
