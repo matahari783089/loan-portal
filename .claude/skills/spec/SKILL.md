@@ -26,4 +26,7 @@ $ARGUMENTS
    end.
 5. **Review:** run `/check-rules` on the spec folder, fix what it finds, and show its report.
 6. **Stop for approval.** Summarise the spec in a few lines, list any open questions, and wait. Don't write tests or
-   code, and don't commit.
+   code, and don't commit before the user approves. Once they do, commit the spec by following steps 1 to 4 of
+   `.claude/skills/commit/SKILL.md`, then stage, check the branch again and run `git commit -F <file>` without waiting
+   for approval; push, and open the ticket's pull request with `gh pr create --body-file <file>`, or add to the one
+   already open for it today (CHG-23).

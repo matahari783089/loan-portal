@@ -26,4 +26,6 @@ Commit the changes above, following `AGENTS.md`. Extra context from the user: $A
    directory: work out its full path first, because the Write tool doesn't expand `$TEMP`.
 5. **Show and wait:** show the message and `git status --short`, and ask the user to approve. On approval, stage the
    files, check the branch again, and run `git commit -F <file>` (PowerShell drops inner quotes, so never `-m`;
-   INC-12, INC-20). Never push.
+   INC-12, INC-20). Never push. This wait is for a commit the user starts by hand with `/commit`; `/spec` and
+   `/new-endpoint` follow steps 1 to 4 and then commit without it, because the pull request is the review point
+   (CHG-23).
