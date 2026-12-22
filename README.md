@@ -77,12 +77,13 @@ Statuses, actions and rules are in
 diagram is in [`docs/architecture.md`](docs/architecture.md).
 
 A daily job expires applications left unchanged as a Draft or Withdrawn, and expired ones are left out of the
-list. Its settings are in `application.properties`:
+list. Its settings, and the lender's time zone, are in `application.properties`:
 
-| Property                  | Default       | Meaning                                                          |
-|---------------------------|---------------|------------------------------------------------------------------|
-| `loanportal.expiry.cron`  | `0 0 2 * * *` | When the job runs, in UTC (Spring cron, six fields from seconds) |
-| `loanportal.expiry.after` | `P30D`        | How long an application stays unchanged first (ISO-8601)         |
+| Property                  | Default            | Meaning                                                                                                                           |
+|---------------------------|--------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `loanportal.time-zone`    | `Australia/Sydney` | The lender's time zone: of today's date, event dates and the job's cron; times stay UTC. An unknown zone stops the app at startup |
+| `loanportal.expiry.cron`  | `0 0 3 * * *`      | When the job runs, in the lender's time zone (Spring cron, six fields from seconds)                                               |
+| `loanportal.expiry.after` | `P30D`             | How long an application stays unchanged first (ISO-8601)                                                                          |
 
 Repayment estimate (query parameters; nothing is stored):
 

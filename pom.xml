@@ -149,7 +149,9 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
-					<argLine>-javaagent:${org.mockito:mockito-core:jar}</argLine>
+					<!-- The JVM's default zone is UTC on every machine, as on the server, so a date taken without the Clock
+					     fails on a developer's machine too (LP-2 D-20, ADR 0007). -->
+					<argLine>-javaagent:${org.mockito:mockito-core:jar} -Duser.timezone=UTC</argLine>
 				</configuration>
 			</plugin>
 			<plugin>

@@ -54,7 +54,7 @@ Each small enough for one agent session, started with this spec and the task. Te
   `status`. Then the README API table (the list's row says newest first and the `status` parameter), a "List by
   status" request with tests in the Postman loan-applications collection, and `CHANGELOG.md`, which says the list's
   order changed for existing callers.
-- [ ] 7. Business dates in the lender's time zone (D-20, INC-37), Day 6. No API change. First a compile skeleton:
+- [x] 7. Business dates in the lender's time zone (D-20, INC-37), Day 6. No API change. First a compile skeleton:
   `ClockConfiguration.clock` takes the zone from `loanportal.time-zone` but still returns a UTC clock, and the
   property is added; the INC-36 test in `ClockConfigurationTest` passes `Australia/Sydney` to it and keeps checking
   whole microseconds. Then the tests, failing first: TC-38.1 (the context's `Clock`) and TC-28.8 (the expiry cron and
@@ -65,13 +65,23 @@ Each small enough for one agent session, started with this spec and the task. Te
   rule, and TC-38.1 is the one that shows the fix. Then the code: the clock in the configured zone, the cron
   `0 0 3 * * *`, and `zone = "${loanportal.time-zone}"` on the job. For AC-39, the skeleton's `ZoneId` binding
   may already be enough; if TC-39.1 shows its error doesn't name `loanportal.time-zone`, the zone is bound through
-  a `@ConfigurationProperties` record (`loanportal`), whose binding errors name the property. Then ADR 0007, the business time zone, which supersedes ADR
-  0006's cron in UTC and ends with a cited Caveats section (CHG-14), and a dated caveat in ADR 0006 pointing to it;
-  `architecture.md` ("Logging, audit and time" and the scheduled jobs paragraph); the property comments in
-  `application.properties`; the README's settings table (the cron's new default and a `loanportal.time-zone` row);
-  and `CHANGELOG.md`.
+  a `@ConfigurationProperties` record (`loanportal`), whose binding errors name the property. Then, at the user's
+  request, the JVM's default zone pinned to UTC in `main()` and Surefire's `argLine`, with TC-38.4 and TC-38.5 in
+  `BusinessTimeZoneTest`. Then ADR 0007, the
+  business time zone, which supersedes ADR 0006's cron in UTC and ends with a cited Caveats section (CHG-14), and
+  a dated caveat in ADR 0006 pointing to it; `architecture.md` ("Logging, audit and time" and the scheduled jobs
+  paragraph); the property comments in `application.properties`; the README's settings table (the cron's new
+  default and a `loanportal.time-zone` row); and `CHANGELOG.md`.
 
 ## Implementation notes
+
+- Task 7: against the skeleton, exactly TC-38.1, TC-28.8 and TC-39.1 failed (3 of 294); TC-38.2 and TC-38.3 passed
+  at once, as expected. TC-39.1 showed that `@Value` binding of a `ZoneId` stops the app but its error only says
+  "Unknown time-zone ID: Australia/Sidney", without the setting, so the zone is bound through the
+  `@ConfigurationProperties` record `LoanPortalProperties`, as planned. `ClockConfiguration.inZone` builds the clock,
+  so the INC-36 test checks the same construction as the bean. With the code, all 296 tests passed, TC-39.1 among
+  them, so the binding error names the setting. That run went through Surefire, whose reports show
+  `user.timezone=UTC` from the `argLine`; whether IntelliJ's own JUnit runner passes the `argLine` is not checked.
 
 - Task 6: the regenerated interface changed an existing method, so the tests needed a skeleton to compile against:
   the controller passing `status` on, the service ignoring it, and the query. Against it, exactly TC-34.3 and TC-36.1

@@ -231,7 +231,10 @@ stateDiagram-v2
   TC-39.1 confirms that the error names the setting. An instant doesn't depend on a clock's zone, so every
   stored and returned time stays UTC (the mapper returns times in UTC); what changes is each date taken from the
   clock: today, for `signedOn` (D-13), and the date of the latest `SEND_CONTRACT`. The expiry job's cron runs in the
-  same zone (D-16). Expiry's 30 days are measured between instants, so they don't change. Why not UTC: in UTC, a
+  same zone (D-16). Expiry's 30 days are measured between instants, so they don't change. Nothing else may take
+  the time or the zone (TC-38.4), and the JVM's default zone is pinned to UTC, in `main()` and in Surefire's
+  `argLine`, so a date taken without the `Clock` is wrong on a developer's machine in Sydney too, not only on a UTC
+  server (TC-38.5; added on 22 Dec 2026 at the user's request). Why not UTC: in UTC, a
   signature recorded before 11:00 Sydney time in summer (10:00 in winter) and dated that day is rejected as in the
   future, and a contract sent then is dated the day before (INC-37).
 

@@ -40,7 +40,7 @@ public class ApplicationExpiryJob {
 		this.after = Duration.parse(after);
 	}
 
-	@Scheduled(cron = "${loanportal.expiry.cron}", zone = "UTC")
+	@Scheduled(cron = "${loanportal.expiry.cron}", zone = "${loanportal.time-zone}")
 	public void run() {
 		Instant cutoff = Instant.now(this.clock).minus(this.after);
 		List<Long> due = this.repository.findIdsDueToExpire(LoanApplicationService.STATUSES_THAT_EXPIRE, cutoff);

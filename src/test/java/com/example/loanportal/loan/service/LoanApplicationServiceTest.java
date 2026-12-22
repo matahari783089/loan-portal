@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -270,6 +271,24 @@ class LoanApplicationServiceTest {
 		assertThatExceptionOfType(InvalidActionInputException.class)
 			.isThrownBy(() -> this.service.act(42L, new ActionRequest(LoanAction.RECORD_SIGNATURE, null, null,
 					LocalDate.of(2026, 12, 9), "CT-1001")));
+		then(this.history).should(never()).save(any());
+	}
+
+	@Test
+	@DisplayName("TC-38.3 The contract-sent date is the Sydney date, so a signature dated the UTC day before is rejected")
+	void contractSentDateIsTheSydneyDate() {
+		// Sent 23 Dec 08:00 in Sydney, which is 22 Dec 21:00 UTC; now 23 Dec 10:00 in Sydney (INC-37).
+		Clock sydney = Clock.fixed(Instant.parse("2026-12-22T23:00:00Z"), ZoneId.of("Australia/Sydney"));
+		LoanApplicationService inSydney = new LoanApplicationService(this.repository, this.history,
+				new LoanWorkflow(List.of(), sydney), Mappers.getMapper(LoanApplicationMapper.class), sydney);
+		stored(LoanStatus.CONTRACT_SENT, change(LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT,
+				StatusChangeAction.SEND_CONTRACT, Instant.parse("2026-12-22T21:00:00Z")));
+
+		assertThatExceptionOfType(InvalidActionInputException.class)
+			.isThrownBy(() -> inSydney.act(42L, new ActionRequest(LoanAction.RECORD_SIGNATURE, null, null,
+					LocalDate.of(2026, 12, 22), "CT-1001")))
+			.satisfies(ex -> assertThat(ex.getBody().getDetail()).contains("signedOn")
+				.contains("before the contract was sent on 2026-12-23"));
 		then(this.history).should(never()).save(any());
 	}
 

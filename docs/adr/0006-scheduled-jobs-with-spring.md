@@ -87,3 +87,9 @@ The top issues to watch, and what this project does about each:
 - **Every instance runs every job.** Harmless for the data, as above, but repeated work: add ShedLock before running a
   second instance. ShedLock brings its own caveat: a lock held by an instance that dies stays until `lockAtMostFor`
   expires, so jobs pause until then, and its README says to set that "much longer than normal execution time".
+
+Added 22 Dec 2026 (CHG-16):
+
+- **The cron no longer runs in UTC.** The decision's "the cron runs in UTC" is superseded by
+  [ADR 0007](0007-business-time-zone.md): every job's cron runs in the lender's time zone, `loanportal.time-zone`,
+  so a job's time can fall in a daylight-saving change. The expiry job runs at 03:00 for that reason (LP-2 D-16).
