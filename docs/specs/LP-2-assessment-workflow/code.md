@@ -54,6 +54,22 @@ Each small enough for one agent session, started with this spec and the task. Te
   `status`. Then the README API table (the list's row says newest first and the `status` parameter), a "List by
   status" request with tests in the Postman loan-applications collection, and `CHANGELOG.md`, which says the list's
   order changed for existing callers.
+- [ ] 7. Business dates in the lender's time zone (D-20, INC-37), Day 6. No API change. First a compile skeleton:
+  `ClockConfiguration.clock` takes the zone from `loanportal.time-zone` but still returns a UTC clock, and the
+  property is added; the INC-36 test in `ClockConfigurationTest` passes `Australia/Sydney` to it and keeps checking
+  whole microseconds. Then the tests, failing first: TC-38.1 (the context's `Clock`) and TC-28.8 (the expiry cron and
+  the zone of its `@Scheduled`) in `LoanPortalApplicationTests`; TC-38.2 in `LoanWorkflowTest` and TC-38.3 in
+  `LoanApplicationServiceTest`, each with a fixed clock in Sydney time; TC-39.1 in `ClockConfigurationTest`, with
+  Spring Boot's `ApplicationContextRunner` on `ClockConfiguration` and the misspelt zone. TC-38.2 and TC-38.3 are
+  expected to pass at once, as the workflow and service already take dates in the clock's zone: they guard the
+  rule, and TC-38.1 is the one that shows the fix. Then the code: the clock in the configured zone, the cron
+  `0 0 3 * * *`, and `zone = "${loanportal.time-zone}"` on the job. For AC-39, the skeleton's `ZoneId` binding
+  may already be enough; if TC-39.1 shows its error doesn't name `loanportal.time-zone`, the zone is bound through
+  a `@ConfigurationProperties` record (`loanportal`), whose binding errors name the property. Then ADR 0007, the business time zone, which supersedes ADR
+  0006's cron in UTC and ends with a cited Caveats section (CHG-14), and a dated caveat in ADR 0006 pointing to it;
+  `architecture.md` ("Logging, audit and time" and the scheduled jobs paragraph); the property comments in
+  `application.properties`; the README's settings table (the cron's new default and a `loanportal.time-zone` row);
+  and `CHANGELOG.md`.
 
 ## Implementation notes
 

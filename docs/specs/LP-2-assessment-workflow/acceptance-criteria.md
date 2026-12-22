@@ -3,8 +3,11 @@
 **Status:** Implemented (Draft → Approved → Implemented); the status history through the API (AC-32, AC-33, D-18,
 TC-32.1 to TC-33.1, task 5) was added on 18 Dec 2026, and the list filtered by status, newest first (AC-34 to AC-37,
 D-19, P-7, TC-34.1 to TC-37.1, task 6) on 22 Dec 2026; D-19 was revised that day, with the user's approval, to use
-one query for both lists, and AC-37 makes the list newest first, at the user's request. The status applies to all
-four files in this folder. Related:
+one query for both lists, and AC-37 makes the list newest first, at the user's request. **Approved:** business
+dates in the lender's time zone (AC-38, AC-39, D-13 and D-16 revised, D-20 and ADR 0007, TC-28.8, TC-38.1 to
+TC-39.1, task 7), added on 22 Dec 2026 for INC-37 and approved by the user that day, with the expiry job at 03:00
+rather than the plan's 02:00 and AC-39's startup check, both at the user's request. The status applies to all four
+files in this folder. Related:
 [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-2.
 
 ## User story
@@ -169,6 +172,13 @@ assessor's work queue in LP-10)
   today the list is oldest first; changed on 22 Dec 2026 at the user's request, as no one reads this data oldest
   first.)
 
+**Business dates** (Behaviour change: today every date is taken in UTC; added on 22 Dec 2026 for INC-37)
+
+- **AC-38** The system shall take today's date, and the date of an event such as sending the contract, in the
+  lender's time zone, Australia/Sydney. (Times it returns stay in UTC, as AC-32 says.)
+- **AC-39** If the lender's time zone setting isn't a known time zone, then the system shall refuse to start, with
+  an error naming the setting.
+
 **Existing data**
 
 - **AC-27** When the database is migrated, the system shall keep existing applications: Submitted stays Submitted,
@@ -176,6 +186,7 @@ assessor's work queue in LP-10)
 
 ## Out of scope
 
+- A time zone per customer, broker or branch: the lender works in one time zone (D-20).
 - Checking that the caller has the action's role, that an applicant owns the application, and recording which user
   acted: LP-4.
 - The conditions themselves: credit check (LP-23), affordability (LP-20), valuation (LP-6), manager approval above
