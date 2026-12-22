@@ -23,10 +23,16 @@ The same day the user approved one addition to the design after the spec's appro
   Done 22 Dec 2026, with two changes: the filter chain lets every request through rather than throwing, so the
   existing tests run until task 4, and the three controller tests import `SecurityConfiguration`, without which
   Spring Security's default answers 401. The user's run: 2116 tests, no failures.
-- [ ] 3. `test-writer`: TC-1.1 to TC-6.1, TC-10.1, TC-10.2, TC-12.1 and P-1 (`@WebMvcTest` with the security
+- [x] 3. `test-writer`: TC-1.1 to TC-6.1, TC-10.1, TC-10.2, TC-12.1 and P-1 (`@WebMvcTest` with the security
   configuration imported, and plain tests of the decoder and converter); they fail against the skeleton.
+  Done 22 Dec 2026: 24 tests in `SecurityConfigurationTest`, `EndpointAccessTest` and `EndpointAccessPropertiesTest`,
+  with tokens signed by a key generated in the test (`TestTokens`, `TestSecurityConfiguration`); the three controller
+  tests sign in as a lending officer. The user's run: 2148 tests, 20 failing as predicted and the 4 for allowed roles
+  and the public estimate passing. Task 4 adds the one method that builds the decoder (D-2), and the tests use it.
 - [ ] 4. `SecurityConfiguration`: the "Access" table, public and denied-by-default paths, the decoder with its
-  validators on the `Clock`, the role converter, and 401 and 403 as problem details (D-1 to D-5, D-7).
+  validators on the `Clock`, the role converter, and 401 and 403 as problem details (D-1 to D-5, D-7). The decoder
+  is built in one method that takes its key source (D-2); `TestTokens.decoder()` and `TestSecurityConfiguration` then
+  call it with the test key instead of building their own, and no expected value changes.
 - [ ] 5. `test-writer`: TC-7.1 to TC-9.1, TC-11.1 and P-2 (Mockito service tests, except TC-8.3, a
   `@WebMvcTest` of the 403 problem detail); then the action role check in
   `LoanApplicationService.perform` with `CurrentUser` and `ActionNotPermittedException`, handled by
