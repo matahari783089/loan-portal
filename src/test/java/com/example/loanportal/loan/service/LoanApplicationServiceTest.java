@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -177,18 +179,34 @@ class LoanApplicationServiceTest {
 	@Test
 	@DisplayName("TC-31.1 The list asks the repository for every application except Expired ones")
 	void listLeavesOutExpired() {
-		given(this.repository.findByStatusNotOrderByIdAsc(LoanStatus.EXPIRED))
+		given(this.repository.findInStatuses(EnumSet.complementOf(EnumSet.of(LoanStatus.EXPIRED))))
 			.willReturn(List.of(existing(LoanStatus.DRAFT)));
 
-		assertThat(this.service.listLoanApplications()).extracting(LoanApplicationResponse::getStatus)
+		assertThat(this.service.listLoanApplications(null)).extracting(LoanApplicationResponse::getStatus)
 			.containsExactly(com.example.loanportal.api.model.LoanStatus.DRAFT);
 	}
 
 	@Test
 	void listReturnsEmptyListWhenThereAreNoApplications() {
-		given(this.repository.findByStatusNotOrderByIdAsc(LoanStatus.EXPIRED)).willReturn(List.of());
+		given(this.repository.findInStatuses(EnumSet.complementOf(EnumSet.of(LoanStatus.EXPIRED)))).willReturn(List.of());
 
-		assertThat(this.service.listLoanApplications()).isEmpty();
+		assertThat(this.service.listLoanApplications(null)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("TC-34.3 The list of On hold applications asks the repository for On hold, and is empty when there are none")
+	void listByStatusAsksTheRepositoryForThatStatus() {
+		assertThat(this.service.listLoanApplications(com.example.loanportal.api.model.LoanStatus.ON_HOLD)).isEmpty();
+
+		then(this.repository).should().findInStatuses(EnumSet.of(LoanStatus.ON_HOLD));
+	}
+
+	@Test
+	@DisplayName("TC-36.1 The list of Expired applications is empty, without asking the repository")
+	void listOfExpiredIsEmptyWithoutAQuery() {
+		assertThat(this.service.listLoanApplications(com.example.loanportal.api.model.LoanStatus.EXPIRED)).isEmpty();
+
+		then(this.repository).shouldHaveNoInteractions();
 	}
 
 	// ---- Actions: the change and its history (AC-5 to AC-16, AC-25) ----
@@ -253,6 +271,24 @@ class LoanApplicationServiceTest {
 		assertThatExceptionOfType(InvalidActionInputException.class)
 			.isThrownBy(() -> this.service.act(42L, new ActionRequest(LoanAction.RECORD_SIGNATURE, null, null,
 					LocalDate.of(2026, 12, 9), "CT-1001")));
+		then(this.history).should(never()).save(any());
+	}
+
+	@Test
+	@DisplayName("TC-38.3 The contract-sent date is the Sydney date, so a signature dated the UTC day before is rejected")
+	void contractSentDateIsTheSydneyDate() {
+		// Sent 23 Dec 08:00 in Sydney, which is 22 Dec 21:00 UTC; now 23 Dec 10:00 in Sydney (INC-37).
+		Clock sydney = Clock.fixed(Instant.parse("2026-12-22T23:00:00Z"), ZoneId.of("Australia/Sydney"));
+		LoanApplicationService inSydney = new LoanApplicationService(this.repository, this.history,
+				new LoanWorkflow(List.of(), sydney), Mappers.getMapper(LoanApplicationMapper.class), sydney);
+		stored(LoanStatus.CONTRACT_SENT, change(LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT,
+				StatusChangeAction.SEND_CONTRACT, Instant.parse("2026-12-22T21:00:00Z")));
+
+		assertThatExceptionOfType(InvalidActionInputException.class)
+			.isThrownBy(() -> inSydney.act(42L, new ActionRequest(LoanAction.RECORD_SIGNATURE, null, null,
+					LocalDate.of(2026, 12, 22), "CT-1001")))
+			.satisfies(ex -> assertThat(ex.getBody().getDetail()).contains("signedOn")
+				.contains("before the contract was sent on 2026-12-23"));
 		then(this.history).should(never()).save(any());
 	}
 

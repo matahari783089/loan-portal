@@ -81,9 +81,9 @@ class LoanApplicationControllerUnitTest {
 
 	@Test
 	void listReturnsOkWithServiceResult() {
-		given(this.service.listLoanApplications()).willReturn(List.of(RESPONSE));
+		given(this.service.listLoanApplications(null)).willReturn(List.of(RESPONSE));
 
-		ResponseEntity<List<LoanApplicationResponse>> result = this.controller.listLoanApplications();
+		ResponseEntity<List<LoanApplicationResponse>> result = this.controller.listLoanApplications(null);
 
 		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
 		assertThat(result.getBody()).containsExactly(RESPONSE);

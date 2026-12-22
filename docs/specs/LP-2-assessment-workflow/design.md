@@ -14,7 +14,10 @@ The workflow's shape, one transition table rather than the State pattern or a st
 `architecture.md` gets a state diagram of the statuses and actions. Later features plug into this workflow rather
 than changing it: conditions (LP-23, LP-20, LP-6, LP-4), role and ownership checks (LP-4), and events that replace
 the manual actions (LP-8, LP-19). No new service or external system is needed. Reading the history through the API
-(D-18) makes it the audit trail that other systems and auditors read, ahead of LP-4's full audit log.
+(D-18) makes it the audit trail that other systems and auditors read, ahead of LP-4's full audit log. The business
+time zone (D-20) is a cross-cutting decision, so it gets its own ADR 0007. It changes `architecture.md`'s rule that
+every time is UTC, which stays true of stored and returned times, and supersedes the one line of ADR 0006's decision
+that runs the cron in UTC; 0006 gets a dated caveat pointing to 0007, as an accepted ADR's decision isn't edited.
 
 ## Status flow
 
@@ -123,13 +126,17 @@ stateDiagram-v2
   start afresh on the new Draft: nothing is carried over but the details.
 - **D-16 Expiry** (AC-28, AC-29). `loan_application` gets `last_changed_at`, set when the application is created,
   when its details change and on every status change. An `ApplicationExpiryJob` in `loan.service` runs daily
-  (`@Scheduled`, cron `loanportal.expiry.cron`, default 02:00 UTC) and finds the Draft and Withdrawn applications
+  (`@Scheduled`, cron `loanportal.expiry.cron`, default 03:00 in the business time zone, D-20; until 22 Dec 2026,
+  02:00 UTC) and finds the Draft and Withdrawn applications
   whose `last_changed_at` is at least `loanportal.expiry.after` (default `P30D`, one setting for both) before now,
   from the `Clock`. It expires each through `LoanWorkflow` with `EXPIRE`, in its own transaction, so one failure
   doesn't stop the others; the transaction checks the application again, so one changed since the search is skipped.
   Why `@Scheduled` rather than Quartz, and when to revisit, is [ADR 0006](../../adr/0006-scheduled-jobs-with-spring.md).
   `EXPIRE` is internal: `options()` doesn't list it, and `api.yml`'s action enum leaves it out, so the API rejects it
-  with 400 (AC-29).
+  with 400 (AC-29). Not 02:00 Sydney time: that hour is skipped on the night the clocks go forward and comes twice on
+  the night they go back, and Spring's `CronExpression` (7.0.10) then skips the run (3 Oct 2027) or runs it twice
+  (4 Apr 2027); at 03:00 it runs once each night (checked on 22 Dec 2026 by calling `CronExpression.next` in jshell
+  across both nights, in Australia/Sydney). Either would be harmless (ADR 0006), but a missed day is a day late.
 - **D-17 Expired out of view** (AC-31). `GET /api/loanApplications` leaves out `EXPIRED` applications;
   `GET /api/loanApplications/{id}` still returns one, for support and audit.
 
@@ -170,6 +177,23 @@ stateDiagram-v2
   backwards, already gives that order. The service checks
   that the application exists and reads its rows in one read-only transaction; the mapper converts each row, so the
   entity stays in the service layer. No query parameters: see Non-functional.
+- **D-19 The list filtered by status** (AC-34 to AC-37). `GET /api/loanApplications` gets an optional query
+  parameter `status`, of the existing `LoanStatus` schema in `api.yml`, so the generated
+  `listLoanApplications(LoanStatus status)` takes the API's enum and the controller method changes with it (a compile
+  error until it does). Both lists use one repository query, `findInStatuses(statuses)`, a JPQL `@Query` (`where
+  a.status in :statuses order by a.id desc`) that replaces the derived `findByStatusNotOrderByIdAsc`, so the two lists
+  can't drift apart. Newest first by `id`, the order the applications were created, like the history (D-18), and
+  unlike `created_at`, which two rows can share (AC-37). The service, like the API, takes an optional status and
+  decides which statuses to ask for: without one, every status except Expired, worked out from the enum so a status
+  added later is listed too (D-17); with one, just that status, in the same order. The mapper converts the API's
+  `LoanStatus` to the entity's by constant name. For `EXPIRED` the service returns an empty list without querying
+  (AC-36): the enum keeps `EXPIRED` because responses use it, so the rule lives in the service.
+  A value that isn't a constant of the enum, such as the old `APPROVED` or lower-case `submitted`, is expected to fail
+  conversion before the controller method runs and be a 400 (AC-35); TC-35.1 and TC-35.2 confirm it, and whether
+  Spring's own detail names `status`. If it doesn't, `ApiExceptionHandler` names it and the allowed values, as it does
+  for invalid parameters. One status at a time is what the assessor's work queue (LP-10) needs: Submitted, then In
+  assessment; more than one, other filters, paging and a sort parameter are out of scope, though the query already
+  takes a set.
 
 ## Reasons, evidence and history
 
@@ -188,9 +212,10 @@ stateDiagram-v2
 | `WITHDRAW`                   | optional | `NO_LONGER_NEEDED`, `ANOTHER_LENDER`, `CHANGED_CIRCUMSTANCES`, `OTHER`                                   |
 | (migration only)             |          | `MIGRATED`                                                                                               |
 
-- **D-13 Signature evidence** (AC-11, AC-24). `RECORD_SIGNATURE` requires `signedOn` and `documentReference`, stored
-  in its history row. `signedOn` may not be later than today (from the `Clock`) or earlier than the date of the
-  latest `SEND_CONTRACT` entry. LP-8 later fills both from the e-signature provider's event.
+- **D-13 Signature evidence** (AC-11, AC-24, AC-38). `RECORD_SIGNATURE` requires `signedOn` and `documentReference`,
+  stored in its history row. `signedOn` may not be later than today (from the `Clock`) or earlier than the date of
+  the latest `SEND_CONTRACT` entry, both in the business time zone (D-20; revised on 22 Dec 2026, when both were
+  UTC). LP-8 later fills both from the e-signature provider's event.
 - **D-14 Roles** (AC-25). Each action declares its role in the transition table, and the history records it as
   `actor_role`. Actions done by hand until LP-8 and LP-19 are Assessor actions; those features record their events
   with the System role. `EXPIRE` is always System: only the expiry job does it. Nothing checks the caller's role until
@@ -200,6 +225,18 @@ stateDiagram-v2
   the expiry job, the `loan_status_change` table and the new statuses; maps `APPROVED` to `CREDIT_APPROVED` and
   `REJECTED` to `DECLINED`; and writes one history row per existing application (from none to its status, action
   `MIGRATED`, role System, and reason code `MIGRATED` for the declined ones).
+- **D-20 Business time zone** (AC-38, AC-39, AC-28). One setting, `loanportal.time-zone` (default
+  `Australia/Sydney`, where the lender works), is the zone of the application's `Clock`. It is bound as a `ZoneId`,
+  so a value that isn't a known zone stops the app at startup rather than at the first date it takes (AC-39);
+  TC-39.1 confirms that the error names the setting. An instant doesn't depend on a clock's zone, so every
+  stored and returned time stays UTC (the mapper returns times in UTC); what changes is each date taken from the
+  clock: today, for `signedOn` (D-13), and the date of the latest `SEND_CONTRACT`. The expiry job's cron runs in the
+  same zone (D-16). Expiry's 30 days are measured between instants, so they don't change. Nothing else may take
+  the time or the zone (TC-38.4), and the JVM's default zone is pinned to UTC, in `main()` and in Surefire's
+  `argLine`, so a date taken without the `Clock` is wrong on a developer's machine in Sydney too, not only on a UTC
+  server (TC-38.5; added on 22 Dec 2026 at the user's request). Why not UTC: in UTC, a
+  signature recorded before 11:00 Sydney time in summer (10:00 in winter) and dated that day is rejected as in the
+  future, and a contract sent then is dated the day before (INC-37).
 
 ## Security and privacy
 
@@ -214,10 +251,14 @@ stateDiagram-v2
 - **Input limits and abuse:** `action` and `reasonCode` are enums and every text field is bounded, so every request
   has a small, fixed cost. Reading the history takes only the path `id`, an `int64`; anything else is a 400. Its
   answer grows with the number of status changes (see Non-functional). An action changes at most one row and writes
-  one history row; `REINSTATE` adds one row, at most once per application.
+  one history row; `REINSTATE` adds one row, at most once per application. The list's `status` (D-19) is an enum of
+  11 values, so it adds no unbounded input; it only narrows the list, and shows nothing the list without it doesn't
+  already show to any caller until LP-4.
 - **Logging and audit:** each status change is logged at INFO with the application ID, the action and the statuses,
   without the reason text. The history table is the first part of the audit trail LP-4 completes. Reading the
   history is not logged: it changes nothing, and LP-4 records who read what.
+- **Business time zone (D-20):** no change to who may call what. The zone is a setting, not a request value, so no
+  caller can choose the date they are checked against; log lines keep their UTC times.
 
 ## Data
 
@@ -228,6 +269,8 @@ stateDiagram-v2
   a retention period is decided with LP-21 and LP-4.
 - Schema changes go through Flyway from now on; Hibernate validates the schema instead of updating it.
 - The history endpoint (D-18) only reads `loan_status_change`: no schema change.
+- The list filtered by status (D-19) only reads `loan_application`: no schema change.
+- The business time zone (D-20): no schema change; stored times stay UTC, and `signedOn` was already a date.
 
 ## Non-functional
 
@@ -242,3 +285,9 @@ stateDiagram-v2
 - **History (D-18):** one primary-key read and one read on the index `(loan_application_id, id)`. The history isn't
   paged: the full path (W-1) has 7 rows, and only `PUT_ON_HOLD` and `RELEASE_HOLD` can repeat, each a deliberate
   assessor action. Page it when LP-8 and LP-19's automatic events can make histories long.
+- **The list filtered by status (D-19):** the same query as the list without a status, on `status`, which D-15's
+  index on `(status, last_changed_at)` can serve for one status (whether PostgreSQL uses it is the planner's choice,
+  not checked here); it returns no more rows than the list without a status. Neither list is paged; paging both is
+  left to when the number of applications needs it, with LP-29's "changed since" pages.
+- **The business time zone (D-20):** no cost; the zone rules come with the JDK, so a change to Australia's daylight
+  saving reaches the app with a JDK update.

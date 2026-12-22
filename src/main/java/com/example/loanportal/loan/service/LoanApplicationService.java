@@ -20,6 +20,7 @@ import com.example.loanportal.loan.exception.LoanApplicationNotFoundException;
 import com.example.loanportal.loan.mapper.LoanApplicationMapper;
 import com.example.loanportal.loan.repository.LoanApplicationRepository;
 import com.example.loanportal.loan.repository.LoanStatusChangeRepository;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,11 +37,14 @@ public class LoanApplicationService {
 	private static final Logger log = LoggerFactory.getLogger(LoanApplicationService.class);
 
 	/** Statuses an application reaches only after it was submitted; Draft, Withdrawn and Expired aren't among them. */
-	private static final Set<LoanStatus> AFTER_SUBMITTING = EnumSet.complementOf(
+	private static final Set<LoanStatus> STATUSES_AFTER_SUBMITTING = EnumSet.complementOf(
 			EnumSet.of(LoanStatus.DRAFT, LoanStatus.WITHDRAWN, LoanStatus.EXPIRED));
 
+	/** Statuses the list of loan applications shows: every one but Expired, so a status added later is listed (D-19). */
+	private static final Set<LoanStatus> NON_EXPIRED_STATUSES = EnumSet.complementOf(EnumSet.of(LoanStatus.EXPIRED));
+
 	/** Statuses an application expires from when nobody changes it (D-16). */
-	static final Set<LoanStatus> EXPIRING = EnumSet.of(LoanStatus.DRAFT, LoanStatus.WITHDRAWN);
+	static final Set<LoanStatus> STATUSES_THAT_EXPIRE = EnumSet.of(LoanStatus.DRAFT, LoanStatus.WITHDRAWN);
 
 	private final LoanApplicationRepository repository;
 
@@ -61,10 +65,20 @@ public class LoanApplicationService {
 		this.clock = clock;
 	}
 
-	/** Every application except Expired ones, oldest first (D-17). */
+	/**
+	 * The list of loan applications, newest first (AC-37): without a status, every application except Expired ones
+	 * (D-17); with one, only the applications in that status (AC-34). Expired ones are never listed, so asking for
+	 * them gives an empty list without a query (AC-36, D-19).
+	 */
 	@Transactional(readOnly = true)
-	public List<LoanApplicationResponse> listLoanApplications() {
-		return this.repository.findByStatusNotOrderByIdAsc(LoanStatus.EXPIRED)
+	public List<LoanApplicationResponse> listLoanApplications(
+			com.example.loanportal.api.model.@Nullable LoanStatus status) {
+		if (status == com.example.loanportal.api.model.LoanStatus.EXPIRED) {
+			return List.of();
+		}
+		Set<LoanStatus> statuses = (status != null) ? EnumSet.of(this.mapper.toEntityStatus(status))
+				: NON_EXPIRED_STATUSES;
+		return this.repository.findInStatuses(statuses)
 			.stream()
 			.map(this.mapper::toResponse)
 			.toList();
@@ -143,7 +157,7 @@ public class LoanApplicationService {
 	@Transactional
 	public boolean expire(long id, Instant cutoff) {
 		LoanApplication application = find(id);
-		if (!EXPIRING.contains(application.getStatus()) || application.getLastChangedAt().isAfter(cutoff)) {
+		if (!STATUSES_THAT_EXPIRE.contains(application.getStatus()) || application.getLastChangedAt().isAfter(cutoff)) {
 			log.info("Loan application {} changed since the expiry search; left as {}", id, application.getStatus());
 			return false;
 		}
@@ -182,7 +196,7 @@ public class LoanApplicationService {
 			if (change.getAction() == StatusChangeAction.SEND_CONTRACT) {
 				contractSentOn = LocalDate.ofInstant(change.getChangedAt(), this.clock.getZone());
 			}
-			submitted |= AFTER_SUBMITTING.contains(change.getToStatus());
+			submitted |= STATUSES_AFTER_SUBMITTING.contains(change.getToStatus());
 		}
 		if (application.getStatus() != LoanStatus.ON_HOLD) {
 			beforeHold = null;

@@ -67,6 +67,12 @@ class LoanApplicationMapperTest {
 				OffsetDateTime.parse("2026-11-19T10:00:00Z")));
 	}
 
+	@ParameterizedTest(name = "{0} filters the list as the entity's {0}")
+	@EnumSource(com.example.loanportal.api.model.LoanStatus.class)
+	void mapsEachStatusAListCanBeFilteredByByName(com.example.loanportal.api.model.LoanStatus status) {
+		assertThat(this.mapper.toEntityStatus(status).name()).isEqualTo(status.name());
+	}
+
 	@ParameterizedTest
 	@EnumSource(LoanStatus.class)
 	void mapsEachStatusByName(LoanStatus status) {

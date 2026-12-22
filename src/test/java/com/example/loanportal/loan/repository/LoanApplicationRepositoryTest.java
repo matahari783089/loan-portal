@@ -6,6 +6,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
 
 import com.example.loanportal.api.model.LoanApplicationRequest;
 import com.example.loanportal.loan.entity.ActorRole;
@@ -184,14 +187,73 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-31.1 The list query leaves out Expired applications")
+	@DisplayName("TC-31.1 The list query, for every status but Expired, leaves out Expired applications")
 	void listQueryLeavesOutExpired() {
 		LoanApplication draft = this.repository.save(new LoanApplication("Ada King", "ada@example.com",
 				new BigDecimal("15000.00"), 36, LoanStatus.DRAFT, NOW));
 		this.repository.save(new LoanApplication("Grace Hopper", "grace@example.com", new BigDecimal("15000.00"), 36,
 				LoanStatus.EXPIRED, NOW));
 
-		assertThat(this.repository.findByStatusNotOrderByIdAsc(LoanStatus.EXPIRED)).containsExactly(draft);
+		assertThat(this.repository.findInStatuses(EnumSet.complementOf(EnumSet.of(LoanStatus.EXPIRED))))
+			.containsExactly(draft);
+	}
+
+	@Test
+	@DisplayName("TC-34.1 The query for one status returns only the applications in that status")
+	void statusQueryReturnsOnlyThatStatus() {
+		this.repository.save(application("Ada King", LoanStatus.DRAFT));
+		LoanApplication submitted = this.repository.save(application("Grace Hopper", LoanStatus.SUBMITTED));
+		this.repository.save(application("Mary Somerville", LoanStatus.IN_ASSESSMENT));
+
+		assertThat(this.repository.findInStatuses(EnumSet.of(LoanStatus.SUBMITTED))).containsExactly(submitted);
+	}
+
+	@Test
+	@DisplayName("TC-34.2 The query for one status lists newest first, like the list without a status")
+	void statusQueryKeepsIdOrder() {
+		LoanApplication first = this.repository.save(application("Ada King", LoanStatus.SUBMITTED));
+		this.repository.save(application("Grace Hopper", LoanStatus.DRAFT));
+		LoanApplication third = this.repository.save(application("Mary Somerville", LoanStatus.SUBMITTED));
+
+		assertThat(this.repository.findInStatuses(EnumSet.of(LoanStatus.SUBMITTED))).containsExactly(third, first);
+	}
+
+	@Test
+	@DisplayName("TC-37.1 The list without a status is newest first")
+	void listIsNewestFirst() {
+		LoanApplication draft = this.repository.save(application("Ada King", LoanStatus.DRAFT));
+		LoanApplication submitted = this.repository.save(application("Grace Hopper", LoanStatus.SUBMITTED));
+
+		assertThat(this.repository.findInStatuses(EnumSet.complementOf(EnumSet.of(LoanStatus.EXPIRED))))
+			.containsExactly(submitted, draft);
+	}
+
+	/**
+	 * P-7 for every status but Expired, whose part is TC-36.1 in the service test: two applications in each of the 11
+	 * statuses, saved in turn, so each status's applications are spread through the list.
+	 */
+	@Test
+	@DisplayName("P-7 For every status but Expired, the query for it is the list's applications in that status, in order")
+	void statusQueryMatchesTheListForEveryStatus() {
+		for (int round = 0; round < 2; round++) {
+			for (LoanStatus status : LoanStatus.values()) {
+				this.repository.save(application("Applicant " + round, status));
+			}
+		}
+		List<LoanApplication> list = this.repository.findInStatuses(EnumSet.complementOf(EnumSet.of(LoanStatus.EXPIRED)));
+
+		List<String> problems = new ArrayList<>();
+		for (LoanStatus status : LoanStatus.values()) {
+			if (status == LoanStatus.EXPIRED) {
+				continue;
+			}
+			List<LoanApplication> expected = list.stream().filter(a -> a.getStatus() == status).toList();
+			List<LoanApplication> actual = this.repository.findInStatuses(EnumSet.of(status));
+			if (expected.size() != 2 || !actual.equals(expected)) {
+				problems.add(status + ": expected " + expected.size() + " in id order, got " + actual.size());
+			}
+		}
+		assertThat(problems).isEmpty();
 	}
 
 	@Test
@@ -239,6 +301,10 @@ class LoanApplicationRepositoryTest {
 	}
 
 	/** An application in the given status, created at the given time, with its creation history row. */
+	private static LoanApplication application(String name, LoanStatus status) {
+		return new LoanApplication(name, "applicant@example.com", new BigDecimal("15000.00"), 36, status, NOW);
+	}
+
 	private long saved(LoanStatus status, Instant createdAt) {
 		LoanApplication application = this.repository.save(new LoanApplication("Ada King", "ada@example.com",
 				new BigDecimal("25000.00"), 48, status, createdAt));

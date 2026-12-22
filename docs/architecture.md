@@ -160,7 +160,10 @@ fields it needs (LP-29); delete data from a source when its consent ends (LP-21)
 - Security events, their format and how they are kept tamper-evident: [security-operations.md](security-operations.md).
 - Every status change records before, after, who and when, and can be read through
   `GET /api/loanApplications/{id}/history` (LP-2); the audit log for sensitive actions comes with LP-4.
-- Time comes from an injected `Clock`, so tests control it and every timestamp is UTC.
+- Time comes from an injected `Clock`, so tests control it. Every stored and returned timestamp is UTC; every date,
+  such as today or the day a contract was sent, is taken from the `Clock` in the lender's time zone,
+  `loanportal.time-zone` (Australia/Sydney), never from the host's ([ADR 0007](adr/0007-business-time-zone.md)).
+  The JVM's default zone is pinned to UTC on every machine, and a test fails if production code bypasses the `Clock`.
 
 ### Loan application statuses (LP-2)
 
@@ -201,8 +204,9 @@ and time.
 Background jobs, such as the daily expiry of abandoned applications (LP-2 D-16), use Spring's `@Scheduled`
 ([ADR 0006](adr/0006-scheduled-jobs-with-spring.md)). Each job selects everything due at or before its cutoff, so the
 next run makes up a missed one; hands each row to a service method that checks it again in its own transaction; keeps
-its cron (in UTC) and thresholds in `loanportal.*` properties; and takes the time from the `Clock`. Once the app runs
-on more than one instance, add ShedLock, as the ADR says.
+its cron (in the lender's time zone, at an hour daylight saving doesn't skip or repeat;
+[ADR 0007](adr/0007-business-time-zone.md)) and thresholds in `loanportal.*` properties; and takes the time from the
+`Clock`. Once the app runs on more than one instance, add ShedLock, as the ADR says.
 
 ### Persistence
 
@@ -221,6 +225,7 @@ loading happens outside a transaction.
 | 0004                                               | Integration services and messaging (Artemis, outbox)                                                              | Due on Day 11 |
 | [0005](adr/0005-workflow-as-a-transition-table.md) | The loan workflow as one transition table                                                                         | Accepted      |
 | [0006](adr/0006-scheduled-jobs-with-spring.md)     | Scheduled jobs with Spring's `@Scheduled`, written to be safe to rerun; ShedLock once there are several instances | Accepted      |
+| [0007](adr/0007-business-time-zone.md)             | Business dates and cron schedules in the lender's time zone; times stored and returned in UTC                     | Accepted      |
 
 ## 9. Risks and technical debt
 

@@ -21,6 +21,14 @@
   characters`; a change that loses a race with another change to the same application is a 409
 - `GET /api/loanApplications/{id}/history` lists an application's status changes, newest first, with the
   action, role, reason, signature evidence and time of each (LP-2 AC-32)
+- `GET /api/loanApplications?status=SUBMITTED` lists only the applications in one status, for the assessor's work
+  queue (LP-2 AC-34); a status that doesn't exist is a 400 naming `status`, and `EXPIRED` gives an empty list.
+  **Changed order:** the list, with or without a status, is now newest first (AC-37); it was oldest first
+- Dates are in the lender's time zone, `loanportal.time-zone` (default `Australia/Sydney`; ADR 0007, INC-37): a
+  signature dated today is accepted at any hour of the Sydney day, and the contract-sent date is the Sydney date.
+  Times are still stored and returned in UTC. **Changed schedule:** the expiry job runs at 03:00 Sydney time, not
+  02:00 UTC. An unknown zone stops the app at startup, naming the setting. The JVM's default zone is set to UTC, in
+  the app and in the tests, whatever the machine's zone
 - Every ADR ends with a cited "Caveats" section
 - Times are kept in whole microseconds, as the database stores them, so a 201's `createdAt` matches later reads
   (INC-36)

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 
@@ -377,6 +378,21 @@ class LoanWorkflowTest {
 	void signatureBeforeContractSent() {
 		assertInvalid(contractSent(), signature(LocalDate.of(2026, 12, 9), "CT-1001"), "signedOn",
 				"Invalid action: signedOn must not be before the contract was sent on 2026-12-10");
+	}
+
+	@Test
+	@DisplayName("TC-38.2 A signature dated today is accepted before 11:00 Sydney time, while UTC is still yesterday")
+	void signatureDatedTodayInSydneyBeforeElevenIsAccepted() {
+		// 22 Dec 09:30 in Sydney is 21 Dec 22:30 UTC (INC-37).
+		Clock sydney = Clock.fixed(Instant.parse("2026-12-21T22:30:00Z"), ZoneId.of("Australia/Sydney"));
+		WorkflowState sentOn21Dec = new WorkflowState(application(LoanStatus.CONTRACT_SENT), SEND_CONTRACT, null,
+				LocalDate.of(2026, 12, 21), false);
+
+		WorkflowDecision decision = new LoanWorkflow(List.of(), sydney).decide(sentOn21Dec,
+				signature(LocalDate.of(2026, 12, 22), "CT-1001"));
+
+		assertThat(decision.kind()).isEqualTo(WorkflowDecision.Kind.CHANGE);
+		assertThat(decision.to()).isEqualTo(LoanStatus.CONTRACT_SIGNED);
 	}
 
 	@Test

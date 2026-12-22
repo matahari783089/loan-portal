@@ -8,6 +8,7 @@ import java.util.List;
 import com.example.loanportal.api.model.LoanApplicationResponse;
 import com.example.loanportal.loan.entity.LoanAction;
 import com.example.loanportal.loan.entity.LoanApplication;
+import com.example.loanportal.loan.entity.LoanStatus;
 import com.example.loanportal.loan.entity.LoanStatusChange;
 import com.example.loanportal.loan.service.ActionOption;
 import com.example.loanportal.loan.service.ActionRequest;
@@ -45,6 +46,9 @@ public interface LoanApplicationMapper {
 	com.example.loanportal.api.model.StatusChange toStatusChange(LoanStatusChange change);
 
 	ActionRequest toActionRequest(com.example.loanportal.api.model.ActionRequest request);
+
+	/** The status a list is filtered by, from the API's enum to the entity's, by constant name (LP-2 D-19). */
+	LoanStatus toEntityStatus(com.example.loanportal.api.model.LoanStatus status);
 
 	/** Timestamps are stored as {@link Instant} and returned in UTC. */
 	default OffsetDateTime toOffsetDateTime(Instant instant) {
