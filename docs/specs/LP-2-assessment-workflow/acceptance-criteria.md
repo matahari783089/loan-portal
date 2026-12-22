@@ -1,7 +1,8 @@
 # LP-2 Assessment workflow: acceptance criteria
 
 **Status:** Implemented (Draft → Approved → Implemented); the status history through the API (AC-32, AC-33, D-18,
-TC-32.1 to TC-33.1, task 5) was added on 18 Dec 2026. The status applies to all four files in this folder. Related:
+TC-32.1 to TC-33.1, task 5) was added on 18 Dec 2026. Draft: the list filtered by status (AC-34 to AC-36, D-19, P-7,
+TC-34.1 to TC-36.1, task 6), added on 22 Dec 2026. The status applies to all four files in this folder. Related:
 [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-2.
 
 ## User story
@@ -67,6 +68,7 @@ the mechanism and shows them. There are none yet.
 | `reasonText`        | at most 500 characters; required when `reasonCode` is `OTHER`                                                                                                                               |
 | `signedOn`          | required for `RECORD_SIGNATURE`, not accepted otherwise: a date, not in the future and not before the contract was sent                                                                     |
 | `documentReference` | required for `RECORD_SIGNATURE`, not accepted otherwise: 1 to 100 characters identifying the signed contract                                                                                |
+| `status` (list)     | optional, on the list of loan applications: one of the statuses above, written as in the API (`SUBMITTED`, `IN_ASSESSMENT`, ...)                                                            |
 
 ## Acceptance criteria
 
@@ -152,6 +154,16 @@ the mechanism and shows them. There are none yet.
 - **AC-33** If the application whose status history is read doesn't exist, then the system shall answer 404 as a
   problem detail.
 
+**The list filtered by status** (Behaviour change: today the list can't be filtered; added on 22 Dec 2026, for the
+assessor's work queue in LP-10)
+
+- **AC-34** When the list of loan applications is read with a status, the system shall return only the applications
+  in that status, in the same order as the list without one.
+- **AC-35** If the list of loan applications is read with a status that isn't one of the statuses, then the system
+  shall reject it with 400 as a problem detail naming `status`.
+- **AC-36** When the list of loan applications is read with the status Expired, the system shall return an empty
+  list, as Expired applications are left out of lists (AC-31).
+
 **Existing data**
 
 - **AC-27** When the database is migrated, the system shall keep existing applications: Submitted stays Submitted,
@@ -166,6 +178,8 @@ the mechanism and shows them. There are none yet.
 - Checklist items that people tick by hand, such as "ID sighted": a possible later backlog item.
 - Storing the signed contract document itself: LP-2 keeps only its reference.
 - Paging, filtering or sorting the status history: not needed while histories are short (design, Non-functional).
+- Filtering the list of loan applications by more than one status at once, or by anything but status; paging or
+  sorting it (D-19).
 - Limiting who may read the status history or its reason text: LP-4.
 - Sending the contract, recording the signature and booking the loan automatically, and what those events do while
   an application is on hold: LP-8 and LP-19.

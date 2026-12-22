@@ -39,6 +39,17 @@ Each small enough for one agent session, started with this spec and the task. Te
   method; the mapper method; and the controller method. Then the README API table, a "History" request with tests in
   the Postman "Actions" folder, the audit line in `architecture.md` ("Logging, audit and time": the history can be
   read through the API), and `CHANGELOG.md`.
+- [ ] 6. The list filtered by status (D-19), Day 6, with `/new-endpoint`. First the optional `status` query
+  parameter on `listLoanApplications` in `api.yml`, of the existing `LoanStatus` schema, regenerated (INC-31). Then
+  the tests, failing first: TC-34.4, TC-35.1 and TC-35.2 as web tests on `LoanApplicationController` (what only HTTP
+  shows: the value reaching the service, the 200 and the 400s); TC-34.3 and TC-36.1 in
+  `LoanApplicationServiceTest` (no query for Expired); TC-34.1, TC-34.2 and P-7 for the 10 statuses other than Expired
+  (one application or more in every status, checked for each) in the repository test, where the filtering happens;
+  Expired's part of P-7 is TC-36.1 in the service test, where its rule lives. Then the code: the derived
+  query `findByStatusOrderByIdAsc`, the service method with its Expired rule, the API-to-entity `LoanStatus` mapping
+  in the mapper, the controller method, and `ApiExceptionHandler` only if TC-35.1 shows Spring's detail doesn't name
+  `status`. Then the README API table, a "List by status" request with tests in the Postman loan-applications
+  collection, and `CHANGELOG.md`.
 
 ## Implementation notes
 

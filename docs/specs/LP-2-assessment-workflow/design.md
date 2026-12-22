@@ -170,6 +170,19 @@ stateDiagram-v2
   backwards, already gives that order. The service checks
   that the application exists and reads its rows in one read-only transaction; the mapper converts each row, so the
   entity stays in the service layer. No query parameters: see Non-functional.
+- **D-19 The list filtered by status** (AC-34 to AC-36). `GET /api/loanApplications` gets an optional query
+  parameter `status`, of the existing `LoanStatus` schema in `api.yml`, so the generated
+  `listLoanApplications(LoanStatus status)` takes the API's enum and the controller method changes with it (a compile
+  error until it does). Without `status` the list is unchanged (D-17). With one, the service returns that status's
+  applications through a new derived query, `findByStatusOrderByIdAsc`, in `id` order like the list without one; the
+  mapper converts the API's `LoanStatus` to the entity's by constant name. For `EXPIRED` the service returns an empty
+  list without querying (AC-36): the enum keeps `EXPIRED` because responses use it, so the rule lives in the service.
+  A value that isn't a constant of the enum, such as the old `APPROVED` or lower-case `submitted`, is expected to fail
+  conversion before the controller method runs and be a 400 (AC-35); TC-35.1 and TC-35.2 confirm it, and whether
+  Spring's own detail names `status`. If it doesn't, `ApiExceptionHandler` names it and the allowed values, as it does
+  for invalid parameters. One status at a
+  time is what the assessor's work queue (LP-10) needs: Submitted, then In assessment; more than one, other filters,
+  paging and sorting are out of scope.
 
 ## Reasons, evidence and history
 
@@ -214,7 +227,9 @@ stateDiagram-v2
 - **Input limits and abuse:** `action` and `reasonCode` are enums and every text field is bounded, so every request
   has a small, fixed cost. Reading the history takes only the path `id`, an `int64`; anything else is a 400. Its
   answer grows with the number of status changes (see Non-functional). An action changes at most one row and writes
-  one history row; `REINSTATE` adds one row, at most once per application.
+  one history row; `REINSTATE` adds one row, at most once per application. The list's `status` (D-19) is an enum of
+  11 values, so it adds no unbounded input; it only narrows the list, and shows nothing the list without it doesn't
+  already show to any caller until LP-4.
 - **Logging and audit:** each status change is logged at INFO with the application ID, the action and the statuses,
   without the reason text. The history table is the first part of the audit trail LP-4 completes. Reading the
   history is not logged: it changes nothing, and LP-4 records who read what.
@@ -228,6 +243,7 @@ stateDiagram-v2
   a retention period is decided with LP-21 and LP-4.
 - Schema changes go through Flyway from now on; Hibernate validates the schema instead of updating it.
 - The history endpoint (D-18) only reads `loan_status_change`: no schema change.
+- The list filtered by status (D-19) only reads `loan_application`: no schema change.
 
 ## Non-functional
 
@@ -242,3 +258,6 @@ stateDiagram-v2
 - **History (D-18):** one primary-key read and one read on the index `(loan_application_id, id)`. The history isn't
   paged: the full path (W-1) has 7 rows, and only `PUT_ON_HOLD` and `RELEASE_HOLD` can repeat, each a deliberate
   assessor action. Page it when LP-8 and LP-19's automatic events can make histories long.
+- **The list filtered by status (D-19):** one query on `status`, which D-15's index on `(status, last_changed_at)`
+  serves; it returns no more rows than the list without a status. Neither list is paged; paging both is left to when
+  the number of applications needs it, with LP-29's "changed since" pages.
