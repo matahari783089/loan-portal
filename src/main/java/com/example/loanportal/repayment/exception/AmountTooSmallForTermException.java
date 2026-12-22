@@ -5,7 +5,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.ErrorResponseException;
 
 /**
- * The amount is so small that the rounded monthly repayment is $0.00 (D-4, AC-6).
+ * The amount is so small that the rounded monthly repayment is $0.00 (D-4, AC-16).
  */
 public class AmountTooSmallForTermException extends ErrorResponseException {
 

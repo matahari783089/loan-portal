@@ -40,8 +40,8 @@ class RepaymentCalculatorTest {
 
 	@ParameterizedTest(name = "{0}")
 	@CsvSource(delimiter = '|', textBlock = """
-			TC-6.4 $1 at 0% over 360 months rounds to $0.00    | 1.00 | 0.00 | 360
-			TC-6.5 $0.01 at 0% over 6 months rounds to $0.00   | 0.01 | 0.00 | 6
+			TC-16.1 $1 at 0% over 360 months rounds to $0.00   | 1.00 | 0.00 | 360
+			TC-16.2 $0.01 at 0% over 6 months rounds to $0.00  | 0.01 | 0.00 | 6
 			""")
 	void amountTooSmallForTerm(String testCase, BigDecimal amount, BigDecimal annualRate, int termMonths) {
 		assertThatThrownBy(() -> this.calculator.monthlyRepayment(amount, annualRate, termMonths))

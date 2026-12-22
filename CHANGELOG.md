@@ -1,6 +1,9 @@
 # Changelog
 
 ## 0.0.3 – Unreleased
+- Repayment estimate (LP-3): the acceptance criteria are rewritten in EARS form, with no change to the API, and
+  plain JUnit property tests check the monthly repayment on boundary values and 300 seeded random inputs (P-1 to
+  P-5)
 - Assessment workflow (LP-2): `GET` and `POST /api/loanApplications/{id}/actions` list and perform the actions
   that move an application from Draft through Submitted, In assessment, Credit approved, Contract sent and
   Contract signed to Settled, or to Declined, On hold or Withdrawn. The rules are one transition table

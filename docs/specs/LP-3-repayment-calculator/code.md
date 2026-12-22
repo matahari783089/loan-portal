@@ -18,7 +18,10 @@ Each small enough for one agent session. Tests come before code.
   and TC-15.1 to TC-15.3.
 - [x] Review fixes (14 Dec): error details name the field (D-7) with TC-6.1 to TC-9.2 checking them; W-11 and
   TC-4.4 pin `HALF_UP` rounding (D-2).
-- [ ] Part 2: schedule and totals (D-3, D-4) with TC-10.1 to TC-14.1.
+- [ ] Part 2: schedule and totals (D-3, D-4) with TC-10.1 to TC-14.1 and TC-17.1. Cut from the plan on 18 Dec 2026.
+- [x] EARS rewrite (22 Dec), after the spec change was approved: rename the tests TC-6.4 and TC-6.5 to TC-16.1 and
+  TC-16.2 (with the Postman requests and the exception's Javadoc), and write properties P-1 to P-5 as plain JUnit
+  tests in `RepaymentCalculatorPropertiesTest`. P-6 and P-7 wait for part 2.
 
 ## Implementation notes
 
@@ -53,7 +56,8 @@ Changes made during coding:
 Known limitations:
 
 - A range or decimal-places error has the generic detail "Validation failure" and doesn't name the field. The spec
-  only requires 400 there (AC-6 to AC-9); a missing parameter (AC-5) is named.
+  only requires 400 there (AC-6 to AC-9); a missing parameter (AC-5) is named. *(No longer holds: fixed in the
+  14 Dec review fixes below, and AC-6 to AC-9 require the field to be named since 22 Dec 2026.)*
 - The template override must be compared with the generator's original on every generator upgrade.
 
 For the reviewer: check that no `double` or `float` appears, including in tests (D-5), and that the expected values in

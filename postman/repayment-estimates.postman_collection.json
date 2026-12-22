@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Loan Portal - Repayment Estimates",
-    "description": "Requests for GET /api/repaymentEstimates (LP-3; see src/main/resources/api.yml and docs/specs/LP-3-repayment-calculator/test-cases.md).\n\nStart the app with `./mvnw spring-boot:run`, then run the whole collection (Run collection). The requests don't depend on each other.\n\nSuccess requests use the worked examples W-1 to W-9; each request name gives the W and TC IDs it checks. Error requests follow test cases TC-5.1 to TC-9.2.\n\nA collection-level test checks every response: a 200 is JSON with the four required fields, and a 400 is an RFC 9457 problem detail. Range and decimal-places errors only check for the 400, because the spec doesn't say what their detail text is (AC-6 to AC-9).",
+    "description": "Requests for GET /api/repaymentEstimates (LP-3; see src/main/resources/api.yml and docs/specs/LP-3-repayment-calculator/test-cases.md).\n\nStart the app with `./mvnw spring-boot:run`, then run the whole collection (Run collection). The requests don't depend on each other.\n\nSuccess requests use the worked examples W-1 to W-9; each request name gives the W and TC IDs it checks. Error requests follow test cases TC-5.1 to TC-9.2 and TC-16.1 to TC-16.2.\n\nA collection-level test checks every response: a 200 is JSON with the four required fields, and a 400 is an RFC 9457 problem detail. Range and decimal-places requests check only for the 400; RepaymentEstimateControllerTest checks that the detail names the field (AC-6 to AC-9).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -462,7 +462,7 @@
           }
         },
         {
-          "name": "TC-6.4 $1.00 at 0% over 360 months is too small for the term",
+          "name": "TC-16.1 $1.00 at 0% over 360 months is too small for the term",
           "event": [
             {
               "listen": "test",
@@ -492,7 +492,7 @@
           }
         },
         {
-          "name": "TC-6.5 $0.01 at 0% over 6 months is too small for the term",
+          "name": "TC-16.2 $0.01 at 0% over 6 months is too small for the term",
           "event": [
             {
               "listen": "test",
