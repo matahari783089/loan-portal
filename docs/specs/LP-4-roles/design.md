@@ -9,8 +9,11 @@ Each design item names the acceptance criteria it serves. Status: see
   signed-in user, except an explicit allow list (the repayment estimate)" and roles "checked in the service, tested
   per role". This part does both, with one change: which roles may call an endpoint is checked once, in the security
   filter chain (D-5), and only the action's role, which depends on the request body, is checked in the service (D-6).
-  `architecture.md` is updated in this pull request: the Security table, the risk "No authentication", Keycloak
-  as a building block next to the app, and a row for ADR 0008 in the ADR table.
+  `architecture.md` is updated in this pull request, before the code (the user's request on 22 Dec 2026), in every
+  section LP-4 touches: Keycloak in the context diagram (3), as a building block beside the app with the shared
+  security classes in the root package (4) and in the local containers (6); the security filter chain as a request's
+  first step (5); the Security table, with rate limiting at a gateway, and retention moved to part 2 (7); ADR 0008 in
+  the decisions (8); and the risk "No authentication" (9). Each is marked "in progress" until task 7.
 - **ADRs:** [ADR 0008](../../adr/0008-sign-in-with-keycloak-tokens.md) (new): tokens from Keycloak, checked by
   loan-portal as an OAuth2 resource server. [ADR 0001](../../adr/0001-modular-monolith.md): the security
   configuration is shared by every feature, so it sits in the root package, like `ClockConfiguration`.
@@ -53,7 +56,10 @@ Each design item names the acceptance criteria it serves. Status: see
   the tests call with a test key, so the tests check the same validators the app uses.
 - **D-3 Roles from the token** (AC-9, AC-10). Roles are read from the `realm_access.roles` claim, where Keycloak puts
   realm roles. Each of the four names becomes the authority `ROLE_<name>`; any other name is ignored, and a token
-  without the claim has no roles. A token with several of the four roles has all of them.
+  without the claim has no roles. A token with several of the four roles has all of them. The four are an enum,
+  `UserRole` (`LENDING_OFFICER`, `ASSESSOR`, `MANAGER`, `READ_ONLY`), in the root package with the security
+  configuration, so the filter chain, `CurrentUser` and the tests name them one way. It is the caller's role, not
+  LP-2's `ActorRole`, which stays the role an action belongs to.
 - **D-4 Keycloak setup** (AC-1 to AC-10, through the running app). A `keycloak` service in `compose.yaml`, image
   `quay.io/keycloak/keycloak:26.8.4`, `start-dev --import-realm`, port `127.0.0.1:8180`, hostname fixed to
   `http://localhost:8180` (`KC_HOSTNAME`) so every token has the same issuer, the first admin from

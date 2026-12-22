@@ -7,13 +7,19 @@ Status: see [acceptance-criteria.md](acceptance-criteria.md).
 Each small enough for one agent session, started with this spec and the task. Tests come before code; the
 `test-writer` subagent writes them from this spec, and the user runs them in IntelliJ.
 
+Before any code, at the user's request on 22 Dec 2026: `docs/architecture.md` shows LP-4 as in progress, in each
+section it touches: Keycloak in the context diagram (3), as a building block beside the app (4) and in the local
+containers (6); the security filter chain as a request's first step (5); the Security table, with rate limiting at a
+gateway (7); ADR 0008, Proposed, in the decisions (8); the risk "No authentication" (9); and retention moved to part 2.
+The same day the user approved one addition to the design after the spec's approval: the enum `UserRole` in D-3.
+
 - [x] 1. `api.yml`: the bearer security scheme, `security: []` on `GET /api/repaymentEstimates`, and `401` and `403`
   responses with each operation's roles (D-9); regenerate. README API table: a column for the roles. Done 22 Dec
   2026: `mvnw.cmd -q test-compile` passed with no controller changed, and the generator added no security code.
 - [ ] 2. `pom.xml`: `spring-boot-starter-security-oauth2-resource-server` (D-1), and `spring-boot-starter-security-test`
   (4.1.2 is on Maven Central, checked 22 Dec 2026) in test scope. A compile skeleton: `SecurityConfiguration` (root
-  package) with the filter chain, the decoder and the role converter as methods that throw; `CurrentUser`;
-  `ActionNotPermittedException` (D-1 to D-7).
+  package) with the filter chain, the decoder and the role converter as methods that throw; `UserRole` (D-3);
+  `CurrentUser`; `ActionNotPermittedException` (D-1 to D-7).
 - [ ] 3. `test-writer`: TC-1.1 to TC-6.1, TC-10.1, TC-10.2, TC-12.1 and P-1 (`@WebMvcTest` with the security
   configuration imported, and plain tests of the decoder and converter); they fail against the skeleton.
 - [ ] 4. `SecurityConfiguration`: the "Access" table, public and denied-by-default paths, the decoder with its
@@ -32,9 +38,9 @@ Each small enough for one agent session, started with this spec and the task. Te
   expired token, a token signed with a cached key still accepted while Keycloak is stopped, and the request header
   limit's value. Task 1 confirms that regenerating from the new `api.yml` leaves the generated method signatures
   unchanged (D-9): the code compiles without changing a controller.
-- [ ] 7. `docs/architecture.md` (the Security table, including the rate limiting row; the risk "No authentication";
-  Keycloak as a building block; a row for ADR 0008 in the ADR table; retention "decided with LP-4" pointing to part 2),
-  ADR 0008 to Accepted, `CHANGELOG.md`, README (how to sign in), and this spec's status to Implemented.
+- [ ] 7. `docs/architecture.md`: the LP-4 parts marked "in progress" become what is built, and the risk "No
+  authentication" is closed. ADR 0008 to Accepted, `CHANGELOG.md`, README (how to sign in), and this spec's status
+  to Implemented.
 - [ ] 8. Review: the `code-reviewer` subagent, then the user; fix what they find.
 
 ## Implementation notes
