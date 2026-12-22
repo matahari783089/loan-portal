@@ -16,10 +16,13 @@ The same day the user approved one addition to the design after the spec's appro
 - [x] 1. `api.yml`: the bearer security scheme, `security: []` on `GET /api/repaymentEstimates`, and `401` and `403`
   responses with each operation's roles (D-9); regenerate. README API table: a column for the roles. Done 22 Dec
   2026: `mvnw.cmd -q test-compile` passed with no controller changed, and the generator added no security code.
-- [ ] 2. `pom.xml`: `spring-boot-starter-security-oauth2-resource-server` (D-1), and `spring-boot-starter-security-test`
+- [x] 2. `pom.xml`: `spring-boot-starter-security-oauth2-resource-server` (D-1), and `spring-boot-starter-security-test`
   (4.1.2 is on Maven Central, checked 22 Dec 2026) in test scope. A compile skeleton: `SecurityConfiguration` (root
   package) with the filter chain, the decoder and the role converter as methods that throw; `UserRole` (D-3);
   `CurrentUser`; `ActionNotPermittedException` (D-1 to D-7).
+  Done 22 Dec 2026, with two changes: the filter chain lets every request through rather than throwing, so the
+  existing tests run until task 4, and the three controller tests import `SecurityConfiguration`, without which
+  Spring Security's default answers 401. The user's run: 2116 tests, no failures.
 - [ ] 3. `test-writer`: TC-1.1 to TC-6.1, TC-10.1, TC-10.2, TC-12.1 and P-1 (`@WebMvcTest` with the security
   configuration imported, and plain tests of the decoder and converter); they fail against the skeleton.
 - [ ] 4. `SecurityConfiguration`: the "Access" table, public and denied-by-default paths, the decoder with its

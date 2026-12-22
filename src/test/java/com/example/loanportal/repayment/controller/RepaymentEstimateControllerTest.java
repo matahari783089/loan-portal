@@ -1,5 +1,6 @@
 package com.example.loanportal.repayment.controller;
 
+import com.example.loanportal.SecurityConfiguration;
 import com.example.loanportal.repayment.service.RepaymentCalculator;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * {@code double} (D-5).
  */
 @WebMvcTest(RepaymentEstimateController.class)
-@Import(RepaymentCalculator.class)
+@Import({ RepaymentCalculator.class, SecurityConfiguration.class })
 class RepaymentEstimateControllerTest {
 
 	private static final String PATH = "/api/repaymentEstimates?";

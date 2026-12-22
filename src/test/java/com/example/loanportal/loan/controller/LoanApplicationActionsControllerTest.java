@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 
+import com.example.loanportal.SecurityConfiguration;
 import com.example.loanportal.api.model.ActionOption;
 import com.example.loanportal.api.model.ActionRequest;
 import com.example.loanportal.api.model.ActorRole;
@@ -26,6 +27,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -50,6 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * {@code LoanWorkflowTest}.
  */
 @WebMvcTest(LoanApplicationActionsController.class)
+@Import(SecurityConfiguration.class)
 class LoanApplicationActionsControllerTest {
 
 	private static final String ACTIONS = "/api/loanApplications/42/actions";
