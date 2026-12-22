@@ -260,22 +260,29 @@ and Day 4's SQL practice is now part of the history endpoint.
 
 **Where to work:** Desktop app to confirm the skills load on their own: expand the tool steps to see which skill was used. IntelliJ for the money edge-case tests and stepping through the rounding.
 
-- [ ] **10 min**: Plan
-- [ ] **15 min**: Moved from Day 5: run `/new-endpoint` as a slash command, from a session started on
+- [x] **10 min**: Plan
+- [x] **15 min**: Moved from Day 5: run `/new-endpoint` as a slash command, from a session started on
   `C:\dev\loan-portal` (or IntelliJ), on a small change; fix the skill wherever the agent misreads it.
-- [ ] **45 min**: Decided on Day 5: business dates use the lender's time zone, Australia/Sydney (INC-37). A
+  Done: run on LP-2's list filtered by status (PR #38); the skill fixed from that run (CHG-24, PR #39).
+- [x] **45 min**: Decided on Day 5: business dates use the lender's time zone, Australia/Sydney (INC-37). A
   behaviour change to LP-2: update D-13 and D-16 and add a test case for a signature recorded before 11:00 Sydney
   time; then one time zone setting used for "today", the contract-sent date and the expiry schedule (02:00 Sydney
   time). Instants stay UTC in the database and the API.
-- [ ] **45 min**: Project skill `tests-from-acceptance-criteria`: acceptance criteria drive the tests, so a changed
+  Done: AC-38, AC-39 and TC-38.2 (`d82639f`, `a8e6956`) on PR #38, open at the end of the day.
+- [x] **45 min**: Project skill `tests-from-acceptance-criteria`: acceptance criteria drive the tests, so a changed
   AC changes its test cases and tests; the four spec files stay in step, and changes to ACs, worked examples,
   properties and expected values wait for your approval. (Reworded on 22 Dec 2026 at your request.)
-- [ ] **45 min**: Skill `money-and-rounding`: your currency rules plus a reference file of edge cases.
-- [ ] **25 min**: Use both skills on LP-3: rewrite its acceptance criteria in EARS form, and add properties `P-n` as
+  Done: CHG-25, PR #39.
+- [x] **45 min**: Skill `money-and-rounding`: your currency rules plus a reference file of edge cases.
+  Done: CHG-26, PR #39.
+- [x] **25 min**: Use both skills on LP-3: rewrite its acceptance criteria in EARS form, and add properties `P-n` as
   plain JUnit property tests (boundary values plus seeded random inputs; see `AGENTS.md`), e.g. the final repayment
   never exceeds the monthly one. Check the agent loaded the skills without being told. Merge. (Cut on 18 Dec 2026:
   LP-3's total interest and final repayment adjustment, which serviceability doesn't need.)
-- [ ] **10 min**: Log
+  Done: PR #40. The agent loaded both skills when given only the task. The example property is false for this spec
+  (the final repayment is higher in W-1, W-3, W-6, W-8 and W-9), so P-1 to P-5 cover the monthly repayment instead.
+- [x] **10 min**: Log
+  Done: Day 6 in `docs/agent-log.md`, following `/eod`'s steps by hand.
 
 **Done when:** both skills are committed and were used automatically, and a signature recorded before 11:00 Sydney
 time with that day's date is accepted.

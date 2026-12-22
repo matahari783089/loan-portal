@@ -416,4 +416,41 @@ Cost: Pro subscription.
 ## Day 6 – Tue 22 Dec – Skills
 Goal / done when: the project's skills run as real slash commands from a session started on `C:\dev\loan-portal`;
 two new skills, `tests-from-acceptance-criteria` and `money-and-rounding`, are committed and the agent picks them up on
-LP-3 without being told; and LP-2 accepts a signature recorded before 11:00 Sydney time with that day's date.
+LP-3 without being told; and LP-2 accepts a signature recorded before 11:00 Sydney time with that day's date. Done,
+except that the Sydney change is on LP-2's open pull request (#38), not yet merged.
+
+What I asked the agent to do:
+- Take the dates out of the plan from Day 6 on, because the holidays will skip days (PR #37).
+- Make the pull request my review point: "commit, push and open the PR" in one go, shown in the browser pane, and
+  merge only when I say "merge the PR"; a named git step needs no second confirmation (CHG-23, PR #39).
+- Run `/new-endpoint` as a real slash command on LP-2's list filtered by status (PR #38). In review I asked why
+  there were two repository methods for one query and had them made into one, made every list newest first, renamed
+  `LISTED` to `NON_EXPIRED_STATUSES`, and asked where the service method for the status filter was. Then "fix the
+  skill" from what that run showed (CHG-24).
+- LP-2 business dates in the lender's time zone, Australia/Sydney (AC-38, AC-39, INC-37), with a startup check that
+  rejects a bad zone. The JVM's default zone is fixed to UTC whatever the host's zone, and business dates take
+  Sydney from the `Clock` (ADR 0007). TC-38.2 accepts a signature dated today before 11:00 Sydney time, while UTC
+  is still yesterday (PR #38).
+- The skills `tests-from-acceptance-criteria` (CHG-25) and `money-and-rounding` (CHG-26). The first came from my
+  rule: acceptance criteria drive the tests, the spec files stay in step, and some changes need my approval.
+- LP-3: rewrite the acceptance criteria in EARS form and add property tests (PR #40). I only named the task; the
+  agent loaded both new skills by itself. AC-16 and AC-17 were split out, and properties P-1 to P-5 run in plain JUnit
+  on 64 boundary combinations and 300 seeded random inputs: 1,820 of the 2,089 test runs, all passing.
+
+What it got wrong (and how I caught it): no incident today. Slips caught before they were merged:
+- On `/new-endpoint`: a second repository method where one could serve, and a constant named after what it was used
+  for, not what it holds. Caught by me in review.
+- The plan's example property, "the final repayment never exceeds the monthly one", is false for this spec (W-1,
+  W-3, W-6, W-8 and W-9) and was about part 2, which was cut. Caught by the agent against the worked examples.
+- The LP-3 rules reviews found an AC that still held two behaviours, a changed AC without its mark, test cases and a
+  Postman description left behind by the AC change, a new file not shown in the diff, and a property test that went
+  further than its property. The agent's own draft used `Math.pow`, a `double`, in a test. All fixed before the commit.
+- It asked me again after I had said "merge PR 37", and offered a new session for LP-3 when one wasn't needed. Caught
+  by me.
+
+Prompt or command worth keeping: "the only thing I can think of is that acceptance criteria must drive change in
+tests. If acs change, the tests should, too. All specs files should sync, and some require my approval."
+
+Time: planned 3 h 15 min; active 3 h 15 min (from `scripts/session-time.jsh`, span 09:57-13:38), plus test runs in
+IntelliJ and reading the pull requests. On plan.
+Cost: Pro subscription.
