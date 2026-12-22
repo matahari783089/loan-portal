@@ -37,8 +37,8 @@ class RepaymentEstimateControllerTest {
 			TC-5.1 amount missing                      | annualRate=6.5&termMonths=48                | amount
 			TC-5.2 annualRate missing                  | amount=25000&termMonths=48                  | annualRate
 			TC-5.3 termMonths missing                  | amount=25000&annualRate=6.5                 | termMonths
-			TC-6.4 $1 at 0% over 360 months too small  | amount=1.00&annualRate=0&termMonths=360     | too small for the term
-			TC-6.5 $0.01 at 0% over 6 months too small | amount=0.01&annualRate=0&termMonths=6       | too small for the term
+			TC-16.1 $1 at 0% over 360 months too small | amount=1.00&annualRate=0&termMonths=360     | too small for the term
+			TC-16.2 $0.01 at 0% for 6 months too small | amount=0.01&annualRate=0&termMonths=6       | too small for the term
 			""")
 	void badRequestWithDetail(String testCase, String query, String detail) throws Exception {
 		this.mvc.perform(get(PATH + query))
