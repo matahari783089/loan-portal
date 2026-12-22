@@ -460,13 +460,36 @@ Goal / done when: two project subagents are committed, a read-only `code-reviewe
 tests from acceptance criteria only; ArchUnit tests fail the build when an `AGENTS.md` architecture rule is broken;
 the LP-4 roles spec (Lending officer, Assessor, Manager and a read-only role for other systems) is approved before
 any code; every endpoint enforces those roles, with the tests written by `test-writer`; and the reviewer subagent
-found at least one real issue before my own review and the merge.
+found at least one real issue before my own review and the merge. Partly done: the subagents, ArchUnit and the spec
+are merged or approved, and every endpoint checks the token and roles on PR #43; the action's role, Keycloak and the
+reviewer's pass move to Day 8.
 
 What I asked the agent to do:
+- Write the `code-reviewer` and `test-writer` subagents (CHG-27), and add ArchUnit tests for the architecture rules
+  (CHG-28); both on PR #42, merged. I broke a rule on purpose with a `@RequestMapping` on a controller: the build
+  failed with the rule's message.
+- Move the planned security-reviewer subagent to Day 22.
+- Write the LP-4 spec. I chose Keycloak tokens over HTTP Basic, self-issued tokens and Spring Authorization Server
+  (ADR 0008), gave the applicant's actions to the lending officer, let every role see all applications for now, and
+  left recording the user to Day 8's audit log.
+- Implement LP-4 tasks 1 to 4 on PR #43: `api.yml`, a skeleton, `test-writer`'s 24 failing-first tests, then the
+  security configuration that makes them pass (2148 tests, no failures).
 
 What it got wrong (and how I caught it):
+- It wrote the task 2 code before `architecture.md` or the design said anything about it, and named a class
+  (`UserRole`) the design didn't have. I asked whether that wasn't the cart before the horse; it updated the
+  architecture and the design first, with my approval for `UserRole`, and committed them ahead of the code.
+- `/check-rules` caught that its decoder fetched Keycloak's keys through a builder the design's evidence didn't
+  cover, and that it had added an error-page rule the design didn't have. It went back to Spring's own builder,
+  removed the rule (task 6 checks whether it's needed), and asked me to approve the new wording of D-2.
+- Smaller slips it caught itself: a merge commit message without the ticket number (fixed before the push), and a
+  `sed` that stripped a file's CRLF line endings.
+None reached a commit, so no incident.
 
-Prompt or command worth keeping:
+Prompt or command worth keeping: "I'm not comfortable with adding code that is not even in the architecture and
+design docs - isn't that like cart before the horse?"
 
-Time:
+Time: planned 3 h 45 min; active 5 h 47 min (from `scripts/session-time.jsh`). The spec took most of the extra time
+(choosing Keycloak and writing ADR 0008, which weren't planned, and five review rounds), then putting the
+architecture before the code, and three review rounds on task 4. LP-4 tasks 5 to 8 move to Day 8.
 Cost: Pro subscription.
