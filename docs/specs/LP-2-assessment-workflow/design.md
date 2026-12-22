@@ -173,16 +173,18 @@ stateDiagram-v2
 - **D-19 The list filtered by status** (AC-34 to AC-36). `GET /api/loanApplications` gets an optional query
   parameter `status`, of the existing `LoanStatus` schema in `api.yml`, so the generated
   `listLoanApplications(LoanStatus status)` takes the API's enum and the controller method changes with it (a compile
-  error until it does). Without `status` the list is unchanged (D-17). With one, the service returns that status's
-  applications through a new derived query, `findByStatusOrderByIdAsc`, in `id` order like the list without one; the
-  mapper converts the API's `LoanStatus` to the entity's by constant name. For `EXPIRED` the service returns an empty
-  list without querying (AC-36): the enum keeps `EXPIRED` because responses use it, so the rule lives in the service.
+  error until it does). Both lists use one repository query, `findInStatuses(statuses)`, a JPQL `@Query` (`where
+  a.status in :statuses order by a.id`) that replaces the derived `findByStatusNotOrderByIdAsc`, so the two lists
+  can't drift apart. The service, like the API, takes an optional status and decides which statuses to ask for:
+  without one, every status except Expired, worked out from the enum so a status added later is listed too (the list
+  is unchanged, D-17); with one, just that status, in the same `id` order. The mapper converts the API's `LoanStatus`
+  to the entity's by constant name. For `EXPIRED` the service returns an empty list without querying (AC-36): the
+  enum keeps `EXPIRED` because responses use it, so the rule lives in the service.
   A value that isn't a constant of the enum, such as the old `APPROVED` or lower-case `submitted`, is expected to fail
   conversion before the controller method runs and be a 400 (AC-35); TC-35.1 and TC-35.2 confirm it, and whether
   Spring's own detail names `status`. If it doesn't, `ApiExceptionHandler` names it and the allowed values, as it does
-  for invalid parameters. One status at a
-  time is what the assessor's work queue (LP-10) needs: Submitted, then In assessment; more than one, other filters,
-  paging and sorting are out of scope.
+  for invalid parameters. One status at a time is what the assessor's work queue (LP-10) needs: Submitted, then In
+  assessment; more than one, other filters, paging and sorting are out of scope, though the query already takes a set.
 
 ## Reasons, evidence and history
 
@@ -258,6 +260,7 @@ stateDiagram-v2
 - **History (D-18):** one primary-key read and one read on the index `(loan_application_id, id)`. The history isn't
   paged: the full path (W-1) has 7 rows, and only `PUT_ON_HOLD` and `RELEASE_HOLD` can repeat, each a deliberate
   assessor action. Page it when LP-8 and LP-19's automatic events can make histories long.
-- **The list filtered by status (D-19):** one query on `status`, which D-15's index on `(status, last_changed_at)`
-  serves; it returns no more rows than the list without a status. Neither list is paged; paging both is left to when
-  the number of applications needs it, with LP-29's "changed since" pages.
+- **The list filtered by status (D-19):** the same query as the list without a status, on `status`, which D-15's
+  index on `(status, last_changed_at)` can serve for one status (whether PostgreSQL uses it is the planner's choice,
+  not checked here); it returns no more rows than the list without a status. Neither list is paged; paging both is
+  left to when the number of applications needs it, with LP-29's "changed since" pages.
