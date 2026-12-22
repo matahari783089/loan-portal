@@ -267,7 +267,9 @@ and Day 4's SQL practice is now part of the history endpoint.
   behaviour change to LP-2: update D-13 and D-16 and add a test case for a signature recorded before 11:00 Sydney
   time; then one time zone setting used for "today", the contract-sent date and the expiry schedule (02:00 Sydney
   time). Instants stay UTC in the database and the API.
-- [ ] **45 min**: Project skill `tests-from-acceptance-criteria`, capturing how you already prompt Copilot from QA test cases.
+- [ ] **45 min**: Project skill `tests-from-acceptance-criteria`: acceptance criteria drive the tests, so a changed
+  AC changes its test cases and tests; the four spec files stay in step, and changes to ACs, worked examples,
+  properties and expected values wait for your approval. (Reworded on 22 Dec 2026 at your request.)
 - [ ] **45 min**: Skill `money-and-rounding`: your currency rules plus a reference file of edge cases.
 - [ ] **25 min**: Use both skills on LP-3: rewrite its acceptance criteria in EARS form, and add properties `P-n` as
   plain JUnit property tests (boundary values plus seeded random inputs; see `AGENTS.md`), e.g. the final repayment
