@@ -29,6 +29,9 @@
   Times are still stored and returned in UTC. **Changed schedule:** the expiry job runs at 03:00 Sydney time, not
   02:00 UTC. An unknown zone stops the app at startup, naming the setting. The JVM's default zone is set to UTC, in
   the app and in the tests, whatever the machine's zone
+- The architecture rules in `AGENTS.md` are ArchUnit tests (`ArchitectureTest`, ArchUnit 1.5.1), so breaking one
+  fails the build: packages by feature then layer, the entity kept inside the service layer, one
+  `@RestControllerAdvice`, and controllers that only implement a generated interface
 - Every ADR ends with a cited "Caveats" section
 - Times are kept in whole microseconds, as the database stores them, so a 201's `createdAt` matches later reads
   (INC-36)
