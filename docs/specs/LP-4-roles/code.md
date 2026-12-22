@@ -1,0 +1,48 @@
+# LP-4 Users and roles, part 1: code
+
+Status: see [acceptance-criteria.md](acceptance-criteria.md).
+
+## Tasks
+
+Each small enough for one agent session, started with this spec and the task. Tests come before code; the
+`test-writer` subagent writes them from this spec, and the user runs them in IntelliJ.
+
+- [ ] 1. `api.yml`: the bearer security scheme, `security: []` on `GET /api/repaymentEstimates`, and `401` and `403`
+  responses with each operation's roles (D-9); regenerate. README API table: a column for the roles.
+- [ ] 2. `pom.xml`: `spring-boot-starter-security-oauth2-resource-server` (D-1), and `spring-boot-starter-security-test`
+  (4.1.2 is on Maven Central, checked 22 Dec 2026) in test scope. A compile skeleton: `SecurityConfiguration` (root
+  package) with the filter chain, the decoder and the role converter as methods that throw; `CurrentUser`;
+  `ActionNotPermittedException` (D-1 to D-7).
+- [ ] 3. `test-writer`: TC-1.1 to TC-6.1, TC-10.1, TC-10.2, TC-12.1 and P-1 (`@WebMvcTest` with the security
+  configuration imported, and plain tests of the decoder and converter); they fail against the skeleton.
+- [ ] 4. `SecurityConfiguration`: the "Access" table, public and denied-by-default paths, the decoder with its
+  validators on the `Clock`, the role converter, and 401 and 403 as problem details (D-1 to D-5, D-7).
+- [ ] 5. `test-writer`: TC-7.1 to TC-9.1, TC-11.1 and P-2 (Mockito service tests, except TC-8.3, a
+  `@WebMvcTest` of the 403 problem detail); then the action role check in
+  `LoanApplicationService.perform` with `CurrentUser` and `ActionNotPermittedException`, handled by
+  `ApiExceptionHandler` (D-6, D-8).
+- [ ] 6. Keycloak: the `keycloak` service in `compose.yaml`, `keycloak/loan-portal-realm.json`, the new names in
+  `.env.example`, `scripts/deploy-local.ps1`, and the Postman collections signing in through `loan-portal-postman`
+  (D-4). Try in the running app, as evidence for the notes below: a token from Keycloak for each test user is
+  accepted with the right roles, the reader's token gets only `READ_ONLY`, the issuer matches inside compose, the
+  app starts while Keycloak is down, the realm's `${...}` placeholders are filled from the environment, the key
+  set is fetched once and cached, a new signing key in Keycloak is picked up without a restart, a public endpoint
+  with a rejected token answers 401 (AC-12), the `WWW-Authenticate` header Spring Security sends by default for an
+  expired token, a token signed with a cached key still accepted while Keycloak is stopped, and the request header
+  limit's value. Task 1 confirms that regenerating from the new `api.yml` leaves the generated method signatures
+  unchanged (D-9): the code compiles without changing a controller.
+- [ ] 7. `docs/architecture.md` (the Security table, including the rate limiting row; the risk "No authentication";
+  Keycloak as a building block; a row for ADR 0008 in the ADR table; retention "decided with LP-4" pointing to part 2),
+  ADR 0008 to Accepted, `CHANGELOG.md`, README (how to sign in), and this spec's status to Implemented.
+- [ ] 8. Review: the `code-reviewer` subagent, then the user; fix what they find.
+
+## Implementation notes
+
+- To try before relying on them (INC-14): the docs read on 22 Dec 2026 were for Spring Security 7.2.1, and this
+  project uses 7.1.2. Check that `JwtTimestampValidator` takes the `Clock` (D-2), and read the nested
+  `realm_access.roles` claim with a small converter of our own rather than a framework setting that the docs only
+  show for other claims (D-3).
+- `@WebMvcTest` doesn't pick up `SecurityConfiguration` by itself; import it in the controller tests, which then
+  need a role or a token on every request they already make.
+- `ArchitectureTest` (LP-1, PR #42): a class in the root package fits "packages by feature, then layer"; a new
+  `security` package would not, without changing that test.
