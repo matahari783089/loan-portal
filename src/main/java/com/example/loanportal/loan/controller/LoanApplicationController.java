@@ -3,6 +3,7 @@ package com.example.loanportal.loan.controller;
 import com.example.loanportal.api.LoanApplicationsApi;
 import com.example.loanportal.api.model.LoanApplicationRequest;
 import com.example.loanportal.api.model.LoanApplicationResponse;
+import com.example.loanportal.api.model.LoanStatus;
 import com.example.loanportal.loan.service.LoanApplicationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,8 +27,8 @@ class LoanApplicationController implements LoanApplicationsApi {
 	}
 
 	@Override
-	public ResponseEntity<List<LoanApplicationResponse>> listLoanApplications() {
-		return ResponseEntity.ok(this.service.listLoanApplications());
+	public ResponseEntity<List<LoanApplicationResponse>> listLoanApplications(LoanStatus status) {
+		return ResponseEntity.ok(this.service.listLoanApplications(status));
 	}
 
 	@Override

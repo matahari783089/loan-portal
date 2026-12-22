@@ -11,7 +11,14 @@ paths:
     get:
       operationId: listLoanApplications
       tags: [ LoanApplications ]
-      summary: List loan applications
+      summary: List loan applications newest first, except Expired ones, optionally only those in one status (LP-2 AC-37)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Only the applications in this status (LP-2 AC-34); Expired gives an empty list (AC-36).
+          schema:
+            $ref: '#/components/schemas/LoanStatus'
       responses:
         '200':
           description: OK
@@ -21,6 +28,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/LoanApplicationResponse'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
     post:
       operationId: createLoanApplication
       tags: [LoanApplications]

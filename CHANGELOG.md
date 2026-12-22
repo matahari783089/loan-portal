@@ -18,6 +18,9 @@
   characters`; a change that loses a race with another change to the same application is a 409
 - `GET /api/loanApplications/{id}/history` lists an application's status changes, newest first, with the
   action, role, reason, signature evidence and time of each (LP-2 AC-32)
+- `GET /api/loanApplications?status=SUBMITTED` lists only the applications in one status, for the assessor's work
+  queue (LP-2 AC-34); a status that doesn't exist is a 400 naming `status`, and `EXPIRED` gives an empty list.
+  **Changed order:** the list, with or without a status, is now newest first (AC-37); it was oldest first
 - Every ADR ends with a cited "Caveats" section
 - Times are kept in whole microseconds, as the database stores them, so a 201's `createdAt` matches later reads
   (INC-36)

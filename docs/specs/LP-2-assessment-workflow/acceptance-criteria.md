@@ -1,10 +1,10 @@
 # LP-2 Assessment workflow: acceptance criteria
 
 **Status:** Implemented (Draft → Approved → Implemented); the status history through the API (AC-32, AC-33, D-18,
-TC-32.1 to TC-33.1, task 5) was added on 18 Dec 2026. Approved: the list filtered by status (AC-34 to AC-36, D-19,
-P-7, TC-34.1 to TC-36.1, task 6), added on 22 Dec 2026; D-19 was revised the same day, with the user's approval, to
-use one query for both lists, and AC-37 (TC-37.1) makes the list newest first, at the user's request. The status
-applies to all four files in this folder. Related:
+TC-32.1 to TC-33.1, task 5) was added on 18 Dec 2026, and the list filtered by status, newest first (AC-34 to AC-37,
+D-19, P-7, TC-34.1 to TC-37.1, task 6) on 22 Dec 2026; D-19 was revised that day, with the user's approval, to use
+one query for both lists, and AC-37 makes the list newest first, at the user's request. The status applies to all
+four files in this folder. Related:
 [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-2.
 
 ## User story

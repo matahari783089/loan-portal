@@ -29,16 +29,16 @@ The repository tests run against PostgreSQL in Testcontainers.
 
 ## API
 
-| Method | Path                                 | Description                                                                       | Responses               |
-|--------|--------------------------------------|-----------------------------------------------------------------------------------|-------------------------|
-| GET    | `/api/loanApplications`              | List loan applications, except Expired ones                                       | 200                     |
-| POST   | `/api/loanApplications`              | Create a loan application as a Draft                                              | 201, 400                |
-| GET    | `/api/loanApplications/{id}`         | Get a loan application                                                            | 200, 404                |
-| PUT    | `/api/loanApplications/{id}`         | Replace the details while it is still a Draft                                     | 200, 400, 404, 409      |
-| GET    | `/api/loanApplications/{id}/actions` | List the actions its status allows, with their conditions                         | 200, 404                |
-| POST   | `/api/loanApplications/{id}/actions` | Perform an action, such as `SUBMIT` or `DECLINE`; `REINSTATE` creates a new Draft | 200, 201, 400, 404, 409 |
-| GET    | `/api/loanApplications/{id}/history` | List every status change, newest first, with its action, role, reason and time    | 200, 404                |
-| GET    | `/api/repaymentEstimates`            | Estimate the monthly repayment for a loan                                         | 200, 400                |
+| Method | Path                                 | Description                                                                                          | Responses               |
+|--------|--------------------------------------|------------------------------------------------------------------------------------------------------|-------------------------|
+| GET    | `/api/loanApplications`              | List loan applications newest first, except Expired ones; `?status=SUBMITTED` lists only that status | 200, 400                |
+| POST   | `/api/loanApplications`              | Create a loan application as a Draft                                                                 | 201, 400                |
+| GET    | `/api/loanApplications/{id}`         | Get a loan application                                                                               | 200, 404                |
+| PUT    | `/api/loanApplications/{id}`         | Replace the details while it is still a Draft                                                        | 200, 400, 404, 409      |
+| GET    | `/api/loanApplications/{id}/actions` | List the actions its status allows, with their conditions                                            | 200, 404                |
+| POST   | `/api/loanApplications/{id}/actions` | Perform an action, such as `SUBMIT` or `DECLINE`; `REINSTATE` creates a new Draft                    | 200, 201, 400, 404, 409 |
+| GET    | `/api/loanApplications/{id}/history` | List every status change, newest first, with its action, role, reason and time                       | 200, 404                |
+| GET    | `/api/repaymentEstimates`            | Estimate the monthly repayment for a loan                                                            | 200, 400                |
 
 Errors are returned as RFC 9457 problem details (`application/problem+json`).
 

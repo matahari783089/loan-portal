@@ -166,7 +166,7 @@ class LoanApplicationControllerTest {
 
 	@Test
 	void listReturnsAllApplications() throws Exception {
-		given(this.service.listLoanApplications()).willReturn(List.of(
+		given(this.service.listLoanApplications(null)).willReturn(List.of(
 				response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.SUBMITTED),
 				response(43L, "Grace Hopper", com.example.loanportal.api.model.LoanStatus.CREDIT_APPROVED)));
 
@@ -180,11 +180,36 @@ class LoanApplicationControllerTest {
 
 	@Test
 	void listReturnsEmptyArrayWhenThereAreNoApplications() throws Exception {
-		given(this.service.listLoanApplications()).willReturn(List.of());
+		given(this.service.listLoanApplications(null)).willReturn(List.of());
 
 		this.mvc.perform(get("/api/loanApplications"))
 			.andExpect(status().isOk())
 			.andExpect(content().json("[]"));
+	}
+
+	@Test
+	@DisplayName("TC-34.4 The list with status=SUBMITTED asks the service for Submitted and answers 200 with its list")
+	void listWithStatusPassesItToTheService() throws Exception {
+		given(this.service.listLoanApplications(com.example.loanportal.api.model.LoanStatus.SUBMITTED))
+			.willReturn(List.of(response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.SUBMITTED)));
+
+		this.mvc.perform(get("/api/loanApplications").param("status", "SUBMITTED"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(1))
+			.andExpect(jsonPath("$[0].id").value(42))
+			.andExpect(jsonPath("$[0].status").value("SUBMITTED"));
+		then(this.service).should().listLoanApplications(com.example.loanportal.api.model.LoanStatus.SUBMITTED);
+	}
+
+	@ParameterizedTest(name = "{0} status={1} is a 400 naming status")
+	@CsvSource({ "TC-35.1, APPROVED", "TC-35.2, submitted" })
+	@DisplayName("TC-35.1, TC-35.2 The list with a status that isn't one of the statuses is a 400 naming status")
+	void listWithUnknownStatusIsABadRequest(String testCase, String value) throws Exception {
+		this.mvc.perform(get("/api/loanApplications").param("status", value))
+			.andExpect(status().isBadRequest())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+			.andExpect(jsonPath("$.detail").value(containsString("status")));
+		then(this.service).shouldHaveNoInteractions();
 	}
 
 	private static LoanApplicationResponse response(long id, String name, com.example.loanportal.api.model.LoanStatus status) {

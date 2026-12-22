@@ -39,7 +39,7 @@ Each small enough for one agent session, started with this spec and the task. Te
   method; the mapper method; and the controller method. Then the README API table, a "History" request with tests in
   the Postman "Actions" folder, the audit line in `architecture.md` ("Logging, audit and time": the history can be
   read through the API), and `CHANGELOG.md`.
-- [ ] 6. The list filtered by status (D-19), Day 6, with `/new-endpoint`. First the optional `status` query
+- [x] 6. The list filtered by status (D-19), Day 6, with `/new-endpoint`. First the optional `status` query
   parameter on `listLoanApplications` in `api.yml`, of the existing `LoanStatus` schema, and its summary saying
   "newest first (LP-2 AC-37)", as the history's does, regenerated (INC-31). Then
   the tests, failing first: TC-34.4, TC-35.1 and TC-35.2 as web tests on `LoanApplicationController` (what only HTTP
@@ -56,6 +56,13 @@ Each small enough for one agent session, started with this spec and the task. Te
   order changed for existing callers.
 
 ## Implementation notes
+
+- Task 6: the regenerated interface changed an existing method, so the tests needed a skeleton to compile against:
+  the controller passing `status` on, the service ignoring it, and the query. Against it, exactly TC-34.3 and TC-36.1
+  failed (2 of 278), for the expected reasons. TC-35.1 and TC-35.2 passed at once: Spring's own 400 detail for a
+  value the enum can't convert names `status`, so `ApiExceptionHandler` is unchanged. TC-34.4 and the repository
+  tests also passed before the code: the controller only passes the value on, and a query is its own implementation.
+  `findIdsDueToExpire` is newest first too, for consistency; the job's result doesn't depend on its order.
 
 - Task 5: the generated `com.example.loanportal.api.model.StatusChangeAction` has the same simple name as the
   entity's enum, as the two `LoanStatus` enums do; the mapper maps them by constant name. The new derived query

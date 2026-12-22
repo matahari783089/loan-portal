@@ -181,6 +181,31 @@
           }
         },
         {
+          "name": "List with a status that doesn't exist (400, TC-35.1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Problem detail names status', () => pm.expect(pm.response.json().detail).to.include('status'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications?status=APPROVED",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "loanApplications" ],
+              "query": [ { "key": "status", "value": "APPROVED" } ]
+            }
+          }
+        },
+        {
           "name": "Update unknown id (404)",
           "event": [
             {
@@ -943,6 +968,33 @@
                   "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/history",
                   "host": [ "{{baseUrl}}" ],
                   "path": [ "api", "loanApplications", "{{appId}}", "history" ]
+                }
+              }
+            },
+            {
+              "name": "List by status: Declined, newest first (AC-34, AC-37)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                      "const list = pm.response.json();",
+                      "pm.test('Only Declined applications', () => list.forEach(a => pm.expect(a.status).to.eql('DECLINED')));",
+                      "pm.test('This W-2 application is among them', () => pm.expect(list.map(a => a.id)).to.include(Number(pm.collectionVariables.get('appId'))));",
+                      "pm.test('Newest first', () => { const ids = list.map(a => a.id); pm.expect(ids).to.eql([...ids].sort((x, y) => y - x)); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/api/loanApplications?status=DECLINED",
+                  "host": [ "{{baseUrl}}" ],
+                  "path": [ "api", "loanApplications" ],
+                  "query": [ { "key": "status", "value": "DECLINED" } ]
                 }
               }
             }

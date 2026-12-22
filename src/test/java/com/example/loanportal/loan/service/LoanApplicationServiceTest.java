@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -177,18 +178,34 @@ class LoanApplicationServiceTest {
 	@Test
 	@DisplayName("TC-31.1 The list asks the repository for every application except Expired ones")
 	void listLeavesOutExpired() {
-		given(this.repository.findByStatusNotOrderByIdAsc(LoanStatus.EXPIRED))
+		given(this.repository.findInStatuses(EnumSet.complementOf(EnumSet.of(LoanStatus.EXPIRED))))
 			.willReturn(List.of(existing(LoanStatus.DRAFT)));
 
-		assertThat(this.service.listLoanApplications()).extracting(LoanApplicationResponse::getStatus)
+		assertThat(this.service.listLoanApplications(null)).extracting(LoanApplicationResponse::getStatus)
 			.containsExactly(com.example.loanportal.api.model.LoanStatus.DRAFT);
 	}
 
 	@Test
 	void listReturnsEmptyListWhenThereAreNoApplications() {
-		given(this.repository.findByStatusNotOrderByIdAsc(LoanStatus.EXPIRED)).willReturn(List.of());
+		given(this.repository.findInStatuses(EnumSet.complementOf(EnumSet.of(LoanStatus.EXPIRED)))).willReturn(List.of());
 
-		assertThat(this.service.listLoanApplications()).isEmpty();
+		assertThat(this.service.listLoanApplications(null)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("TC-34.3 The list of On hold applications asks the repository for On hold, and is empty when there are none")
+	void listByStatusAsksTheRepositoryForThatStatus() {
+		assertThat(this.service.listLoanApplications(com.example.loanportal.api.model.LoanStatus.ON_HOLD)).isEmpty();
+
+		then(this.repository).should().findInStatuses(EnumSet.of(LoanStatus.ON_HOLD));
+	}
+
+	@Test
+	@DisplayName("TC-36.1 The list of Expired applications is empty, without asking the repository")
+	void listOfExpiredIsEmptyWithoutAQuery() {
+		assertThat(this.service.listLoanApplications(com.example.loanportal.api.model.LoanStatus.EXPIRED)).isEmpty();
+
+		then(this.repository).shouldHaveNoInteractions();
 	}
 
 	// ---- Actions: the change and its history (AC-5 to AC-16, AC-25) ----

@@ -14,12 +14,16 @@ import org.springframework.data.repository.query.Param;
 
 public interface LoanApplicationRepository extends JpaRepository<LoanApplication, Long> {
 
-	/** The list of applications leaves out Expired ones (LP-2 D-17). */
-	List<LoanApplication> findByStatusNotOrderByIdAsc(LoanStatus status);
+	/**
+	 * The applications in one of the statuses, newest first by id: the list of loan applications, with or without a
+	 * status (LP-2 D-17, D-19, AC-37). The service picks the statuses.
+	 */
+	@Query("select a from LoanApplication a where a.status in :statuses order by a.id desc")
+	List<LoanApplication> findInStatuses(@Param("statuses") Collection<LoanStatus> statuses);
 
 	/** The IDs of applications in one of the statuses, last changed at or before the cutoff, for expiry (D-16). */
 	@Query("select a.id from LoanApplication a where a.status in :statuses and a.lastChangedAt <= :cutoff"
-			+ " order by a.id")
+			+ " order by a.id desc")
 	List<Long> findIdsDueToExpire(@Param("statuses") Collection<LoanStatus> statuses,
 			@Param("cutoff") Instant cutoff);
 
