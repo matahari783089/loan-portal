@@ -9,7 +9,7 @@ import org.springframework.web.ErrorResponseException;
 
 /**
  * Approving an application above the approval limit needs the Manager role (LP-4 AC-14, D-11). The detail names the
- * limit at scale 2; so does the property {@code managerLimit}.
+ * limit at scale 2.
  */
 public class ApprovalLimitException extends ErrorResponseException {
 
@@ -18,10 +18,8 @@ public class ApprovalLimitException extends ErrorResponseException {
 	}
 
 	private static ProblemDetail body(BigDecimal limit) {
-		ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+		return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
 				"Approving an application above " + limit.toPlainString() + " needs the Manager role");
-		body.setProperty("managerLimit", limit);
-		return body;
 	}
 
 }

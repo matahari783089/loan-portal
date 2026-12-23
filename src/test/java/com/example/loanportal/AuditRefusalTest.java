@@ -91,7 +91,8 @@ class AuditRefusalTest {
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 			.andExpect(jsonPath("$.title").value("Forbidden"))
 			.andExpect(jsonPath("$.status").value(403))
-			.andExpect(jsonPath("$.detail").value(LIMIT_DETAIL));
+			.andExpect(jsonPath("$.detail").value(LIMIT_DETAIL))
+			.andExpect(jsonPath("$.managerLimit").doesNotExist());
 	}
 
 	// ---- ACCESS_DENIED (AC-20) ----

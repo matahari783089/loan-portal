@@ -178,7 +178,8 @@ Part 2:
   (event type, method and path only), so the answer is unchanged (AC-23). It is called from three places: the filter
   chain's access-denied handler (a 403 by the "Access" table), its authentication entry point when a token was sent
   and rejected (the exception is an `OAuth2AuthenticationException`; with no token it isn't, and nothing is
-  written, AC-22), and `ApiExceptionHandler` for `ActionNotPermittedException` (AC-8) and `ApprovalLimitException` (AC-14).
+  written, AC-22), and `ApiExceptionHandler` for every 403 `ErrorResponseException`, today `ActionNotPermittedException` (AC-8) and
+  `ApprovalLimitException` (AC-14), as AC-20 says.
   The reason is the problem detail's fixed `detail` text; the path is kept to 500 characters. Error dispatches (D-5) are
   not audited: the original request was.
 - **D-18 Retention** (AC-24). Audit events are kept: there is no deletion code and no scheduled clean-up. Day 24
@@ -220,8 +221,11 @@ Part 2:
   audit event; a status change event names the application by id only.
 - **Input limits and abuse:** a rejected token writes one small row, and anyone can send a request with a made-up
   token, so a flood fills the table; requests with no token write nothing (AC-22). loan-portal has no rate limit (a
-  gateway's job, out of scope); alerts on unusual volumes come with Day 22's security events. The path is cut to
-  500 characters and the username to 255.
+  gateway's job, out of scope); alerts on unusual volumes come with Day 22's security events. Each such row is
+  written on the request thread, in a transaction of its own, so a flood also holds database connections (a pool of
+  10 by default) and can slow or block signed-in staff: a known risk, for rate limiting at a gateway (not planned in
+  loan-portal itself, as above; the code review on 23 Dec 2026). The path is cut to 500 characters and the
+  username to 255.
 - **Logging and audit:** the audit log is this part. A failed refusal event is logged at ERROR without the token or
   the username (D-17).
 

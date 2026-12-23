@@ -154,7 +154,15 @@ Part 2 (Day 8), one pull request on `lp-4-day-8`:
 - [x] 16. `docs/architecture.md` (part 2's "in progress" marks become what is built, the `audit` package row), `CHANGELOG.md`, the README's API
   table (the limit, `changedBy`), and part 2's status to Implemented.
 - [ ] 17. Review: the `code-reviewer` subagent, posted on the pull request, then the user; fix what they find; build
-  and merge.
+  and merge. The review on 23 Dec 2026 found 7; the user approved 5 fixes: TC-23.3 tests the refusal's own
+  transaction against PostgreSQL, and `AuditLog` lost its branch for a missing transaction manager (web slices get
+  a no-op one); D-17 names every 403; the connection-pool risk of a token flood is recorded in "Security and
+  privacy", for rate limiting at a gateway, not in loan-portal; the 403's unspecified `managerLimit` property is
+  removed; only
+  the `Caller.SYSTEM` object itself may `EXPIRE`. Not changed: an empty `Bearer ` header is a rejected token
+  (AC-21), and TC IDs shared across features go to the LP-1 list. The `EXPIRE` test is a regression test under the
+  fix rule, named by its AC (AC-11, D-12), with no TC. Not an incident: no request could reach the `equals` gap (the
+  endpoint needs a staff role, and `EXPIRE` isn't in `api.yml`). All 4237 tests passed.
 
 ## Implementation notes
 

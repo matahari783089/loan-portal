@@ -211,7 +211,8 @@ public class LoanApplicationService {
 			case ASSESSOR -> EnumSet.of(UserRole.ASSESSOR, UserRole.MANAGER);
 			case SYSTEM -> EnumSet.noneOf(UserRole.class);
 		};
-		return (actionRole == ActorRole.SYSTEM) ? caller.equals(Caller.SYSTEM)
+		// The one Caller.SYSTEM object, not any caller equal to it: a token with no roles and no name is never the system.
+		return (actionRole == ActorRole.SYSTEM) ? caller == Caller.SYSTEM
 				: caller.roles().stream().anyMatch(allowed::contains);
 	}
 

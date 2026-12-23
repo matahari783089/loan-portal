@@ -256,9 +256,9 @@ loading happens outside a transaction.
 
 ## 9. Risks and technical debt
 
-| Item                                       | Why it matters                                                 | Plan                                                            |
-|--------------------------------------------|----------------------------------------------------------------|-----------------------------------------------------------------|
-| `email` has no maximum length in `api.yml` | Unbounded input, against the rule in 7.                        | Not in LP-2's spec: needs its own change.                       |
-| Generator template override                | Must be compared with the original on every generator upgrade. | Checked on each upgrade (LP-3 code.md).                         |
-| Responses leave out null fields globally   | A future optional field can't be sent as an explicit null.     | Revisit if a feature needs it.                                  |
-| Rejected tokens fill `audit_event`         | Each one writes a row, and nothing limits how fast they come.  | Rate limiting at a gateway ("Abuse" in 7); retention on Day 24. |
+| Item                                       | Why it matters                                                                                                                                                                 | Plan                                                            |
+|--------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
+| `email` has no maximum length in `api.yml` | Unbounded input, against the rule in 7.                                                                                                                                        | Not in LP-2's spec: needs its own change.                       |
+| Generator template override                | Must be compared with the original on every generator upgrade.                                                                                                                 | Checked on each upgrade (LP-3 code.md).                         |
+| Responses leave out null fields globally   | A future optional field can't be sent as an explicit null.                                                                                                                     | Revisit if a feature needs it.                                  |
+| Rejected tokens fill `audit_event`         | Each one writes a row on the request thread, holding a database connection, and nothing limits how fast they come: a flood fills the table and can use up the connection pool. | Rate limiting at a gateway ("Abuse" in 7); retention on Day 24. |

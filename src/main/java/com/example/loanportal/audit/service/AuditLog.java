@@ -10,7 +10,6 @@ import com.example.loanportal.audit.repository.AuditEventRepository;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -37,15 +36,13 @@ public class AuditLog {
 
 	private final Clock clock;
 
-	/** A new transaction for each refusal; null without a transaction manager, as in a {@code @WebMvcTest}. */
-	private final @Nullable TransactionTemplate newTransaction;
+	/** A new transaction for each refusal. */
+	private final TransactionTemplate newTransaction;
 
-	public AuditLog(AuditEventRepository repository, Clock clock,
-			ObjectProvider<PlatformTransactionManager> transactionManager) {
+	public AuditLog(AuditEventRepository repository, Clock clock, PlatformTransactionManager transactionManager) {
 		this.repository = repository;
 		this.clock = clock;
-		PlatformTransactionManager manager = transactionManager.getIfAvailable();
-		this.newTransaction = (manager != null) ? requiresNew(manager) : null;
+		this.newTransaction = requiresNew(transactionManager);
 	}
 
 	private static TransactionTemplate requiresNew(PlatformTransactionManager manager) {
@@ -79,12 +76,7 @@ public class AuditLog {
 		AuditEvent event = AuditEvent.refusal(now(), type, username, httpMethod, storedPath,
 				cut(reason, MAX_REASON_LENGTH));
 		try {
-			if (this.newTransaction != null) {
-				this.newTransaction.executeWithoutResult(status -> this.repository.save(event));
-			}
-			else {
-				this.repository.save(event);
-			}
+			this.newTransaction.executeWithoutResult(status -> this.repository.save(event));
 		}
 		catch (RuntimeException ex) {
 			// No username, token or exception message: the message may quote the values (D-17).
