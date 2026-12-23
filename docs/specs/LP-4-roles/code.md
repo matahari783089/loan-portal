@@ -13,6 +13,8 @@ containers (6); the security filter chain as a request's first step (5); the Sec
 gateway (7); ADR 0008, Proposed, in the decisions (8); the risk "No authentication" (9); and retention moved to part 2.
 The same day the user approved two changes to the design after the spec's approval: the enum `UserRole` in D-3, and
 in D-2 that one method adds the validators to the app's decoder and the tests' (task 4).
+On 23 Dec 2026 the user approved AC-13 with D-10 and TC-13.1 and TC-13.2 (a configurable minimum key length), the
+D-5 change letting error dispatches through (PR #43's review, finding 4) with TC-5.4, and `tester` in D-4.
 
 - [x] 1. `api.yml`: the bearer security scheme, `security: []` on `GET /api/repaymentEstimates`, and `401` and `403`
   responses with each operation's roles (D-9); regenerate. README API table: a column for the roles. Done 22 Dec
@@ -64,8 +66,38 @@ the tests make their own tokens.
   expired token, a token signed with a cached key still accepted while Keycloak is stopped, and the request header
   limit's value. Task 1 confirms that regenerating from the new `api.yml` leaves the generated method signatures
   unchanged (D-9): the code compiles without changing a controller.
+  In the running app on 23 Dec 2026 (compose, Keycloak 26.8.4; tokens from Keycloak through the authorization code
+  flow with PKCE, as Postman signs in, and client credentials for the reader):
+  - Each test user's token is RS256, `typ` `JWT`, `iss` `http://localhost:8180/realms/loan-portal`, `aud`
+    `loan-portal`, 300 seconds, with exactly the user's roles; the reader's has only `READ_ONLY`. The sign-ins
+    worked with the passwords from `.env`, so the `${...}` placeholders are filled.
+  - The Access table held for each: the officer created (201) and submitted, and was refused `START_ASSESSMENT`
+    (403, "Your role may not perform START_ASSESSMENT"); the assessor was refused a create (403) and started the
+    assessment; the manager approved; `tester` did both roles' actions; the reader read the list and an application
+    (200) and was refused the actions list and a create (403). The history keeps the LP-2 role (Applicant,
+    Assessor). So the issuer matches inside compose.
+  - No token: 401 with `WWW-Authenticate: Bearer`. A bad token on the public estimate: 401 with
+    `Bearer error="invalid_token"` (AC-12). A token 65 seconds past `exp`: 401, `Bearer error="invalid_token"`, no
+    `error_description`, and nothing about the expiry in the header or body.
+  - Keycloak stopped: a token is still accepted (the key set is cached). The app restarted while Keycloak was down:
+    it starts and the estimate answers 200. Keycloak back: tokens work again without an app restart. A new RS256
+    key added in Keycloak (priority 200): the next token has a new `kid` and is accepted without a restart.
+    Whether the key set is fetched only once wasn't shown.
+  - The request header limit is Spring Boot's default: a 7000-byte header gave 200, a 9000-byte one 400.
+  - The realm file's four key providers are the only ones after import; the signing key is 2048 bits, and the
+    deployment's check (TC-13.2) passes at 2048 and stops, naming the key, at a minimum of 4096.
+  - Finding 4: with PostgreSQL stopped, a valid token got 403 "Your role may not use this endpoint"; with Keycloak
+    down and no cached keys, 401; both with `instance` `/error`. With error dispatches let through (D-5, approved),
+    both are 500, the no-token and bad-token cases stay 401, and `GET /error` itself is still 401. `@WebMvcTest` doesn't run
+    the container's error forwarding, so TC-5.4 (in `LoanPortalApplicationTests`, the one `@SpringBootTest`) runs the app on a real Tomcat: with the D-5
+    line taken out it failed (the user's run: 2356 tests, 1 failing), and with it back it passed (2356 tests, 0
+    failing).
+  - Postman: the user re-imported the loan applications collection, got a token as `tester` through its
+    Authorization tab (OAuth 2.0, authorization code with PKCE, `loan-portal-postman`), and the whole collection
+    passed. A run without a token first failed 141 of 144, as it should.
 - [ ] 7. `docs/architecture.md`: the LP-4 parts marked "in progress" become what is built, and the risk "No
-  authentication" is closed. ADR 0008 to Accepted, `CHANGELOG.md`, README (how to sign in), and this spec's status
+  authentication" is closed, with the two new cross-cutting rules: the minimum key length (D-10) and error
+  dispatches let through (D-5). The README's "Keycloak isn't in `compose.yaml` yet" goes. ADR 0008 to Accepted, `CHANGELOG.md`, README (how to sign in), and this spec's status
   to Implemented.
 - [ ] 8. Review: the `code-reviewer` subagent, then the user; fix what they find. Once for PR #43 (tasks 1 to 5),
   once for the pull request with tasks 6 and 7. PR #43's review by `code-reviewer` (23 Dec 2026, 9 findings, posted
@@ -91,11 +123,10 @@ the tests make their own tokens.
   don't cover it. The tests share every check but not the key fetching, which task 6 checks in the running app.
 - D-2's "overridden in compose" is the key set only: the issuer stays `http://localhost:8180/realms/loan-portal`
   inside compose too, or every token is rejected (ADR 0008, Caveats).
-- The filter chain denies every request not in the table, Spring's error page included (D-5). Task 6 checks in the
-  running app whether an error the `ApiExceptionHandler` doesn't answer, forwarded to `/error`, then becomes a 401 or
-  403; if so, letting error dispatches through is a change to D-5 for the user's approval. Until then, on `main`,
-  an unhandled error may reach a signed-in caller as 403 and an anonymous one as 401 (PR #43's review, finding 4,
-  worked out from Spring Security's source, not yet run).
+- The filter chain denies every request not in the table, `/error` included, but lets error dispatches through
+  (D-5, task 6). Follow-up: a 500's body is Spring Boot's error JSON, not a problem detail; the database case could
+  be answered by a catch-all in `ApiExceptionHandler`, the Keycloak case fails in the filter chain and needs the
+  error page itself changed (the user's decision on 23 Dec 2026: a follow-up).
 - `ArchitectureTest` (LP-1, PR #42): a class in the root package fits "packages by feature, then layer"; a new
   `security` package would not, without changing that test.
 - `ApiExceptionHandler` needs no new method for `ActionNotPermittedException`: it extends

@@ -70,18 +70,36 @@ Each design item names the acceptance criteria it serves. Status: see
   `http://localhost:8180` (`KC_HOSTNAME`) so every token has the same issuer, the first admin from
   `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD`. The realm file `keycloak/loan-portal-realm.json`
   holds: the realm `loan-portal`; the four realm roles; one test user per staff role (`officer`, `assessor`,
-  `manager`); a public client `loan-portal-postman` (authorization code with PKCE) for calls by hand; a confidential
+  `manager`), and `tester` with `LENDING_OFFICER` and `ASSESSOR`, so the Postman collection's worked examples, which
+  mix the two roles' actions, run with one sign-in (AC-9; the user's choice on 23 Dec 2026); a public client `loan-portal-postman` (authorization code with PKCE) for calls by hand; a confidential
   client `loan-portal-reader` (client credentials) whose service account has only `READ_ONLY`; and an audience
   mapper that puts `loan-portal` in `aud`. Passwords and the client secret are `${...}` placeholders, replaced from
   environment variables at import ("You are able to use placeholders to resolve values from environment variables
   for any realm configuration", [Keycloak, Importing and exporting
   realms](https://www.keycloak.org/server/importExport); checked in task 6; names in `.env.example`); the realm file
-  holds no secret.
+  holds no secret. The realm file names its key providers, so the RS256 signing key's size (`keySize`) is written
+  in the repository rather than left to Keycloak's default, which is 2048 in 26.8.4 (`keys/Attributes.java`); with
+  them the other default providers (RSA-OAEP, HMAC, AES) are named too, since a realm that names any key provider
+  gets only those (Keycloak 26.8.4, `DefaultExportImportManager.java:546`).
+- **D-10 Minimum key length** (AC-13). The minimum is a setting, not a constant, so it can be raised as RSA keys of
+  a size become breakable (the user's request on 23 Dec 2026). One setting, `loanportal.security.min-key-length` (bits, default 2048, in
+  `application.properties`), is the minimum every check reads, so raising it is a one-line change: a unit test fails
+  if the realm file's RS256 `keySize` is smaller (TC-13.1, on every build), and `scripts/deploy-local.ps1` stops if
+  any signing key in the running realm's key set is smaller (TC-13.2, at each deployment). Raising the setting
+  doesn't replace existing keys: Keycloak keeps signing with them until a larger key is added at a higher priority
+  (a key rotation), so the checks then fail until that is done. The app refusing tokens signed by a smaller key is
+  not built yet: Day 22, with key rotation (the user's decision on 23 Dec 2026).
 - **D-5 Endpoint access in one table** (AC-3 to AC-6, AC-12). `SecurityConfiguration` lists each method and path
   from the "Access" table with its roles, `GET /api/repaymentEstimates` as public, and denies everything else. A
   request that carries a token is checked as in D-2 on every path, the public one included, so a rejected token is a
   401 even there (AC-12). One place to read, and a request is refused before it reaches a controller. The
-  controllers stay free of security annotations, as they are of mappings.
+  controllers stay free of security annotations, as they are of mappings. Error dispatches are let through
+  (`dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()`): when a request fails after the filter chain let it
+  in, or fails inside the chain itself (Keycloak unreachable with no cached keys), the servlet container forwards it
+  to Spring Boot's error page, which answers with the real status, 500 (TC-5.4). Without this, the chain checks the error page
+  again and answers 403 or 401, as task 6 showed (PR #43's review, finding 4; approved by the user on 23 Dec 2026).
+  A request to `/error` itself is still denied. The 500's body is Spring Boot's error JSON, not a problem detail: a
+  follow-up.
 - **D-6 The action's role in the service** (AC-7, AC-8). `LoanApplicationService.perform` asks `LoanWorkflow` for
   the action's LP-2 role and checks it against the caller's roles before loading the application: Applicant needs
   `LENDING_OFFICER`; Assessor needs `ASSESSOR` or `MANAGER`; System is refused to every caller. A refusal throws

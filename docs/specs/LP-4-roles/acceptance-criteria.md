@@ -82,6 +82,8 @@ Each action's role is LP-2's ([acceptance criteria](../LP-2-assessment-workflow/
   before (LP-2).
 - **AC-12** If a request to `GET /api/repaymentEstimates` carries a bearer token that isn't valid, then the system
   shall reject it as AC-2 says, although the endpoint needs no token.
+- **AC-13** The system's realm configuration and local deployment shall use only RSA signing keys of at least
+  `loanportal.security.min-key-length` bits.
 
 ## Out of scope
 

@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -75,6 +76,9 @@ public class SecurityConfiguration {
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(requests -> requests
+						// A request that failed is forwarded to the error page, which must answer with the real status
+						// (500), not a 403 or 401 from checking it again; /error itself stays denied (D-5).
+						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/repaymentEstimates").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/loanApplications", "/api/loanApplications/*")
 						.hasAnyRole(everyRole)

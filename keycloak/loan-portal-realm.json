@@ -1,0 +1,134 @@
+{
+  "realm": "loan-portal",
+  "displayName": "loan-portal (local test realm)",
+  "enabled": true,
+  "sslRequired": "external",
+  "accessTokenLifespan": 300,
+  "bruteForceProtected": true,
+  "components": {
+    "org.keycloak.keys.KeyProvider": [
+      {
+        "name": "rsa-generated",
+        "providerId": "rsa-generated",
+        "subComponents": {},
+        "config": { "priority": ["100"], "algorithm": ["RS256"], "keySize": ["2048"], "keyUse": ["SIG"] }
+      },
+      {
+        "name": "rsa-enc-generated",
+        "providerId": "rsa-enc-generated",
+        "subComponents": {},
+        "config": { "priority": ["100"], "algorithm": ["RSA-OAEP"], "keySize": ["2048"], "keyUse": ["ENC"] }
+      },
+      {
+        "name": "hmac-generated-hs512",
+        "providerId": "hmac-generated",
+        "subComponents": {},
+        "config": { "priority": ["100"], "algorithm": ["HS512"] }
+      },
+      {
+        "name": "aes-generated",
+        "providerId": "aes-generated",
+        "subComponents": {},
+        "config": { "priority": ["100"] }
+      }
+    ]
+  },
+  "roles": {
+    "realm": [
+      { "name": "LENDING_OFFICER", "description": "Enters and updates applications; acts for the applicant (LP-4)" },
+      { "name": "ASSESSOR", "description": "Assesses applications (LP-4)" },
+      { "name": "MANAGER", "description": "Everything an assessor may do (LP-4)" },
+      { "name": "READ_ONLY", "description": "Other systems: read only, never changes anything (LP-4)" }
+    ]
+  },
+  "users": [
+    {
+      "username": "officer",
+      "enabled": true,
+      "firstName": "Olive",
+      "lastName": "Officer",
+      "email": "officer@example.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${LOAN_PORTAL_OFFICER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["LENDING_OFFICER"]
+    },
+    {
+      "username": "assessor",
+      "enabled": true,
+      "firstName": "Asha",
+      "lastName": "Assessor",
+      "email": "assessor@example.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${LOAN_PORTAL_ASSESSOR_PASSWORD}", "temporary": false }],
+      "realmRoles": ["ASSESSOR"]
+    },
+    {
+      "username": "manager",
+      "enabled": true,
+      "firstName": "Max",
+      "lastName": "Manager",
+      "email": "manager@example.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${LOAN_PORTAL_MANAGER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["MANAGER"]
+    },
+    {
+      "username": "tester",
+      "enabled": true,
+      "firstName": "Tess",
+      "lastName": "Tester",
+      "email": "tester@example.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${LOAN_PORTAL_TESTER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["LENDING_OFFICER", "ASSESSOR"]
+    },
+    {
+      "username": "service-account-loan-portal-reader",
+      "enabled": true,
+      "serviceAccountClientId": "loan-portal-reader",
+      "realmRoles": ["READ_ONLY"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "loan-portal-postman",
+      "name": "Postman, for calls by hand",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["https://oauth.pstmn.io/v1/callback", "https://oauth.pstmn.io/v1/browser-callback"],
+      "webOrigins": [],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "protocolMappers": [
+        {
+          "name": "loan-portal audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "loan-portal", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    },
+    {
+      "clientId": "loan-portal-reader",
+      "name": "Another system, read only",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${LOAN_PORTAL_READER_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "loan-portal audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "loan-portal", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    }
+  ]
+}

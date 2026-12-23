@@ -633,6 +633,10 @@ queued on 18 Dec 2026 so that both applications run sooner.
   missing role checks, unbounded or unsafe input, personal data or secrets in logs and responses, and vulnerable
   dependencies, with a severity and a location for each finding. Run it on the same code as `/security-review` and
   compare. (Moved from Day 7 on 22 Dec 2026 at your request.)
+- [ ] **20 min**: Key rotation for Keycloak's signing keys, in `docs/security-operations.md`: when to rotate, the
+  steps (add a larger key at a higher priority, wait one token lifetime, disable then remove the old one), and how
+  to check it, including `loanportal.security.min-key-length` (LP-4 D-10) and the app refusing tokens signed by a
+  smaller key. (Added on 23 Dec 2026 at your request.)
 - [ ] **20 min**: Agent drafts a STRIDE threat model of the loan workflow; keep what's useful in `docs/security.md`.
 - [ ] **20 min**: Structured security-event logging for the SOC: the events and fields in `docs/security-operations.md` (logins, access denied, approvals, exports), JSON, no secrets or excess personal data. Test that an access-denied attempt is logged.
 - [ ] **60 min**: Add CycloneDX SBOM to the Maven build, Trivy scans (file system and image) and gitleaks, runnable with one script.
