@@ -23,12 +23,17 @@
   action, role, reason, signature evidence and time of each (LP-2 AC-32)
 - `GET /api/loanApplications?status=SUBMITTED` lists only the applications in one status, for the assessor's work
   queue (LP-2 AC-34); a status that doesn't exist is a 400 naming `status`, and `EXPIRED` gives an empty list.
+  **Changed order:** the list, with or without a status, is now newest first (AC-37); it was oldest first
 - **Breaking:** sign-in and roles (LP-4 part 1, ADR 0008): every endpoint except `GET /api/repaymentEstimates` needs
   a bearer token from the `loan-portal` Keycloak realm, checked for signature, issuer, audience, expiry and type;
   without a valid one the answer is 401, and with a role that may not call the endpoint or perform the action, 403.
-  The roles are Lending officer, Assessor, Manager and Read-only. Keycloak itself comes in the next pull request,
-  so until then only the repayment estimate can be called by hand
-  **Changed order:** the list, with or without a status, is now newest first (AC-37); it was oldest first
+  The roles are Lending officer, Assessor, Manager and Read-only
+- Keycloak 26.8.4 in `compose.yaml` (development mode), with the `loan-portal` realm imported from
+  `keycloak/loan-portal-realm.json`: the four roles, test users, the Postman client and a read-only client; passwords
+  and the secret come from `.env`. The loan applications Postman collection signs in as `tester`
+- `loanportal.security.min-key-length` (2048): the realm file and each local deployment check that the signing keys
+  are at least this long (LP-4 AC-13)
+- An unhandled error now answers 500 instead of 403 or 401 (LP-4 D-5)
 - Dates are in the lender's time zone, `loanportal.time-zone` (default `Australia/Sydney`; ADR 0007, INC-37): a
   signature dated today is accepted at any hour of the Sydney day, and the contract-sent date is the Sydney date.
   Times are still stored and returned in UTC. **Changed schedule:** the expiry job runs at 03:00 Sydney time, not

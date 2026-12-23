@@ -56,7 +56,7 @@ review of them, are PR #43; tasks 6 and 7 come in the next pull request, with th
 `main` checks tokens but has no Keycloak to get them from, so only the repayment estimate can be called by hand;
 the tests make their own tokens.
 
-- [ ] 6. Keycloak: the `keycloak` service in `compose.yaml`, `keycloak/loan-portal-realm.json`, the new names in
+- [x] 6. Keycloak: the `keycloak` service in `compose.yaml`, `keycloak/loan-portal-realm.json`, the new names in
   `.env.example`, `scripts/deploy-local.ps1`, and the Postman collections signing in through `loan-portal-postman`
   (D-4). Try in the running app, as evidence for the notes below: a token from Keycloak for each test user is
   accepted with the right roles, the reader's token gets only `READ_ONLY`, the issuer matches inside compose, the
@@ -95,7 +95,7 @@ the tests make their own tokens.
   - Postman: the user re-imported the loan applications collection, got a token as `tester` through its
     Authorization tab (OAuth 2.0, authorization code with PKCE, `loan-portal-postman`), and the whole collection
     passed. A run without a token first failed 141 of 144, as it should.
-- [ ] 7. `docs/architecture.md`: the LP-4 parts marked "in progress" become what is built, and the risk "No
+- [x] 7. `docs/architecture.md`: the LP-4 parts marked "in progress" become what is built, and the risk "No
   authentication" is closed, with the two new cross-cutting rules: the minimum key length (D-10) and error
   dispatches let through (D-5). The README's "Keycloak isn't in `compose.yaml` yet" goes. ADR 0008 to Accepted, `CHANGELOG.md`, README (how to sign in), and this spec's status
   to Implemented.

@@ -1,6 +1,6 @@
 # LP-4 Users and roles, part 1: acceptance criteria
 
-**Status:** Approved by the user on 22 Dec 2026 (Draft → Approved → Implemented). The status applies to all four files
+**Status:** Implemented on 23 Dec 2026 (part 1; approved by the user on 22 Dec 2026; Draft → Approved → Implemented). The status applies to all four files
 in this folder. Related: [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item
 LP-4 · [ADR 0008](../../adr/0008-sign-in-with-keycloak-tokens.md).
 

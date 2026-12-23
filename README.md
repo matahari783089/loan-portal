@@ -44,8 +44,7 @@ Every endpoint except the repayment estimate needs a bearer token from Keycloak,
 they may do (LP-4, [ADR 0008](docs/adr/0008-sign-in-with-keycloak-tokens.md)); without a valid token the answer
 is 401, and with a role that may not, 403. Errors are returned as RFC 9457 problem details (`application/problem+json`).
 
-Keycloak isn't in `compose.yaml` yet (LP-4 task 6, the next pull request). Until then, only the repayment estimate
-can be called by hand: the other examples and Postman requests below get 401.
+To call the other endpoints by hand, run the app with Keycloak (see "Run with Docker" and "Signing in" below).
 
 Request body (POST and PUT):
 
@@ -109,7 +108,8 @@ An amount too small for the term (the repayment would round to $0.00) is a 400. 
 Postman collections with tests for each endpoint are in `postman/`:
 [loan applications](postman/loan-applications.postman_collection.json), whose "Actions" folder follows the LP-2
 worked examples W-1 to W-7, and [repayment estimates](postman/repayment-estimates.postman_collection.json), named
-by their LP-3 test case IDs. Both have success and error cases.
+by their LP-3 test case IDs. Both have success and error cases. The loan applications collection signs in as
+`tester` (see "Signing in").
 
 On Windows PowerShell, `curl` is an alias for a different command. Use `curl.exe`, or:
 
@@ -148,10 +148,11 @@ docker run -p 8080:8080 loan-portal  # start on http://localhost:8080, with H2
 
 ### With PostgreSQL (Docker Compose, e.g. Rancher Desktop)
 
-`compose.yaml` runs the app with PostgreSQL 16, the version the tests use. The `postgres` Spring profile
+`compose.yaml` runs the app with PostgreSQL 16, the version the tests use, and Keycloak 26.8.4 for sign-in. The `postgres` Spring profile
 (`application-postgres.properties`) points the app at it. The data is kept in a Docker volume between runs.
 
-1. Set `POSTGRES_PASSWORD` in `.env` (copy `.env.example`) or in the environment. Choose any value.
+1. Set `POSTGRES_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, the four `LOAN_PORTAL_*_PASSWORD` values and
+   `LOAN_PORTAL_READER_SECRET` in `.env` (copy `.env.example`) or in the environment. Choose any values.
 2. Build, deploy and smoke-test in one step (Windows PowerShell):
 
    ```powershell
@@ -159,8 +160,10 @@ docker run -p 8080:8080 loan-portal  # start on http://localhost:8080, with H2
    .\scripts\deploy-local.ps1 -SkipTests  # the same without the tests
    ```
 
-   Without the script: `./mvnw clean package`, then `docker compose up -d --build --wait`.
-3. The app is on http://localhost:8080 and PostgreSQL on `localhost:5432` (database and user `loanportal`).
+   Without the script: `./mvnw clean package`, then `docker compose up -d --build --wait`. The script also checks
+   Keycloak's realm and that its signing keys are at least `loanportal.security.min-key-length` bits.
+3. The app is on http://localhost:8080, PostgreSQL on `localhost:5432` (database and user `loanportal`) and Keycloak
+   on http://localhost:8180 (its admin console signs in with `KEYCLOAK_ADMIN_USERNAME`, default `admin`).
    If another PostgreSQL already uses port 5432, set `POSTGRES_PORT` (and `APP_PORT` for 8080) in `.env`.
 
 ```shell
@@ -172,6 +175,26 @@ docker compose down -v       # stop and delete the database
 To run the app from IntelliJ or Maven against the compose database, start only PostgreSQL
 (`docker compose up -d postgres`), set `DB_PASSWORD` to the same password, and use the `postgres` profile:
 `./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres`.
+
+### Signing in
+
+Keycloak's `loan-portal` realm has four test users, each with the password set in `.env`: `officer` (Lending
+officer), `assessor` (Assessor), `manager` (Manager) and `tester` (Lending officer and Assessor, for the Postman
+collection). Other systems use the `loan-portal-reader` client's secret and get only the read-only role. Tokens last
+5 minutes.
+
+- **Postman:** open the loan applications collection, its Authorization tab, click Get New Access Token, sign in as
+  `tester`, then Use Token.
+- **Read-only client** (Windows PowerShell):
+
+  ```powershell
+  $token = (Invoke-RestMethod -Method Post -Uri http://localhost:8180/realms/loan-portal/protocol/openid-connect/token `
+    -Body @{ grant_type = 'client_credentials'; client_id = 'loan-portal-reader'; client_secret = $env:LOAN_PORTAL_READER_SECRET }).access_token
+  Invoke-RestMethod -Uri http://localhost:8080/api/loanApplications -Headers @{ Authorization = "Bearer $token" }
+  ```
+
+The realm is imported only when Keycloak first starts. After changing `keycloak/loan-portal-realm.json` or a
+password in `.env`, recreate it: `docker compose up -d --force-recreate keycloak`.
 
 Flyway creates the tables from the migrations in `src/main/resources/db/migration` when the app starts. A database
 created before Flyway is marked as already at version 1 (a baseline), so only later migrations run on it.
