@@ -33,7 +33,9 @@
   and the secret come from `.env`. The loan applications Postman collection signs in as `tester`
 - `loanportal.security.min-key-length` (2048): the realm file and each local deployment check that the signing keys
   are at least this long (LP-4 AC-13)
-- An unhandled error now answers 500 instead of 403 or 401 (LP-4 D-5)
+- An unhandled error now answers 500 instead of 403 or 401 (LP-4 D-5). Errors the servlet container forwards to
+  the error page, such as these 500s and the 400 for a path like `/../`, answer with Spring Boot's error JSON, not
+  yet a problem detail
 - Dates are in the lender's time zone, `loanportal.time-zone` (default `Australia/Sydney`; ADR 0007, INC-37): a
   signature dated today is accepted at any hour of the Sydney day, and the contract-sent date is the Sydney date.
   Times are still stored and returned in UTC. **Changed schedule:** the expiry job runs at 03:00 Sydney time, not

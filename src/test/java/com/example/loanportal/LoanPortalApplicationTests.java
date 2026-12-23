@@ -33,12 +33,17 @@ import static org.mockito.BDDMockito.then;
  * (AC-5, D-5, error dispatches) needs a real servlet container, which forwards a failed request to Spring Boot's
  * error page; {@code @WebMvcTest} and MockMvc never make that forward. The database is the default in-memory H2.
  * {@link LoanApplicationRepository} is mocked only for TC-5.4, to make the list fail; Flyway still runs the
- * migrations and Hibernate still validates the schema at startup. TC-5.4's token is signed with the test key and
+ * migrations and Hibernate still validates the schema at startup. Because it is mocked for the whole context, the
+ * Spring Data repository's queries aren't built or checked here; {@code LoanApplicationRepositoryTest}, the
+ * repository's {@code @DataJpaTest}, checks them. TC-5.4's token is signed with the test key and
  * checked by {@link TestTokens#decoder()} ({@link TestDecoder}), so Keycloak need not run; the application keeps its
  * own {@link Clock}.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class LoanPortalApplicationTests {
+
+	/** The message TC-5.4's repository failure carries, which the response must not show. */
+	private static final String FAILURE_MESSAGE = "TC-5.4: the repository fails";
 
 	@LocalServerPort
 	private int port;
@@ -70,7 +75,7 @@ class LoanPortalApplicationTests {
 	@DisplayName("TC-5.4 A read-only caller whose list request fails with an unhandled exception gets 500, not 403")
 	void unhandledFailureAfterTheChainLetTheRequestInIs500() {
 		given(this.repository.findInStatuses(any()))
-			.willThrow(new IllegalStateException("TC-5.4: the repository fails"));
+			.willThrow(new IllegalStateException(FAILURE_MESSAGE));
 
 		ResponseEntity<String> response = RestClient.create("http://localhost:" + this.port)
 			.get()
@@ -88,7 +93,12 @@ class LoanPortalApplicationTests {
 		// Spring Boot's error JSON for the forwarded request (D-5), not the filter chain's 403 problem detail.
 		assertThat(response.getBody()).contains("\"status\":500")
 			.contains("\"path\":\"/api/loanApplications\"")
-			.doesNotContain("Your role may not use this endpoint");
+			.doesNotContain("Your role may not use this endpoint")
+			// Nothing of the exception reaches the caller: not its message, its class or a stack trace.
+			.doesNotContain(FAILURE_MESSAGE)
+			.doesNotContain("the repository fails")
+			.doesNotContain("IllegalStateException")
+			.doesNotContain("trace");
 	}
 
 	/** The test key's decoder (D-2) wins over the application's, which would fetch Keycloak's key set. */

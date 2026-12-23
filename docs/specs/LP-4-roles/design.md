@@ -82,9 +82,10 @@ Each design item names the acceptance criteria it serves. Status: see
   them the other default providers (RSA-OAEP, HMAC, AES) are named too, since a realm that names any key provider
   gets only those (Keycloak 26.8.4, `DefaultExportImportManager.java:546`).
 - **D-10 Minimum key length** (AC-13). The minimum is a setting, not a constant, so it can be raised as RSA keys of
-  a size become breakable (the user's request on 23 Dec 2026). One setting, `loanportal.security.min-key-length` (bits, default 2048, in
-  `application.properties`), is the minimum every check reads, so raising it is a one-line change: a unit test fails
-  if the realm file's RS256 `keySize` is smaller (TC-13.1, on every build), and `scripts/deploy-local.ps1` stops if
+  a size become breakable (the user's request on 23 Dec 2026). One setting, `loanportal.security.min-key-length`
+  (bits, default 2048, in `application.properties`), is the minimum every check reads, so raising it is a one-line
+  change: a unit test fails if any RSA signing key provider's `keySize` in the realm file is smaller (TC-13.1, on
+  every build), and `scripts/deploy-local.ps1` stops if
   any signing key in the running realm's key set is smaller (TC-13.2, at each deployment). Raising the setting
   doesn't replace existing keys: Keycloak keeps signing with them until a larger key is added at a higher priority
   (a key rotation), so the checks then fail until that is done. The app refusing tokens signed by a smaller key is
@@ -98,8 +99,8 @@ Each design item names the acceptance criteria it serves. Status: see
   in, or fails inside the chain itself (Keycloak unreachable with no cached keys), the servlet container forwards it
   to Spring Boot's error page, which answers with the real status, 500 (TC-5.4). Without this, the chain checks the error page
   again and answers 403 or 401, as task 6 showed (PR #43's review, finding 4; approved by the user on 23 Dec 2026).
-  A request to `/error` itself is still denied. The 500's body is Spring Boot's error JSON, not a problem detail: a
-  follow-up.
+  A request to `/error` itself is still denied (TC-5.5). Every error dispatch, not only a 500 (the firewall's 400 for
+  a path such as `/../`, too), answers with Spring Boot's error JSON, not a problem detail: a follow-up.
 - **D-6 The action's role in the service** (AC-7, AC-8). `LoanApplicationService.perform` asks `LoanWorkflow` for
   the action's LP-2 role and checks it against the caller's roles before loading the application: Applicant needs
   `LENDING_OFFICER`; Assessor needs `ASSESSOR` or `MANAGER`; System is refused to every caller. A refusal throws

@@ -17,11 +17,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
 /**
- * LP-4 TC-13.1 (AC-13, D-10): the realm file's RS256 key provider makes keys of at least
+ * LP-4 TC-13.1 (AC-13, D-10): every RSA signing key provider in the realm file has a {@code keySize} of at least
  * {@code loanportal.security.min-key-length} bits, so raising the setting fails this test, on every build, until the
- * realm file is changed too. Plain JUnit: the setting is read from {@code application.properties} and the realm file
- * from {@code keycloak/loan-portal-realm.json}, relative to the project root, where Maven runs the tests. Keycloak's
- * export writes each component's config values as lists of strings, such as {@code "keySize": ["2048"]}.
+ * realm file is changed too. An RSA signing provider is one whose providerId is {@code rsa-generated}, {@code rsa},
+ * {@code java-keystore} or another starting with {@code rsa}, except the encryption providers: a providerId starting
+ * with {@code rsa-enc} ({@code rsa-enc-generated}, {@code rsa-enc}) or a {@code keyUse} of {@code ENC}. No RSA
+ * signing provider fails, and so does one without a readable {@code keySize}, such as an imported {@code rsa} or
+ * {@code java-keystore} key whose size isn't in the file. Plain JUnit: the setting is read from
+ * {@code application.properties} and the realm file from {@code keycloak/loan-portal-realm.json}, relative to the
+ * project root, where Maven runs the tests. Keycloak's export writes each component's config values as lists of
+ * strings, such as {@code "keySize": ["2048"]}.
  */
 class RealmKeySizeTest {
 
@@ -34,19 +39,23 @@ class RealmKeySizeTest {
 	private static final String KEY_PROVIDER = "org.keycloak.keys.KeyProvider";
 
 	@Test
-	@DisplayName("TC-13.1 The realm file's RS256 key provider has a keySize of at least loanportal.security.min-key-length")
+	@DisplayName("TC-13.1 Every RSA signing key provider in the realm file has a keySize of at least loanportal.security.min-key-length")
 	void realmKeySizeIsAtLeastTheMinimum() throws IOException {
 		int minimum = minKeyLength();
-		JsonNode provider = rs256Provider();
 
-		JsonNode keySize = provider.path("config").path("keySize");
-		if (!keySize.isArray() || keySize.size() != 1 || !keySize.get(0).isString()) {
-			fail("The RS256 key provider in " + REALM + " has no keySize of one string, such as [\"2048\"]: " + keySize);
+		for (JsonNode provider : rsaSigningProviders()) {
+			String name = describe(provider);
+			JsonNode keySize = provider.path("config").path("keySize");
+			if (!keySize.isArray() || keySize.size() != 1 || !keySize.get(0).isString()) {
+				fail("The RSA signing key provider " + name + " in " + REALM + " has no keySize of one string, such as"
+						+ " [\"2048\"], so its key size can't be checked against " + SETTING + ": " + keySize);
+			}
+			int bits = parse(keySize.get(0).asString().trim(),
+					"keySize of the RSA signing key provider " + name + " in " + REALM);
+
+			assertThat(bits).as("keySize of the RSA signing key provider %s in %s, against %s", name, REALM, SETTING)
+				.isGreaterThanOrEqualTo(minimum);
 		}
-		int bits = parse(keySize.get(0).asString(), "keySize of the RS256 key provider in " + REALM);
-
-		assertThat(bits).as("keySize of the RS256 key provider in %s, against %s", REALM, SETTING)
-			.isGreaterThanOrEqualTo(minimum);
 	}
 
 	/** The setting from application.properties; a missing or non-numeric value fails the test. */
@@ -62,26 +71,47 @@ class RealmKeySizeTest {
 		return parse(value.trim(), SETTING + " in " + PROPERTIES);
 	}
 
-	/** The one key provider with providerId rsa-generated and algorithm RS256; none, or more than one, fails. */
-	private static JsonNode rs256Provider() throws IOException {
+	/** Every RSA signing key provider in the realm file; none fails. */
+	private static List<JsonNode> rsaSigningProviders() throws IOException {
 		JsonNode realm = JsonMapper.builder().build().readTree(Files.readString(REALM));
 		JsonNode providers = realm.path("components").path(KEY_PROVIDER);
 		if (!providers.isArray()) {
 			fail(REALM + " has no components." + KEY_PROVIDER + " list");
 		}
-		List<JsonNode> rs256 = new ArrayList<>();
+		List<JsonNode> rsa = new ArrayList<>();
 		for (JsonNode provider : providers) {
-			JsonNode algorithm = provider.path("config").path("algorithm");
-			boolean isRs256 = algorithm.isArray() && algorithm.size() == 1 && "RS256".equals(algorithm.get(0).asString());
-			if ("rsa-generated".equals(provider.path("providerId").asString()) && isRs256) {
-				rs256.add(provider);
+			if (isRsaSigning(provider)) {
+				rsa.add(provider);
 			}
 		}
-		if (rs256.size() != 1) {
-			fail(REALM + " should have exactly one " + KEY_PROVIDER + " with providerId rsa-generated and algorithm"
-					+ " RS256, but has " + rs256.size());
+		if (rsa.isEmpty()) {
+			fail(REALM + " has no RSA signing " + KEY_PROVIDER + " (providerId rsa-generated, rsa, java-keystore or"
+					+ " another starting with rsa, not rsa-enc, and keyUse not ENC), so no key size is checked");
 		}
-		return rs256.getFirst();
+		return rsa;
+	}
+
+	/**
+	 * An RSA provider (providerId starting with rsa, or java-keystore) that isn't an encryption one (providerId
+	 * starting with rsa-enc, or keyUse ENC). A keyUse that is absent counts as signing.
+	 */
+	private static boolean isRsaSigning(JsonNode provider) {
+		String providerId = string(provider.path("providerId"));
+		boolean rsa = providerId.startsWith("rsa") || "java-keystore".equals(providerId);
+		JsonNode keyUse = provider.path("config").path("keyUse");
+		boolean encryption = providerId.startsWith("rsa-enc")
+				|| (keyUse.isArray() && keyUse.size() == 1 && "ENC".equalsIgnoreCase(string(keyUse.get(0))));
+		return rsa && !encryption;
+	}
+
+	/** The provider's name and providerId, for a failure message. */
+	private static String describe(JsonNode provider) {
+		return "\"" + string(provider.path("name")) + "\" (providerId " + string(provider.path("providerId")) + ")";
+	}
+
+	/** A string node's text; anything else, missing included, is the empty string. */
+	private static String string(JsonNode node) {
+		return node.isString() ? node.asString() : "";
 	}
 
 	private static int parse(String value, String what) {

@@ -115,10 +115,20 @@ try {
     $signingKeys = @($keySet.keys | Where-Object { $_.kty -eq 'RSA' -and $_.use -eq 'sig' })
     if ($signingKeys.Count -eq 0) { throw "Keycloak's realm has no RSA signing key. See: docker compose logs keycloak" }
     foreach ($key in $signingKeys) {
-        # The modulus n is base64url without padding; its length in bytes times 8 is the key size.
+        # The modulus n is base64url without padding. Its size in bits counts from the highest set bit, after any
+        # leading zero bytes (RFC 7518, 6.3.1.1), not whole bytes.
         $n = $key.n.Replace('-', '+').Replace('_', '/')
         switch ($n.Length % 4) { 2 { $n += '==' } 3 { $n += '=' } }
-        $bits = [Convert]::FromBase64String($n).Length * 8
+        $bytes = [Convert]::FromBase64String($n)
+        $first = 0
+        while ($first -lt $bytes.Length -and $bytes[$first] -eq 0) { $first++ }
+        $bits = 0
+        if ($first -lt $bytes.Length) {
+            $top = [int]$bytes[$first]
+            $topBits = 0
+            while ($top -gt 0) { $topBits++; $top = $top -shr 1 }
+            $bits = ($bytes.Length - $first - 1) * 8 + $topBits
+        }
         if ($bits -lt $minBits) {
             throw "Signing key $($key.kid) is $bits bits, below loanportal.security.min-key-length ($minBits). Add a larger key in Keycloak at a higher priority, then disable this one."
         }

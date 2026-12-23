@@ -109,6 +109,14 @@ the tests make their own tokens.
   with them: 2354 tests, no failures. To match, with the user's approval: AC-2 and its Inputs row name a missing
   `exp` and a `typ` other than `JWT`, TC-1.1 expects `WWW-Authenticate` to be exactly `Bearer`, and D-7 gives the
   exact `detail` texts. INC-40 records the lost checks.
+  PR #44's review by `code-reviewer` (23 Dec 2026, 6 findings, posted on the pull request), all fixed with the
+  user's approval. No behaviour changes: the code already did what the spec says; the spec's tests were too weak, so
+  TC-5.5 is new and TC-13.1 wider, with D-10 to match, and the docs described less than the code does: TC-5.4 also checks that the error body hides the exception; TC-5.5 (new) pins that `GET /error`
+  itself is still denied; the docs say every error dispatch, the firewall's 400s too, answers with Boot's error
+  JSON; `deploy-local.ps1` counts the modulus in exact bits after any leading zero bytes (checked in Windows
+  PowerShell 5.1: the real key 2048, `2^2040+1` 2041, a 2048-bit modulus with a leading zero byte 2048, a 4096-bit
+  one 4096); TC-13.1 checks every RSA signing key provider; `architecture.md` lists read-only as enforced now.
+  In the user's run: 2358 tests, no failures.
 
 ## Implementation notes
 
@@ -124,7 +132,8 @@ the tests make their own tokens.
 - D-2's "overridden in compose" is the key set only: the issuer stays `http://localhost:8180/realms/loan-portal`
   inside compose too, or every token is rejected (ADR 0008, Caveats).
 - The filter chain denies every request not in the table, `/error` included, but lets error dispatches through
-  (D-5, task 6). Follow-up: a 500's body is Spring Boot's error JSON, not a problem detail; the database case could
+  (D-5, task 6). Follow-up: every error dispatch's body (a 500, and the firewall's 400s, PR #44's review finding 3) is
+  Spring Boot's error JSON, not a problem detail; the database case could
   be answered by a catch-all in `ApiExceptionHandler`, the Keycloak case fails in the filter chain and needs the
   error page itself changed (the user's decision on 23 Dec 2026: a follow-up).
 - `ArchitectureTest` (LP-1, PR #42): a class in the root package fits "packages by feature, then layer"; a new
