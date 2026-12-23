@@ -11,6 +11,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 
+import com.example.loanportal.CurrentUser;
 import com.example.loanportal.api.model.LoanApplicationRequest;
 import com.example.loanportal.api.model.LoanApplicationResponse;
 import com.example.loanportal.loan.entity.ActorRole;
@@ -64,13 +65,17 @@ class LoanApplicationServiceTest {
 	@Mock
 	private LoanStatusChangeRepository history;
 
+	/** Not stubbed: no test here calls perform, the one method that asks for the caller's roles (LP-4 D-6). */
+	@Mock
+	private CurrentUser currentUser;
+
 	private LoanApplicationService service;
 
 	@BeforeEach
 	void setUp() {
 		Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 		this.service = new LoanApplicationService(this.repository, this.history, new LoanWorkflow(List.of(), clock),
-				Mappers.getMapper(LoanApplicationMapper.class), clock);
+				this.currentUser, Mappers.getMapper(LoanApplicationMapper.class), clock);
 	}
 
 	// ---- Status history (AC-32, AC-33) ----
@@ -280,7 +285,8 @@ class LoanApplicationServiceTest {
 		// Sent 23 Dec 08:00 in Sydney, which is 22 Dec 21:00 UTC; now 23 Dec 10:00 in Sydney (INC-37).
 		Clock sydney = Clock.fixed(Instant.parse("2026-12-22T23:00:00Z"), ZoneId.of("Australia/Sydney"));
 		LoanApplicationService inSydney = new LoanApplicationService(this.repository, this.history,
-				new LoanWorkflow(List.of(), sydney), Mappers.getMapper(LoanApplicationMapper.class), sydney);
+				new LoanWorkflow(List.of(), sydney), this.currentUser, Mappers.getMapper(LoanApplicationMapper.class),
+				sydney);
 		stored(LoanStatus.CONTRACT_SENT, change(LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT,
 				StatusChangeAction.SEND_CONTRACT, Instant.parse("2026-12-22T21:00:00Z")));
 

@@ -292,18 +292,27 @@ time with that day's date is accepted.
 
 **Where to work:** Desktop app for the implement → test → review loop: each subagent's work shows as its own step you can expand. IntelliJ for Spring Security: debug the filter chain and call endpoints as each role.
 
-- [ ] **10 min**: Plan
-- [ ] **30 min**: `.claude/agents/code-reviewer.md` (strict, read-only tools) and `test-writer.md` (tests from acceptance criteria only, never production code).
+- [x] **10 min**: Plan
+  Done: Day 7's tasks and goal shown at the start of the session.
+- [x] **30 min**: `.claude/agents/code-reviewer.md` (strict, read-only tools) and `test-writer.md` (tests from acceptance criteria only, never production code).
   The reviewer's checklist includes the Day 3 lesson: call the endpoint with bad input, recompute a worked example,
   check that tests assert the details and not just the status, and that the TC IDs match the spec.
-- [ ] **45 min**: ArchUnit tests for the `AGENTS.md` architecture rules: packages by feature, then layer; the entity
+  Done: CHG-27, PR #42 (`1c5456c`). `test-writer` wrote LP-4 task 3's 24 tests (`cb841b5`).
+- [x] **45 min**: ArchUnit tests for the `AGENTS.md` architecture rules: packages by feature, then layer; the entity
   never leaves the service layer; `error/ApiExceptionHandler` is the only `@RestControllerAdvice`; controllers declare
   no mappings of their own. A broken rule then fails the build, whichever agent broke it.
-- [ ] **20 min**: Write the LP-4 spec for roles.
+  Done: CHG-28, PR #42 (`1c5456c`): 8 rules in `ArchitectureTest`. A `@RequestMapping` added to a controller failed
+  the build with the rule's message, as intended.
+- [x] **20 min**: Write the LP-4 spec for roles.
+  Done: approved on 22 Dec 2026 (`9257234`), with ADR 0008 (Keycloak, Proposed); `architecture.md` updated before
+  any code (`6e9b9d8`). D-3 and D-2 were changed later with your approval.
 - [ ] **70 min**: Spring Security with Lending officer, Assessor and Manager roles, and a read-only role for other
   systems: main agent implements, test-writer writes tests.
-- [ ] **40 min**: Reviewer subagent reviews, then you do. Fix, build, merge.
-- [ ] **10 min**: Log
+  Partly done on PR #43: LP-4 tasks 1 to 4 (`e1ee8e9`, `7c25155`, `cb841b5`, `4968180`); every endpoint checks the
+  token and the roles. Tasks 5 to 8 moved to Day 8.
+- [ ] **40 min**: Reviewer subagent reviews, then you do. Fix, build, merge. (Moved to Day 8.)
+- [x] **10 min**: Log
+  Done: Day 7 in `docs/agent-log.md`, with `/eod`.
 
 **Done when:** roles are enforced on every endpoint, and the reviewer found at least one real issue.
 
@@ -315,6 +324,10 @@ time with that day's date is accepted.
 **Where to work:** Hooks fire in both; set them up and test them in the desktop app, where you see the hook output. IntelliJ (Database tool window in Ultimate, or the H2 console) to check `audit_event` only ever gets inserts.
 
 - [ ] **10 min**: Plan
+- [ ] **90 min**: From Day 7: finish LP-4 part 1. On PR #43: task 5 (the action's role in the service, test-writer
+  first), then the reviewer subagent and you review; build and merge. Day 7's "Done when" is met when PR #43 merges.
+  Split at your request on 23 Dec 2026: task 6 (Keycloak in compose and the runtime checks) and task 7 (docs) go
+  in a second LP-4 pull request on `lp-4-day-8`, with its own review.
 - [ ] **40 min**: Hooks: compile (or format) automatically after edits; block edits to `.env`, `target/` and generated code. Test both.
 - [ ] **70 min**: The read-only role can never change anything; manager-only approval above $250,000; audit log of sensitive actions in its own `audit_event` table, written only by inserts (no update or delete code paths).
 - [ ] **30 min**: Test-writer adds access-control tests (the read-only role changing an application, or a lending officer approving one, must fail).

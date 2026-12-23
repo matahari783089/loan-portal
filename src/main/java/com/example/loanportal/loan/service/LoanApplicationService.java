@@ -7,6 +7,8 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
+import com.example.loanportal.CurrentUser;
+import com.example.loanportal.UserRole;
 import com.example.loanportal.api.model.LoanApplicationRequest;
 import com.example.loanportal.api.model.LoanApplicationResponse;
 import com.example.loanportal.loan.entity.ActorRole;
@@ -15,6 +17,7 @@ import com.example.loanportal.loan.entity.LoanApplication;
 import com.example.loanportal.loan.entity.LoanStatus;
 import com.example.loanportal.loan.entity.LoanStatusChange;
 import com.example.loanportal.loan.entity.StatusChangeAction;
+import com.example.loanportal.loan.exception.ActionNotPermittedException;
 import com.example.loanportal.loan.exception.LoanApplicationNotEditableException;
 import com.example.loanportal.loan.exception.LoanApplicationNotFoundException;
 import com.example.loanportal.loan.mapper.LoanApplicationMapper;
@@ -52,15 +55,18 @@ public class LoanApplicationService {
 
 	private final LoanWorkflow workflow;
 
+	private final CurrentUser currentUser;
+
 	private final LoanApplicationMapper mapper;
 
 	private final Clock clock;
 
 	public LoanApplicationService(LoanApplicationRepository repository, LoanStatusChangeRepository history,
-			LoanWorkflow workflow, LoanApplicationMapper mapper, Clock clock) {
+			LoanWorkflow workflow, CurrentUser currentUser, LoanApplicationMapper mapper, Clock clock) {
 		this.repository = repository;
 		this.history = history;
 		this.workflow = workflow;
+		this.currentUser = currentUser;
 		this.mapper = mapper;
 		this.clock = clock;
 	}
@@ -144,10 +150,34 @@ public class LoanApplicationService {
 		return new ActionResult(this.mapper.toResponse(draft), true);
 	}
 
-	/** Performs an action asked for through the API, after mapping its request to the workflow's (D-9). */
+	/**
+	 * Performs an action asked for through the API, after mapping its request to the workflow's (D-9). The caller's
+	 * roles must cover the action's LP-2 role, checked before the application is looked up so a refusal says nothing
+	 * about whether it exists (LP-4 AC-8, D-6).
+	 * @throws ActionNotPermittedException if they don't (403)
+	 */
 	@Transactional
 	public ActionResult perform(long id, com.example.loanportal.api.model.ActionRequest request) {
-		return act(id, this.mapper.toActionRequest(request));
+		ActionRequest workflowRequest = this.mapper.toActionRequest(request);
+		LoanAction action = workflowRequest.action();
+		// A missing action is the workflow's to reject (400), as before.
+		if (action != null && !permits(this.currentUser.roles(), this.workflow.role(action))) {
+			throw new ActionNotPermittedException(action);
+		}
+		return act(id, workflowRequest);
+	}
+
+	/**
+	 * Whether the caller's roles cover an action's LP-2 role (LP-4 AC-7 to AC-9, D-6): a lending officer acts for the
+	 * applicant, an assessor or a manager as the assessor, and no caller as the system.
+	 */
+	private static boolean permits(Set<UserRole> callerRoles, ActorRole actionRole) {
+		Set<UserRole> allowed = switch (actionRole) {
+			case APPLICANT -> EnumSet.of(UserRole.LENDING_OFFICER);
+			case ASSESSOR -> EnumSet.of(UserRole.ASSESSOR, UserRole.MANAGER);
+			case SYSTEM -> EnumSet.noneOf(UserRole.class);
+		};
+		return callerRoles.stream().anyMatch(allowed::contains);
 	}
 
 	/**
