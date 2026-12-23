@@ -49,6 +49,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
@@ -72,7 +73,7 @@ class LoanApplicationServiceTest {
 	@Mock
 	private LoanStatusChangeRepository history;
 
-	/** Not stubbed: no test here calls perform, the one method that asks for the caller's roles (LP-4 D-6). */
+	/** Stubbed only for the actions list, which lists the caller's actions (LP-4 D-14); no test here calls perform. */
 	@Mock
 	private CurrentUser currentUser;
 
@@ -412,6 +413,9 @@ class LoanApplicationServiceTest {
 	@Test
 	@DisplayName("TC-22.1 The available actions for a Draft are SUBMIT and WITHDRAW")
 	void availableActions() {
+		// LP-4 D-14 lists only the caller's actions: a caller with every role sees all of them, as LP-2 lists them.
+		// Lenient until the list asks for the roles (LP-4 task 13).
+		lenient().when(this.currentUser.roles()).thenReturn(EnumSet.allOf(UserRole.class));
 		stored(LoanStatus.DRAFT, change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE));
 
 		assertThat(this.service.availableActions(42L))
