@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 
+import com.example.loanportal.CurrentUser;
 import com.example.loanportal.api.model.LoanApplicationRequest;
 import com.example.loanportal.loan.entity.ActorRole;
 import com.example.loanportal.loan.entity.LoanAction;
@@ -58,7 +59,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest
 @Testcontainers
 @Import({ LoanApplicationService.class, LoanWorkflow.class, LoanApplicationMapperImpl.class,
-		ApplicationExpiryJob.class, LoanApplicationRepositoryTest.FixedClock.class })
+		ApplicationExpiryJob.class, CurrentUser.class, LoanApplicationRepositoryTest.FixedClock.class })
 class LoanApplicationRepositoryTest {
 
 	private static final Instant NOW = Instant.parse("2026-12-15T09:00:00Z");

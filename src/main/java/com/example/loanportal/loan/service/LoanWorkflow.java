@@ -64,6 +64,11 @@ public class LoanWorkflow {
 		this.clock = clock;
 	}
 
+	/** The action's LP-2 role, which decides who may ask for it (LP-4 D-6). */
+	public ActorRole role(LoanAction action) {
+		return RULES.get(action).role();
+	}
+
 	/**
 	 * Decides what an action does to an application, or rejects it.
 	 * @throws InvalidActionInputException if a field breaks a rule of the action (400)

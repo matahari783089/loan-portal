@@ -41,10 +41,13 @@ in D-2 that one method adds the validators to the app's decoder and the tests' (
   `application.properties`. The user's run of this code: 2148 tests, no failures. Left for task 6, in the running
   app: that the key set isn't fetched at startup, and the 401 and 403 headers and bodies as Spring Security sends
   them there.
-- [ ] 5. `test-writer`: TC-7.1 to TC-9.1, TC-11.1 and P-2 (Mockito service tests, except TC-8.3, a
+- [x] 5. `test-writer`: TC-7.1 to TC-9.1, TC-11.1 and P-2 (Mockito service tests, except TC-8.3, a
   `@WebMvcTest` of the 403 problem detail); then the action role check in
   `LoanApplicationService.perform` with `CurrentUser` and `ActionNotPermittedException`, handled by
-  `ApiExceptionHandler` (D-6, D-8).
+  `ApiExceptionHandler` (D-6, D-8). TC-7.2 (`WITHDRAW`) and TC-7.3 (`REINSTATE`) were added with the user's
+  approval on 23 Dec 2026, so each of AC-7's actions has a test where it succeeds. The tests against the skeleton,
+  in the user's run: 2349 tests, 67 failing, as predicted (TC-7.1 to TC-9.1 and P-2's 60 refused cases). The
+  user's run of the code: 2349 tests, no failures.
 - [ ] 6. Keycloak: the `keycloak` service in `compose.yaml`, `keycloak/loan-portal-realm.json`, the new names in
   `.env.example`, `scripts/deploy-local.ps1`, and the Postman collections signing in through `loan-portal-postman`
   (D-4). Try in the running app, as evidence for the notes below: a token from Keycloak for each test user is
@@ -78,3 +81,10 @@ in D-2 that one method adds the validators to the app's decoder and the tests' (
   403; if so, letting error dispatches through is a change to D-5 for the user's approval.
 - `ArchitectureTest` (LP-1, PR #42): a class in the root package fits "packages by feature, then layer"; a new
   `security` package would not, without changing that test.
+- `ApiExceptionHandler` needs no new method for `ActionNotPermittedException`: it extends
+  `ResponseEntityExceptionHandler`, which answers every `ErrorResponseException` with its problem detail (TC-8.3).
+- The role check skips a request with no action, which the workflow rejects with a 400 after the lookup, as before.
+- No test case covers the System row of the role table: `EXPIRE` isn't an action in `api.yml`, so no caller can ask
+  for it through `perform` (noted in `LoanActionPermissionPropertiesTest`).
+- `CurrentUser.roles()` has no unit test of its own; it is checked in the running app in task 6, with a token from
+  Keycloak for each test user.
