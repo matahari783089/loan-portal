@@ -324,9 +324,10 @@ time with that day's date is accepted.
 **Where to work:** Hooks fire in both; set them up and test them in the desktop app, where you see the hook output. IntelliJ (Database tool window in Ultimate, or the H2 console) to check `audit_event` only ever gets inserts.
 
 - [ ] **10 min**: Plan
-- [ ] **90 min**: From Day 7: finish LP-4 part 1 on PR #43: task 5 (the action's role in the service, test-writer
-  first), task 6 (Keycloak in compose and the runtime checks), task 7 (docs), then the reviewer subagent and you
-  review; build and merge. Day 7's "Done when" is met when this merges.
+- [ ] **90 min**: From Day 7: finish LP-4 part 1. On PR #43: task 5 (the action's role in the service, test-writer
+  first), then the reviewer subagent and you review; build and merge. Day 7's "Done when" is met when PR #43 merges.
+  Split at your request on 23 Dec 2026: task 6 (Keycloak in compose and the runtime checks) and task 7 (docs) go
+  in a second LP-4 pull request on `lp-4-day-8`, with its own review.
 - [ ] **40 min**: Hooks: compile (or format) automatically after edits; block edits to `.env`, `target/` and generated code. Test both.
 - [ ] **70 min**: The read-only role can never change anything; manager-only approval above $250,000; audit log of sensitive actions in its own `audit_event` table, written only by inserts (no update or delete code paths).
 - [ ] **30 min**: Test-writer adds access-control tests (the read-only role changing an application, or a lending officer approving one, must fail).
