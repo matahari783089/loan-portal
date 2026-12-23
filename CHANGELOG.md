@@ -23,6 +23,11 @@
   action, role, reason, signature evidence and time of each (LP-2 AC-32)
 - `GET /api/loanApplications?status=SUBMITTED` lists only the applications in one status, for the assessor's work
   queue (LP-2 AC-34); a status that doesn't exist is a 400 naming `status`, and `EXPIRED` gives an empty list.
+- **Breaking:** sign-in and roles (LP-4 part 1, ADR 0008): every endpoint except `GET /api/repaymentEstimates` needs
+  a bearer token from the `loan-portal` Keycloak realm, checked for signature, issuer, audience, expiry and type;
+  without a valid one the answer is 401, and with a role that may not call the endpoint or perform the action, 403.
+  The roles are Lending officer, Assessor, Manager and Read-only. Keycloak itself comes in the next pull request,
+  so until then only the repayment estimate can be called by hand
   **Changed order:** the list, with or without a status, is now newest first (AC-37); it was oldest first
 - Dates are in the lender's time zone, `loanportal.time-zone` (default `Australia/Sydney`; ADR 0007, INC-37): a
   signature dated today is accepted at any hour of the Sydney day, and the contract-sent date is the Sydney date.

@@ -15,6 +15,7 @@ import java.util.Map;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
@@ -94,11 +95,20 @@ public final class TestTokens {
 		return sign(claims, KEY);
 	}
 
-	/** The claims signed with RS256 by the given key. */
+	/** The claims signed with RS256 by the given key, with no {@code typ} header. */
 	public static String sign(JWTClaimsSet.Builder claims, KeyPair key) {
+		return sign(claims, key, null);
+	}
+
+	/** The claims signed with RS256 by the key the decoder trusts, with the {@code typ} header (TC-2.9). */
+	public static String sign(JWTClaimsSet.Builder claims, JOSEObjectType type) {
+		return sign(claims, KEY, type);
+	}
+
+	private static String sign(JWTClaimsSet.Builder claims, KeyPair key, JOSEObjectType type) {
 		try {
-			SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("test-key").build(),
-					claims.build());
+			SignedJWT jwt = new SignedJWT(
+					new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("test-key").type(type).build(), claims.build());
 			jwt.sign(new RSASSASigner((RSAPrivateKey) key.getPrivate()));
 			return jwt.serialize();
 		}

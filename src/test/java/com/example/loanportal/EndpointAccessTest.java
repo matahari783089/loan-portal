@@ -30,7 +30,6 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
@@ -75,7 +74,7 @@ class EndpointAccessTest {
 	@DisplayName("TC-1.1 W-1 The list without a token is a 401 problem detail with WWW-Authenticate Bearer")
 	void listWithoutTokenIsUnauthorized() throws Exception {
 		expectProblem(this.mvc.perform(get("/api/loanApplications")), 401)
-			.andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, startsWith("Bearer")));
+			.andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"));
 		then(this.service).shouldHaveNoInteractions();
 	}
 
@@ -85,14 +84,16 @@ class EndpointAccessTest {
 		expectProblem(this.mvc.perform(post("/api/loanApplications/1/actions").contentType(MediaType.APPLICATION_JSON)
 			.content("""
 					{"action": "SUBMIT"}
-					""")), 401);
+					""")), 401)
+			.andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"));
 		then(this.service).shouldHaveNoInteractions();
 	}
 
 	@Test
 	@DisplayName("TC-1.3 A path that isn't in the Access table, without a token, is a 401 problem detail")
 	void unknownPathWithoutTokenIsUnauthorized() throws Exception {
-		expectProblem(this.mvc.perform(get("/api/anything")), 401);
+		expectProblem(this.mvc.perform(get("/api/anything")), 401)
+			.andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"));
 	}
 
 	@Test
@@ -231,6 +232,21 @@ class EndpointAccessTest {
 		then(this.service).shouldHaveNoInteractions();
 	}
 
+	@Test
+	@DisplayName("TC-10.3 A signed token with realm roles READ_ONLY and offline_access reads an application: 200")
+	void signedTokenRolesReachTheFilterChain() throws Exception {
+		// A real token through the real decoder and role converter, not jwt().authorities(...): without
+		// .jwtAuthenticationConverter(...) in SecurityConfiguration, Spring's default converter would give only
+		// SCOPE_ authorities, no ROLE_READ_ONLY, and this request would be a 403.
+		given(this.service.get(1L)).willReturn(response(1L, LoanStatus.SUBMITTED));
+		String token = TestTokens.sign(TestTokens.validClaims("READ_ONLY", "offline_access"));
+
+		this.mvc.perform(get("/api/loanApplications/1").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.id").value(1));
+		then(this.service).should().get(1L);
+	}
+
 	// ---- Helpers ----
 
 	/** A token with exactly these roles, as the role converter would give them (D-3). */
@@ -241,12 +257,18 @@ class EndpointAccessTest {
 				.toList());
 	}
 
-	/** A problem detail (D-7) with the status, in the header and the body, and a {@code detail}. */
+	/**
+	 * A problem detail (D-7) with the status in the header and the body, {@code type} {@code about:blank}, the status's
+	 * reason phrase as {@code title}, and the fixed {@code detail} for a 401 or a 403 (code review of PR #43).
+	 */
 	private static ResultActions expectProblem(ResultActions result, int status) throws Exception {
 		return result.andExpect(status().is(status))
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 			.andExpect(jsonPath("$.status").value(status))
-			.andExpect(jsonPath("$.detail").isNotEmpty());
+			.andExpect(jsonPath("$.type").value("about:blank"))
+			.andExpect(jsonPath("$.title").value((status == 401) ? "Unauthorized" : "Forbidden"))
+			.andExpect(jsonPath("$.detail").value((status == 401) ? "A valid bearer token is needed for this endpoint"
+					: "Your role may not use this endpoint"));
 	}
 
 	private static LoanApplicationResponse response(long id, LoanStatus status) {

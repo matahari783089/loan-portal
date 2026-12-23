@@ -48,6 +48,12 @@ in D-2 that one method adds the validators to the app's decoder and the tests' (
   approval on 23 Dec 2026, so each of AC-7's actions has a test where it succeeds. The tests against the skeleton,
   in the user's run: 2349 tests, 67 failing, as predicted (TC-7.1 to TC-9.1 and P-2's 60 refused cases). The
   user's run of the code: 2349 tests, no failures.
+
+Split at the user's request on 23 Dec 2026, to keep each pull request reviewable: tasks 1 to 5, with task 8's
+review of them, are PR #43; tasks 6 and 7 come in the next pull request, with their own review. Until it merges,
+`main` checks tokens but has no Keycloak to get them from, so only the repayment estimate can be called by hand;
+the tests make their own tokens.
+
 - [ ] 6. Keycloak: the `keycloak` service in `compose.yaml`, `keycloak/loan-portal-realm.json`, the new names in
   `.env.example`, `scripts/deploy-local.ps1`, and the Postman collections signing in through `loan-portal-postman`
   (D-4). Try in the running app, as evidence for the notes below: a token from Keycloak for each test user is
@@ -61,7 +67,16 @@ in D-2 that one method adds the validators to the app's decoder and the tests' (
 - [ ] 7. `docs/architecture.md`: the LP-4 parts marked "in progress" become what is built, and the risk "No
   authentication" is closed. ADR 0008 to Accepted, `CHANGELOG.md`, README (how to sign in), and this spec's status
   to Implemented.
-- [ ] 8. Review: the `code-reviewer` subagent, then the user; fix what they find.
+- [ ] 8. Review: the `code-reviewer` subagent, then the user; fix what they find. Once for PR #43 (tasks 1 to 5),
+  once for the pull request with tasks 6 and 7. PR #43's review by `code-reviewer` (23 Dec 2026, 9 findings, posted
+  on the pull request): fixed with the user's approval were the lost default `typ` check and a missing `exp`
+  accepted (D-2, TC-2.9, TC-2.10), no test from a signed token to the roles (TC-10.3, TC-10.4), the 401 and 403
+  problem details and header not pinned, TC-11.1 not running the job, and two docs describing Keycloak as set up.
+  The error dispatch (finding 4) stays for task 6; `act()` being public without a role check (finding 9) moves to
+  LP-4 part 2. Before the code fixes, in the user's run: 2354 tests, TC-2.9 and TC-2.10 failing;
+  with them: 2354 tests, no failures. To match, with the user's approval: AC-2 and its Inputs row name a missing
+  `exp` and a `typ` other than `JWT`, TC-1.1 expects `WWW-Authenticate` to be exactly `Bearer`, and D-7 gives the
+  exact `detail` texts. INC-40 records the lost checks.
 
 ## Implementation notes
 
@@ -78,7 +93,9 @@ in D-2 that one method adds the validators to the app's decoder and the tests' (
   inside compose too, or every token is rejected (ADR 0008, Caveats).
 - The filter chain denies every request not in the table, Spring's error page included (D-5). Task 6 checks in the
   running app whether an error the `ApiExceptionHandler` doesn't answer, forwarded to `/error`, then becomes a 401 or
-  403; if so, letting error dispatches through is a change to D-5 for the user's approval.
+  403; if so, letting error dispatches through is a change to D-5 for the user's approval. Until then, on `main`,
+  an unhandled error may reach a signed-in caller as 403 and an anonymous one as 401 (PR #43's review, finding 4,
+  worked out from Spring Security's source, not yet run).
 - `ArchitectureTest` (LP-1, PR #42): a class in the root package fits "packages by feature, then layer"; a new
   `security` package would not, without changing that test.
 - `ApiExceptionHandler` needs no new method for `ActionNotPermittedException`: it extends

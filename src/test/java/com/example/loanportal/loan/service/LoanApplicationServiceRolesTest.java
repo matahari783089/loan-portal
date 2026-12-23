@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import com.example.loanportal.CurrentUser;
 import com.example.loanportal.UserRole;
@@ -230,17 +231,21 @@ class LoanApplicationServiceRolesTest {
 	// ---- The expiry job has no caller (AC-11, D-8) ----
 
 	@Test
-	@DisplayName("TC-11.1 With no signed-in user, a Draft past its 30 days is expired with role System, as before")
-	void expiresWithoutACaller() {
+	@DisplayName("TC-11.1 With no signed-in user, the expiry job expires a Draft past its 30 days, with role System")
+	void expiryJobExpiresWithoutACaller() {
 		Instant cutoff = NOW.minus(Duration.ofDays(30));
 		LoanApplication draft = withId(new LoanApplication("Ada King", "ada@example.com", new BigDecimal("25000.00"),
 				48, LoanStatus.DRAFT, cutoff.minus(Duration.ofDays(1))), 42L);
+		given(this.repository.findIdsDueToExpire(Set.of(LoanStatus.DRAFT, LoanStatus.WITHDRAWN), cutoff))
+			.willReturn(List.of(42L));
 		given(this.repository.findById(42L)).willReturn(Optional.of(draft));
 		given(this.history.findByLoanApplicationIdOrderByIdAsc(42L))
 			.willReturn(List.of(LoanStatusChange.of(42L, null, LoanStatus.DRAFT, StatusChangeAction.CREATE,
 					ActorRole.APPLICANT, cutoff.minus(Duration.ofDays(1)))));
+		ApplicationExpiryJob job = new ApplicationExpiryJob(this.repository, this.service,
+				Clock.fixed(NOW, ZoneOffset.UTC), "P30D");
 
-		assertThat(this.service.expire(42L, cutoff)).isTrue();
+		job.run();
 
 		assertThat(draft.getStatus()).isEqualTo(LoanStatus.EXPIRED);
 		assertThat(savedHistory(1)).singleElement().satisfies(row -> {

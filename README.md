@@ -44,6 +44,9 @@ Every endpoint except the repayment estimate needs a bearer token from Keycloak,
 they may do (LP-4, [ADR 0008](docs/adr/0008-sign-in-with-keycloak-tokens.md)); without a valid token the answer
 is 401, and with a role that may not, 403. Errors are returned as RFC 9457 problem details (`application/problem+json`).
 
+Keycloak isn't in `compose.yaml` yet (LP-4 task 6, the next pull request). Until then, only the repayment estimate
+can be called by hand: the other examples and Postman requests below get 401.
+
 Request body (POST and PUT):
 
 ```json

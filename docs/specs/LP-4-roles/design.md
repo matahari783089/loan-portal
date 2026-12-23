@@ -48,8 +48,11 @@ Each design item names the acceptance criteria it serves. Status: see
   Security, OAuth 2.0 Resource Server
   JWT](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html), so the app and its
   tests start without Keycloak; checked in the running app in task 6); `iss` equals the configured issuer; `aud`
-  includes `loan-portal`; and `exp` and `nbf` hold with 60 seconds' allowance, measured on the application's
-  `Clock` so tests control it (ADR 0007). The settings are
+  includes `loan-portal`; `exp` is present, and `exp` and `nbf` hold with 60 seconds' allowance, measured on the
+  application's `Clock` so tests control it (ADR 0007); and Spring's default checks hold, kept by building the
+  validators with `JwtValidators.createDefaultWithValidators`: the `typ` header, if present, is `JWT`, and a
+  certificate-bound token (a `cnf` claim) matches the client's certificate (added after the code review on 23 Dec
+  2026, with the user's approval). The settings are
   `loanportal.security.issuer` (default `http://localhost:8180/realms/loan-portal`) and
   `loanportal.security.jwk-set-uri` (default the issuer plus `/protocol/openid-connect/certs`), overridden in compose
   where the app reaches Keycloak by its service name. The validators are added in one method that the app and the
@@ -90,8 +93,8 @@ Each design item names the acceptance criteria it serves. Status: see
   `application/problem+json`, like every other error. A 401 sends `WWW-Authenticate: Bearer` without a token and
   `WWW-Authenticate: Bearer error="invalid_token"` with a rejected one, and no `error_description`, which could quote
   the reason, such as the expiry time, and tell a caller more than it needs (TC-2.8 checks it; what Spring Security
-  7.1.2 sends by default is checked in task 6). The problem detail's `detail` is fixed text: a valid bearer token is
-  needed, or the caller's role may not use this endpoint. The token itself is never echoed or logged.
+  7.1.2 sends by default is checked in task 6). The problem detail's `detail` is fixed text: "A valid bearer token is
+  needed for this endpoint" for a 401, and "Your role may not use this endpoint" for a 403. The token itself is never echoed or logged.
 - **D-8 The expiry job is unchanged** (AC-11). It runs outside any request, calls `expire()`, which has no role
   check, and records the System role as before.
 - **D-9 The API contract** (AC-1 to AC-4). `api.yml` declares the bearer scheme, the public endpoint and the 401 and

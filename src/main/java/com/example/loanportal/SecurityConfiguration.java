@@ -26,7 +26,6 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
@@ -36,6 +35,7 @@ import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -117,15 +117,18 @@ public class SecurityConfiguration {
 	}
 
 	/**
-	 * The checks every token must pass besides its signature: the issuer, the audience, and {@code exp} and
-	 * {@code nbf} with {@link #CLOCK_SKEW} allowance on the application's clock (D-2).
+	 * The checks every token must pass besides its signature: the issuer, the audience, {@code exp} (required) and
+	 * {@code nbf} with {@link #CLOCK_SKEW} allowance on the application's clock, and Spring's default checks, which
+	 * {@code setJwtValidator} would otherwise drop: the {@code typ} header, and a certificate-bound token's thumbprint
+	 * (D-2).
 	 */
 	static OAuth2TokenValidator<Jwt> tokenValidator(String issuer, Clock clock) {
 		JwtTimestampValidator time = new JwtTimestampValidator(CLOCK_SKEW);
 		time.setClock(clock);
+		time.setAllowEmptyExpiryClaim(false);
 		OAuth2TokenValidator<Jwt> audience = new JwtClaimValidator<List<String>>(JwtClaimNames.AUD,
 				aud -> aud != null && aud.contains(AUDIENCE));
-		return new DelegatingOAuth2TokenValidator<>(time, new JwtIssuerValidator(issuer), audience);
+		return JwtValidators.createDefaultWithValidators(List.of(time, new JwtIssuerValidator(issuer), audience));
 	}
 
 	/** The token's realm roles among the four, as authorities; any other role is ignored (D-3). */

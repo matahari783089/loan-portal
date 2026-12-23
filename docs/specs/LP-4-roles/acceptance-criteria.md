@@ -48,17 +48,18 @@ Each action's role is LP-2's ([acceptance criteria](../LP-2-assessment-workflow/
 
 ## Inputs and validation
 
-| Input                            | Type                                      | Required                         | Rules                                                                                                                                                                                                                                                                                 |
-|----------------------------------|-------------------------------------------|----------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Authorization` header           | `Bearer <token>`, a JWT signed with RS256 | Yes, except for public endpoints | Signed by the `loan-portal` realm's current key; `iss` is the realm's address; `aud` includes `loan-portal`; `exp` and `nbf` hold, with 60 seconds' allowance, on the application's clock. Its size is bounded by the server's request header limit (design, "Security and privacy"). |
-| Token claim `realm_access.roles` | list of strings                           | No                               | The four role names above count; any other is ignored.                                                                                                                                                                                                                                |
+| Input                            | Type                                      | Required                         | Rules                                                                                                                                                                                                                                                                                                                                               |
+|----------------------------------|-------------------------------------------|----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Authorization` header           | `Bearer <token>`, a JWT signed with RS256 | Yes, except for public endpoints | Signed by the `loan-portal` realm's current key; `iss` is the realm's address; `aud` includes `loan-portal`; `exp` is present, and `exp` and `nbf` hold, with 60 seconds' allowance, on the application's clock; the `typ` header, if present, is `JWT`. Its size is bounded by the server's request header limit (design, "Security and privacy"). |
+| Token claim `realm_access.roles` | list of strings                           | No                               | The four role names above count; any other is ignored.                                                                                                                                                                                                                                                                                              |
 
 ## Acceptance criteria
 
 - **AC-1** If a request to an endpoint that isn't public has no bearer token, then the system shall reject it with 401
   as a problem detail and a `WWW-Authenticate: Bearer` header.
 - **AC-2** If a request's bearer token isn't valid (a bad signature, another issuer, an audience without
-  `loan-portal`, expired, or not yet valid, each beyond 60 seconds' allowance), then the system shall reject it with
+  `loan-portal`, no `exp`, expired or not yet valid beyond 60 seconds' allowance, or a `typ` header other than
+  `JWT`), then the system shall reject it with
   401 as a problem detail and the header `WWW-Authenticate: Bearer error="invalid_token"`, without describing the
   token or which check failed.
 - **AC-3** When a request to `GET /api/repaymentEstimates` has no token, the system shall answer it as before (LP-3).
@@ -88,6 +89,9 @@ Each action's role is LP-2's ([acceptance criteria](../LP-2-assessment-workflow/
   the signed-in user on each status change: LP-4 part 2 (Day 8).
 - The available actions (`GET .../actions`) taking the caller's role into account: today they show what the status
   allows, whoever asks. LP-4 part 2.
+- A role check on `LoanApplicationService.act()` itself, or a rule that only `perform` and the expiry job call it:
+  today `perform` checks the action's role (D-6) and `act()` has no caller outside the service except tests. LP-4 part 2 (PR #43's review,
+  finding 9, the user's decision on 23 Dec 2026).
 - Field-level change history: LP-4 part 3 (Day 17).
 - A lending officer seeing only their own applications: a later LP-4 part, not yet planned (the user's decision on
   22 Dec 2026: roles only for now).

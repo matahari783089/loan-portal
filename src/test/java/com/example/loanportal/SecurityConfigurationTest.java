@@ -6,6 +6,8 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jwt.JWTClaimsSet;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -84,6 +86,24 @@ class SecurityConfigurationTest {
 			.expirationTime(Date.from(Instant.parse("2026-12-22T00:06:01Z"))));
 
 		assertThatExceptionOfType(JwtValidationException.class).isThrownBy(() -> this.decoder.decode(token));
+	}
+
+	@Test
+	@DisplayName("TC-2.9 A token whose typ header is secevent+jwt is rejected")
+	void otherTypeIsRejected() {
+		String token = TestTokens.sign(TestTokens.validClaims("ASSESSOR"), new JOSEObjectType("secevent+jwt"));
+
+		assertThatExceptionOfType(BadJwtException.class).isThrownBy(() -> this.decoder.decode(token));
+	}
+
+	@Test
+	@DisplayName("TC-2.10 A token without exp is rejected")
+	void missingExpiryIsRejected() {
+		JWTClaimsSet.Builder claims = TestTokens.validClaims("ASSESSOR").expirationTime(null);
+		assertThat(claims.build().getExpirationTime()).as("the test token has no exp").isNull();
+		String token = TestTokens.sign(claims);
+
+		assertThatExceptionOfType(BadJwtException.class).isThrownBy(() -> this.decoder.decode(token));
 	}
 
 	// ---- Roles from the token (AC-10) ----
