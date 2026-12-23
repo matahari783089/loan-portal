@@ -1,5 +1,6 @@
 package com.example.loanportal.loan.service;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -20,7 +21,9 @@ import com.example.loanportal.loan.entity.LoanApplication;
 import com.example.loanportal.loan.entity.LoanStatus;
 import com.example.loanportal.loan.entity.LoanStatusChange;
 import com.example.loanportal.loan.entity.StatusChangeAction;
+import com.example.loanportal.loan.exception.ActionNotAllowedException;
 import com.example.loanportal.loan.exception.ActionNotPermittedException;
+import com.example.loanportal.loan.exception.ApprovalLimitException;
 import com.example.loanportal.loan.exception.LoanApplicationNotEditableException;
 import com.example.loanportal.loan.exception.LoanApplicationNotFoundException;
 import com.example.loanportal.loan.mapper.LoanApplicationMapper;
@@ -100,14 +103,18 @@ public class LoanApplicationService {
 			.toList();
 	}
 
-	/** Saves a new application as a Draft, with its first history row (AC-1, D-3). */
+	/**
+	 * Saves a new application as a Draft, with its first history row (AC-1, D-3), naming the signed-in caller, and its
+	 * status change event in the same transaction (LP-4 AC-16, AC-19, D-13, D-16).
+	 */
 	@Transactional
 	public LoanApplicationResponse create(LoanApplicationRequest request) {
 		Instant now = Instant.now(this.clock);
+		String username = this.currentUser.username();
 		LoanApplication saved = this.repository.save(new LoanApplication(request.getApplicantName(),
 				request.getEmail(), request.getAmount(), request.getTermMonths(), LoanStatus.DRAFT, now));
-		this.history.save(LoanStatusChange.of(saved.getId(), null, LoanStatus.DRAFT, StatusChangeAction.CREATE,
-				ActorRole.APPLICANT, now));
+		record(saved.getId(), null, LoanStatus.DRAFT, StatusChangeAction.CREATE, ActorRole.APPLICANT, null, now,
+				username);
 		log.info("Loan application {} created as DRAFT", saved.getId());
 		return this.mapper.toResponse(saved);
 	}
@@ -133,29 +140,44 @@ public class LoanApplicationService {
 	/**
 	 * Performs an action decided by {@link LoanWorkflow}: a repeat changes nothing; a change updates the status and
 	 * writes its history row; {@code REINSTATE} also makes the new Draft and returns it (D-4, D-8, D-11). A concurrent
-	 * change makes the commit fail with an optimistic locking error (D-5).
+	 * change makes the commit fail with an optimistic locking error (D-5). The caller's role and the approval limit are
+	 * checked first, here, so no path reaches a transition without them; a 409's available actions leave out those
+	 * the caller may not perform; each change names the caller and writes its status change event (LP-4 D-12 to D-14,
+	 * D-16).
+	 * @throws ActionNotPermittedException if the caller's roles don't cover the action's role (403)
+	 * @throws ApprovalLimitException if approving the amount needs the Manager role (403)
 	 */
 	@Transactional
 	public ActionResult act(long id, ActionRequest request, Caller caller) {
 		LoanApplication application = find(id);
-		WorkflowDecision decision = this.workflow.decide(state(application), request);
+		LoanAction asked = request.action();
+		// A missing action is the workflow's to reject (400), as before.
+		if (asked != null) {
+			checkCaller(caller, asked, application.getAmount());
+		}
+		WorkflowDecision decision;
+		try {
+			decision = this.workflow.decide(state(application), request);
+		}
+		catch (ActionNotAllowedException ex) {
+			throw ex.onlyAllowing(action -> mayPerform(caller, action, application.getAmount()));
+		}
 		if (decision.kind() == WorkflowDecision.Kind.REPEAT) {
 			LoanApplication answer = (decision.action() == LoanAction.REINSTATE) ? reinstatedDraft(id) : application;
 			return new ActionResult(this.mapper.toResponse(answer), false);
 		}
 		Instant now = Instant.now(this.clock);
 		application.changeStatus(decision.to(), now);
-		this.history.save(new LoanStatusChange(id, decision.from(), decision.to(),
-				StatusChangeAction.of(decision.action()), decision.role(), request.reasonCode(), request.reasonText(),
-				request.signedOn(), request.documentReference(), now));
+		record(id, decision.from(), decision.to(), StatusChangeAction.of(decision.action()), decision.role(), request,
+				now, caller.username());
 		// No reason text in the log: it may hold personal information (design, "Security and privacy").
 		log.info("Loan application {}: {} from {} to {}", id, decision.action(), decision.from(), decision.to());
 		if (decision.action() != LoanAction.REINSTATE) {
 			return new ActionResult(this.mapper.toResponse(application), false);
 		}
 		LoanApplication draft = this.repository.save(application.reinstate(now));
-		this.history.save(LoanStatusChange.of(draft.getId(), null, LoanStatus.DRAFT, StatusChangeAction.REINSTATE,
-				decision.role(), now));
+		record(draft.getId(), null, LoanStatus.DRAFT, StatusChangeAction.REINSTATE, decision.role(), null, now,
+				caller.username());
 		log.info("Loan application {} reinstated as DRAFT {}", id, draft.getId());
 		return new ActionResult(this.mapper.toResponse(draft), true);
 	}
@@ -170,26 +192,70 @@ public class LoanApplicationService {
 	public ActionResult perform(long id, com.example.loanportal.api.model.ActionRequest request) {
 		ActionRequest workflowRequest = this.mapper.toActionRequest(request);
 		LoanAction action = workflowRequest.action();
-		Set<UserRole> roles = this.currentUser.roles();
+		Caller caller = new Caller(this.currentUser.roles(), this.currentUser.username());
 		// A missing action is the workflow's to reject (400), as before.
-		if (action != null && !permits(roles, this.workflow.role(action))) {
+		if (action != null && !permitsRole(caller, this.workflow.role(action))) {
 			throw new ActionNotPermittedException(action);
 		}
-		// Skeleton (LP-4 task 10): the caller's username and act()'s own checks come in task 13.
-		return act(id, workflowRequest, new Caller(roles, null));
+		return act(id, workflowRequest, caller);
 	}
 
 	/**
 	 * Whether the caller's roles cover an action's LP-2 role (LP-4 AC-7 to AC-9, D-6): a lending officer acts for the
-	 * applicant, an assessor or a manager as the assessor, and no caller as the system.
+	 * applicant, an assessor or a manager as the assessor, and only {@link Caller#SYSTEM}, the expiry job, as the
+	 * system (D-12).
 	 */
-	private static boolean permits(Set<UserRole> callerRoles, ActorRole actionRole) {
+	private static boolean permitsRole(Caller caller, ActorRole actionRole) {
 		Set<UserRole> allowed = switch (actionRole) {
 			case APPLICANT -> EnumSet.of(UserRole.LENDING_OFFICER);
 			case ASSESSOR -> EnumSet.of(UserRole.ASSESSOR, UserRole.MANAGER);
 			case SYSTEM -> EnumSet.noneOf(UserRole.class);
 		};
-		return callerRoles.stream().anyMatch(allowed::contains);
+		return (actionRole == ActorRole.SYSTEM) ? caller.equals(Caller.SYSTEM)
+				: caller.roles().stream().anyMatch(allowed::contains);
+	}
+
+	/**
+	 * Whether {@code APPROVE} of this amount needs the Manager role the caller doesn't have: the amount is above the
+	 * limit, compared by value (LP-4 AC-14, AC-15, D-11). Exactly the limit is not above it.
+	 */
+	private boolean needsManager(Caller caller, LoanAction action, BigDecimal amount) {
+		return action == LoanAction.APPROVE && amount.compareTo(this.approval.managerLimit()) > 0
+				&& !caller.roles().contains(UserRole.MANAGER);
+	}
+
+	/** Whether the caller may perform the action on an application of this amount (D-12, D-14). */
+	private boolean mayPerform(Caller caller, LoanAction action, BigDecimal amount) {
+		return permitsRole(caller, this.workflow.role(action)) && !needsManager(caller, action, amount);
+	}
+
+	/**
+	 * The role check and the limit check, before the transition (D-12).
+	 * @throws ActionNotPermittedException if the caller's roles don't cover the action's role (403)
+	 * @throws ApprovalLimitException if approving the amount needs the Manager role (403)
+	 */
+	private void checkCaller(Caller caller, LoanAction action, BigDecimal amount) {
+		if (!permitsRole(caller, this.workflow.role(action))) {
+			throw new ActionNotPermittedException(action);
+		}
+		if (needsManager(caller, action, amount)) {
+			throw new ApprovalLimitException(this.approval.managerLimit());
+		}
+	}
+
+	/**
+	 * Writes a history row naming who made the change, and its status change event in the same transaction, so both
+	 * are stored or neither (LP-4 AC-16, AC-19, D-13, D-16).
+	 * @param request the action's reason and evidence, or null for none
+	 * @param username the signed-in caller's, or null for the expiry job
+	 */
+	private void record(long id, @Nullable LoanStatus from, LoanStatus to, StatusChangeAction action, ActorRole role,
+			@Nullable ActionRequest request, Instant now, @Nullable String username) {
+		this.history.save(new LoanStatusChange(id, from, to, action, role,
+				(request != null) ? request.reasonCode() : null, (request != null) ? request.reasonText() : null,
+				(request != null) ? request.signedOn() : null, (request != null) ? request.documentReference() : null,
+				now, username));
+		this.auditLog.recordStatusChange(id, action.name(), (from != null) ? from.name() : null, to.name(), username);
 	}
 
 	/**
@@ -207,10 +273,18 @@ public class LoanApplicationService {
 		return true;
 	}
 
-	/** The actions the application's status allows, with their conditions (AC-22), as the API returns them. */
+	/**
+	 * The actions the application's status allows, with their conditions (AC-22), as the API returns them, leaving
+	 * out those the caller may not perform (LP-4 AC-18, D-14).
+	 */
 	@Transactional(readOnly = true)
 	public List<com.example.loanportal.api.model.ActionOption> availableActions(long id) {
-		return this.mapper.toActionOptions(this.workflow.options(state(find(id))));
+		LoanApplication application = find(id);
+		Caller caller = new Caller(this.currentUser.roles(), null);
+		return this.mapper.toActionOptions(this.workflow.options(state(application))
+			.stream()
+			.filter(option -> mayPerform(caller, option.action(), application.getAmount()))
+			.toList());
 	}
 
 	/**

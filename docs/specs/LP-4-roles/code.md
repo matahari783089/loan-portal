@@ -127,15 +127,17 @@ Part 2 (Day 8), one pull request on `lp-4-day-8`:
   `AuditEvent` entity and its `save`-only repository are written in full here, since they hold data and no rule:
   the tests need their factories and getters to compile and to assert what was stored. `AuditLog`'s methods,
   `username()` and `act()`'s checks are what throw or wait for tasks 12 and 13.
-- [ ] 11. `test-writer`: TC-14.1 to TC-24.1, P-3 and P-4, failing on their assertions; the user runs them. LP-2's
+- [x] 11. `test-writer`: TC-14.1 to TC-24.1, P-3 and P-4, failing on their assertions; the user runs them. LP-2's
   tests of the actions list (TC-22.1 to TC-22.3, P-5) get a caller whose roles cover every action, so their
-  expected values don't change.
-- [ ] 12. The `audit` feature: `AuditEvent`, `AuditEventRepository` (only `save`),
+  expected values don't change. Approved by the user on 23 Dec 2026: TC-18.2 asks for `SEND_CONTRACT` (an
+  assessor's `SUBMIT` is a 403 before any 409), and TC-14.1's HTTP test doesn't check `type`, which the spec doesn't
+  ask for and an `ErrorResponseException`'s body leaves out.
+- [x] 12. The `audit` feature: `AuditEvent`, `AuditEventRepository` (only `save`),
   `AuditLog` (D-15, "Data").
-- [ ] 13. The service: `Caller`, the role and limit checks in `act()`, `loanportal.approval.manager-limit` and
+- [x] 13. The service: `Caller`, the role and limit checks in `act()`, `loanportal.approval.manager-limit` and
   `ApprovalLimitException`, `changedBy`, the actions list by role, and the `STATUS_CHANGE` events (D-11 to D-14,
   D-16).
-- [ ] 14. The refusal events: the filter chain's access-denied handler and entry point, and `ApiExceptionHandler`
+- [x] 14. The refusal events: the filter chain's access-denied handler and entry point, and `ApiExceptionHandler`
   (D-17).
 - [ ] 15. In the running app: W-14 to W-20 against Keycloak's users; `audit_event` read with a database tool shows
   only inserts; and the two claims under "To try".

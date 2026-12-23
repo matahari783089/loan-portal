@@ -59,6 +59,10 @@ public class LoanStatusChange {
 	@Column(nullable = false, updatable = false)
 	private Instant changedAt;
 
+	/** The signed-in caller's username (LP-4 D-13); null for the expiry job and for rows from before LP-4 part 2. */
+	@Column(length = 255, updatable = false)
+	private @Nullable String changedBy;
+
 	protected LoanStatusChange() {
 	}
 
@@ -76,6 +80,16 @@ public class LoanStatusChange {
 		this.signedOn = signedOn;
 		this.documentReference = documentReference;
 		this.changedAt = changedAt;
+	}
+
+	/** A change made by a signed-in caller, or by nobody for the expiry job (LP-4 AC-16, D-13). */
+	public LoanStatusChange(Long loanApplicationId, @Nullable LoanStatus fromStatus, LoanStatus toStatus,
+			StatusChangeAction action, ActorRole actorRole, @Nullable ReasonCode reasonCode,
+			@Nullable String reasonText, @Nullable LocalDate signedOn, @Nullable String documentReference,
+			Instant changedAt, @Nullable String changedBy) {
+		this(loanApplicationId, fromStatus, toStatus, action, actorRole, reasonCode, reasonText, signedOn,
+				documentReference, changedAt);
+		this.changedBy = changedBy;
 	}
 
 	/** An entry with no reason or evidence, such as {@code CREATE}. */
@@ -127,6 +141,10 @@ public class LoanStatusChange {
 
 	public Instant getChangedAt() {
 		return this.changedAt;
+	}
+
+	public @Nullable String getChangedBy() {
+		return this.changedBy;
 	}
 
 }

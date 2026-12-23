@@ -1,6 +1,7 @@
 package com.example.loanportal.loan.exception;
 
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import com.example.loanportal.loan.entity.LoanAction;
@@ -17,8 +18,26 @@ import org.springframework.web.ErrorResponseException;
  */
 public class ActionNotAllowedException extends ErrorResponseException {
 
+	private final LoanAction action;
+
+	private final LoanStatus status;
+
+	private final List<LoanAction> allowed;
+
 	public ActionNotAllowedException(LoanAction action, LoanStatus status, List<LoanAction> allowed) {
 		super(HttpStatus.CONFLICT, body(action, status, allowed), null);
+		this.action = action;
+		this.status = status;
+		this.allowed = List.copyOf(allowed);
+	}
+
+	/**
+	 * The same refusal with only the allowed actions the caller may perform, so the 409 never offers an action the
+	 * caller couldn't perform (LP-4 AC-18, D-14).
+	 */
+	public ActionNotAllowedException onlyAllowing(Predicate<LoanAction> mayPerform) {
+		return new ActionNotAllowedException(this.action, this.status,
+				this.allowed.stream().filter(mayPerform).toList());
 	}
 
 	private static ProblemDetail body(LoanAction action, LoanStatus status, List<LoanAction> allowed) {
