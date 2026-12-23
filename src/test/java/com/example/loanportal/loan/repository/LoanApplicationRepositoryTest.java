@@ -14,6 +14,7 @@ import com.example.loanportal.audit.service.AuditLog;
 import com.example.loanportal.UserRole;
 import com.example.loanportal.Caller;
 import com.example.loanportal.CurrentUser;
+import com.example.loanportal.LoanPortalProperties;
 import com.example.loanportal.api.model.LoanApplicationRequest;
 import com.example.loanportal.loan.entity.ActorRole;
 import com.example.loanportal.loan.entity.LoanAction;
@@ -37,6 +38,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -347,7 +349,9 @@ class LoanApplicationRepositoryTest {
 		return new ActionRequest(action, null, null, null, null);
 	}
 
+	/** The fixed clock, and the {@code loanportal.*} settings, which the JPA slice doesn't load (LP-4 D-11). */
 	@TestConfiguration(proxyBeanMethods = false)
+	@EnableConfigurationProperties(LoanPortalProperties.class)
 	static class FixedClock {
 
 		@Bean
