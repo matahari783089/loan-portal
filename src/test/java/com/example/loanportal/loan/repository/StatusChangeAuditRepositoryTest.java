@@ -18,6 +18,7 @@ import com.example.loanportal.LoanPortalProperties;
 import com.example.loanportal.UserRole;
 import com.example.loanportal.api.model.LoanApplicationRequest;
 import com.example.loanportal.api.model.StatusChange;
+import com.example.loanportal.audit.entity.AuditEvent;
 import com.example.loanportal.audit.entity.AuditEventType;
 import com.example.loanportal.audit.service.AuditLog;
 import com.example.loanportal.loan.entity.ActorRole;
@@ -51,6 +52,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,7 +63,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * LP-4 part 2 test cases for who made each status change (AC-16, AC-17, D-13) and the audit log's events (AC-19,
- * AC-20, D-15 to D-17), against PostgreSQL with the V3 migration, as {@link LoanApplicationRepositoryTest} runs it
+ * AC-20, AC-24, D-15 to D-17), against PostgreSQL with the V3 migration, as {@link LoanApplicationRepositoryTest} runs it
  * (Docker must be running). The service, the workflow, the mapper, the expiry job, {@link CurrentUser} and
  * {@link AuditLog} are the application's own; the caller signs in through Spring Security's context, as the filter
  * chain leaves it. Nothing in the code reads {@code audit_event} or {@code changed_by}, so the tests read them with
@@ -359,6 +361,29 @@ class StatusChangeAuditRepositoryTest {
 			.param(id)
 			.query(this::row)
 			.list();
+	}
+
+	@Test
+	@DisplayName("TC-24.2 A change to a stored AuditEvent is never written: the row is unchanged after a flush")
+	void immutableEventIsNeverUpdated() {
+		signIn("officer", UserRole.LENDING_OFFICER);
+		long id = createDraft();
+		this.entityManager.flush();
+		this.entityManager.clear();
+		AuditEvent event = this.entityManager.getEntityManager()
+			.createQuery("select e from AuditEvent e where e.loanApplicationId = :id", AuditEvent.class)
+			.setParameter("id", id)
+			.getSingleResult();
+
+		// No code can change an event (no setters, D-15), so the test changes the managed entity's field directly.
+		ReflectionTestUtils.setField(event, "toStatus", "SETTLED");
+		assertThat(event.getToStatus()).as("the managed entity, changed").isEqualTo("SETTLED");
+		this.entityManager.flush();
+
+		assertThat(this.jdbc.sql("SELECT to_status FROM audit_event WHERE loan_application_id = ?")
+			.param(id)
+			.query(String.class)
+			.single()).as("the stored row").isEqualTo("DRAFT");
 	}
 
 	private Event row(ResultSet rs, int rowNum) throws SQLException {
