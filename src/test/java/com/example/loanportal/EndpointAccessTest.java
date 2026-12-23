@@ -11,6 +11,7 @@ import com.example.loanportal.api.model.LoanApplicationResponse;
 import com.example.loanportal.api.model.LoanStatus;
 import com.example.loanportal.loan.service.LoanApplicationService;
 import com.example.loanportal.repayment.service.RepaymentCalculator;
+import jakarta.servlet.DispatcherType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -247,7 +248,36 @@ class EndpointAccessTest {
 		then(this.service).should().get(1L);
 	}
 
+	// ---- A request to /error itself (AC-5, D-5) ----
+
+	@Test
+	@DisplayName("TC-5.5 GET /error called directly without a token is a 401 problem detail: only error dispatches are let through")
+	void errorPageWithoutTokenIsUnauthorized() throws Exception {
+		expectProblem(this.mvc.perform(get("/error").with(requestDispatch())), 401)
+			.andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"));
+	}
+
+	@Test
+	@DisplayName("TC-5.5 GET /error called directly with a valid READ_ONLY token is a 403 problem detail")
+	void errorPageWithReadOnlyTokenIsForbidden() throws Exception {
+		String token = TestTokens.sign(TestTokens.validClaims("READ_ONLY"));
+
+		expectProblem(this.mvc.perform(get("/error").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+			.with(requestDispatch())), 403);
+	}
+
 	// ---- Helpers ----
+
+	/**
+	 * Checks that the request reaches the filter chain as a REQUEST dispatch, as a client's call to {@code /error}
+	 * does, not as the container's ERROR dispatch that D-5 lets through (TC-5.5).
+	 */
+	private static RequestPostProcessor requestDispatch() {
+		return request -> {
+			assertThat(request.getDispatcherType()).isEqualTo(DispatcherType.REQUEST);
+			return request;
+		};
+	}
 
 	/** A token with exactly these roles, as the role converter would give them (D-3). */
 	static RequestPostProcessor roles(UserRole... roles) {

@@ -1,8 +1,9 @@
 # 0008 Sign-in with tokens from Keycloak
 
-**Status:** Proposed, 22 Dec 2026, with the LP-4 part 1 spec ([design](../specs/LP-4-roles/design.md), D-1 to
-D-4). Accepted once LP-4 task 6 has confirmed in the running app what the Decision relies on: the key set isn't
-contacted at startup, and the issuer is the same inside compose and on the host.
+**Status:** Accepted, 23 Dec 2026. Proposed on 22 Dec 2026 with the LP-4 part 1 spec
+([design](../specs/LP-4-roles/design.md), D-1 to D-4), to be accepted once LP-4 task 6 confirmed in the running app
+what the Decision relies on. It did ([code.md](../specs/LP-4-roles/code.md), task 6): the app starts and answers
+the public estimate while Keycloak is down, and tokens from the host carry the issuer the app inside compose accepts.
 
 ## Context
 

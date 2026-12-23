@@ -1,6 +1,6 @@
 # LP-4 Users and roles, part 1: acceptance criteria
 
-**Status:** Approved by the user on 22 Dec 2026 (Draft → Approved → Implemented). The status applies to all four files
+**Status:** Implemented on 23 Dec 2026 (part 1; approved by the user on 22 Dec 2026; Draft → Approved → Implemented). The status applies to all four files
 in this folder. Related: [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item
 LP-4 · [ADR 0008](../../adr/0008-sign-in-with-keycloak-tokens.md).
 
@@ -82,6 +82,8 @@ Each action's role is LP-2's ([acceptance criteria](../LP-2-assessment-workflow/
   before (LP-2).
 - **AC-12** If a request to `GET /api/repaymentEstimates` carries a bearer token that isn't valid, then the system
   shall reject it as AC-2 says, although the endpoint needs no token.
+- **AC-13** The system's realm configuration and local deployment shall use only RSA signing keys of at least
+  `loanportal.security.min-key-length` bits.
 
 ## Out of scope
 

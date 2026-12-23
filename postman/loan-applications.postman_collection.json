@@ -1,11 +1,28 @@
 {
   "info": {
     "name": "Loan Portal - Loan Applications",
-    "description": "Requests for /api/loanApplications (see src/main/resources/api.yml).\n\nStart the app with `./mvnw spring-boot:run` or `scripts/deploy-local.ps1`, then run the whole collection in order (Run collection). \"Create loan application\" stores the new id in the `loanApplicationId` collection variable, which the later requests use. New applications are Drafts (LP-2).\n\nThe \"Actions\" folder follows the LP-2 worked examples W-1 to W-7 through `/api/loanApplications/{id}/actions`, then the errors.",
+    "description": "Requests for /api/loanApplications (see src/main/resources/api.yml).\n\nStart the app with `./mvnw spring-boot:run` or `scripts/deploy-local.ps1`, with Keycloak running from compose.yaml, then sign in: the collection's Authorization tab, Get New Access Token, as `tester` with the password `LOAN_PORTAL_TESTER_PASSWORD` from .env (LP-4; the token lasts 5 minutes, so get a new one when requests answer 401). Then run the whole collection in order (Run collection). \"Create loan application\" stores the new id in the `loanApplicationId` collection variable, which the later requests use. New applications are Drafts (LP-2).\n\nThe \"Actions\" folder follows the LP-2 worked examples W-1 to W-7 through `/api/loanApplications/{id}/actions`, then the errors.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      { "key": "grant_type", "value": "authorization_code_with_pkce", "type": "string" },
+      { "key": "authUrl", "value": "{{keycloakRealm}}/protocol/openid-connect/auth", "type": "string" },
+      { "key": "accessTokenUrl", "value": "{{keycloakRealm}}/protocol/openid-connect/token", "type": "string" },
+      { "key": "clientId", "value": "loan-portal-postman", "type": "string" },
+      { "key": "scope", "value": "openid", "type": "string" },
+      { "key": "challengeAlgorithm", "value": "S256", "type": "string" },
+      { "key": "redirect_uri", "value": "https://oauth.pstmn.io/v1/callback", "type": "string" },
+      { "key": "useBrowser", "value": false, "type": "boolean" },
+      { "key": "client_authentication", "value": "body", "type": "string" },
+      { "key": "tokenName", "value": "loan-portal tester", "type": "string" },
+      { "key": "addTokenTo", "value": "header", "type": "string" }
+    ]
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "keycloakRealm", "value": "http://localhost:8180/realms/loan-portal", "type": "string" },
     { "key": "loanApplicationId", "value": "", "type": "string" },
     { "key": "appId", "value": "", "type": "string" },
     { "key": "reinstatedId", "value": "", "type": "string" },
