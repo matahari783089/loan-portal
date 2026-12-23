@@ -1,7 +1,7 @@
 # LP-4 Users and roles, parts 1 and 2: acceptance criteria
 
 **Status:** Part 1 (AC-1 to AC-13) Implemented on 23 Dec 2026, approved by the user on 22 Dec 2026. Part 2 (AC-14 to
-AC-24) Approved by the user on 23 Dec 2026: a new feature, part 2 of LP-4, spec first. Draft → Approved → Implemented; each part's status applies to its parts of all four files
+AC-24) Implemented on 23 Dec 2026, approved by the user on 23 Dec 2026: a new feature, part 2 of LP-4, spec first. Draft → Approved → Implemented; each part's status applies to its parts of all four files
 in this folder. Related: [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item
 LP-4 · [ADR 0008](../../adr/0008-sign-in-with-keycloak-tokens.md).
 

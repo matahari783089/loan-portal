@@ -74,7 +74,7 @@ the free test options.
 | `loan`            | Loan applications and their workflow. Controller, service, mapper, entity, repository, exceptions.                           |
 | `repayment`       | Repayment estimates (LP-3): a pure calculation, nothing stored.                                                              |
 | `validation`      | Constraints shared by features, such as `@MultipleOf`.                                                                       |
-| `audit`           | LP-4 part 2 (in progress): the insert-only audit log of sensitive actions and refused attempts.                              |
+| `audit`           | LP-4 part 2: the insert-only audit log of status changes and refused attempts (`AuditLog`, `audit_event`).                   |
 | `error`           | `ApiExceptionHandler`: problem details naming the invalid field; 409 for a concurrent change.                                |
 | `api` (generated) | Interfaces and DTOs generated from `api.yml` on every build.                                                                 |
 | root package      | Shared configuration: the `Clock`, scheduling and, since LP-4, security: `SecurityConfiguration`, `CurrentUser`, `UserRole`. |
@@ -113,12 +113,14 @@ flowchart LR
 HTTP request
   → security filter chain (LP-4): bearer token checked (signature, issuer, audience, expiry) and the
     caller's roles against the endpoint; no token is a 401 except on the public repayment estimate, a rejected token
-    is a 401 on every path, and a role that may not is a 403, all problem details; a request that fails later is
+    is a 401 on every path, and a role that may not is a 403, all problem details, the rejected token and the 403
+    recorded in `audit_event` (LP-4 part 2); a request that fails later is
     forwarded to the error page, which the chain lets through, so it answers 500 rather than 403 or 401; every
     error dispatch (the firewall's 400s too) answers with Spring Boot's error JSON, not yet a problem detail
   → generated interface (from api.yml): binding and Bean Validation; invalid input is a 400 problem detail
   → controller (implements the interface, no mappings of its own)
-  → service (transaction, business rules, Clock for time; the action's role against the caller's, LP-4)
+  → service (transaction, business rules, Clock for time; the action's role and the approval limit against the
+    caller, LP-4; each status change writes its history row and audit event in the same transaction)
   → repository (JPA) → database
   ← DTO via the MapStruct mapper; entities never leave the service layer
 ```
@@ -157,15 +159,15 @@ default handling.
 
 ### Security
 
-| Concern          | Now                                                                                                                                                                                                                                              | Planned                                                                                                                                                                                            |
-|------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Authentication   | LP-4 part 1: a bearer token from Keycloak is checked on every endpoint except the repayment estimate. Signing keys are RSA of at least `loanportal.security.min-key-length` bits (2048), checked in the realm file and at each local deployment. | The app refusing tokens signed by a smaller key, and a key rotation procedure (Day 22). Keycloak in production mode with TLS when deployed ([ADR 0008](adr/0008-sign-in-with-keycloak-tokens.md)). |
-| Authorisation    | LP-4 part 1: the roles in the token decide each endpoint and action; the read-only role can only read; tested per role.                                                                                                                          | LP-4 part 2 (in progress): the action's role checked in the one method that performs every action, approvals above a limit need a Manager, and an audit log.                                       |
-| Input validation | Bean Validation from `api.yml` on every request; bounded inputs.                                                                                                                                                                                 | LP-11: OWASP Top 10 tests.                                                                                                                                                                         |
-| Secrets          | Environment variables or a git-ignored `.env`; GitHub secret scanning with push protection.                                                                                                                                                      | A secrets manager in the cloud.                                                                                                                                                                    |
-| Transport        | Local only; container ports bound to 127.0.0.1.                                                                                                                                                                                                  | TLS at the load balancer.                                                                                                                                                                          |
-| Dependencies     | Dependabot alerts and security updates.                                                                                                                                                                                                          | LP-11: scanning, SBOM and an AI security review on every pull request.                                                                                                                             |
-| Abuse            | None.                                                                                                                                                                                                                                            | Rate limiting at a gateway in front of loan-portal; not planned in loan-portal itself (LP-4 spec, out of scope).                                                                                   |
+| Concern          | Now                                                                                                                                                                                                                                                                                                                                                      | Planned                                                                                                                                                                                            |
+|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Authentication   | LP-4 part 1: a bearer token from Keycloak is checked on every endpoint except the repayment estimate. Signing keys are RSA of at least `loanportal.security.min-key-length` bits (2048), checked in the realm file and at each local deployment.                                                                                                         | The app refusing tokens signed by a smaller key, and a key rotation procedure (Day 22). Keycloak in production mode with TLS when deployed ([ADR 0008](adr/0008-sign-in-with-keycloak-tokens.md)). |
+| Authorisation    | LP-4: the roles in the token decide each endpoint, and each action's role is checked again in the one method that performs every action; the read-only role can only read; approving an application above `loanportal.approval.manager-limit` (250000.00) needs a Manager; the actions list leaves out what the caller may not perform; tested per role. | A read endpoint for the audit log, when a feature needs one (out of LP-4's scope).                                                                                                                 |
+| Input validation | Bean Validation from `api.yml` on every request; bounded inputs.                                                                                                                                                                                                                                                                                         | LP-11: OWASP Top 10 tests.                                                                                                                                                                         |
+| Secrets          | Environment variables or a git-ignored `.env`; GitHub secret scanning with push protection.                                                                                                                                                                                                                                                              | A secrets manager in the cloud.                                                                                                                                                                    |
+| Transport        | Local only; container ports bound to 127.0.0.1.                                                                                                                                                                                                                                                                                                          | TLS at the load balancer.                                                                                                                                                                          |
+| Dependencies     | Dependabot alerts and security updates.                                                                                                                                                                                                                                                                                                                  | LP-11: scanning, SBOM and an AI security review on every pull request.                                                                                                                             |
+| Abuse            | None.                                                                                                                                                                                                                                                                                                                                                    | Rate limiting at a gateway in front of loan-portal; not planned in loan-portal itself (LP-4 spec, out of scope).                                                                                   |
 
 ### Personal data and privacy
 
@@ -179,8 +181,11 @@ Day 24, with the tamper-proof audit log (LP-4 part 2 keeps audit events with no 
 
 - Security events, their format and how they are kept tamper-evident: [security-operations.md](security-operations.md).
 - Every status change records before, after, who and when, and can be read through
-  `GET /api/loanApplications/{id}/history` (LP-2); the audit log for sensitive actions, in its own
-  insert-only `audit_event` table, comes with LP-4 part 2 (in progress).
+  `GET /api/loanApplications/{id}/history` (LP-2); since LP-4 part 2, each change also names who made it
+  (`changedBy`), and the audit log, the insert-only `audit_event` table, records every status change, every 403
+  and every rejected token (not requests without one). Nothing in the code reads, changes or deletes an event; a
+  status change's event is written in its transaction, a refusal's in one of its own. The database refusing
+  changes, and tamper evidence, come on Day 24.
 - Time comes from an injected `Clock`, so tests control it. Every stored and returned timestamp is UTC; every date,
   such as today or the day a contract was sent, is taken from the `Clock` in the lender's time zone,
   `loanportal.time-zone` (Australia/Sydney), never from the host's ([ADR 0007](adr/0007-business-time-zone.md)).
@@ -251,8 +256,9 @@ loading happens outside a transaction.
 
 ## 9. Risks and technical debt
 
-| Item                                       | Why it matters                                                 | Plan                                      |
-|--------------------------------------------|----------------------------------------------------------------|-------------------------------------------|
-| `email` has no maximum length in `api.yml` | Unbounded input, against the rule in 7.                        | Not in LP-2's spec: needs its own change. |
-| Generator template override                | Must be compared with the original on every generator upgrade. | Checked on each upgrade (LP-3 code.md).   |
-| Responses leave out null fields globally   | A future optional field can't be sent as an explicit null.     | Revisit if a feature needs it.            |
+| Item                                       | Why it matters                                                 | Plan                                                            |
+|--------------------------------------------|----------------------------------------------------------------|-----------------------------------------------------------------|
+| `email` has no maximum length in `api.yml` | Unbounded input, against the rule in 7.                        | Not in LP-2's spec: needs its own change.                       |
+| Generator template override                | Must be compared with the original on every generator upgrade. | Checked on each upgrade (LP-3 code.md).                         |
+| Responses leave out null fields globally   | A future optional field can't be sent as an explicit null.     | Revisit if a feature needs it.                                  |
+| Rejected tokens fill `audit_event`         | Each one writes a row, and nothing limits how fast they come.  | Rate limiting at a gateway ("Abuse" in 7); retention on Day 24. |
