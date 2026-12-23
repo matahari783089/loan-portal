@@ -1,4 +1,4 @@
-# LP-4 Users and roles, part 1: code
+# LP-4 Users and roles, parts 1 and 2: code
 
 Status: see [acceptance-criteria.md](acceptance-criteria.md).
 
@@ -99,7 +99,7 @@ the tests make their own tokens.
   authentication" is closed, with the two new cross-cutting rules: the minimum key length (D-10) and error
   dispatches let through (D-5). The README's "Keycloak isn't in `compose.yaml` yet" goes. ADR 0008 to Accepted, `CHANGELOG.md`, README (how to sign in), and this spec's status
   to Implemented.
-- [ ] 8. Review: the `code-reviewer` subagent, then the user; fix what they find. Once for PR #43 (tasks 1 to 5),
+- [x] 8. Review: the `code-reviewer` subagent, then the user; fix what they find. Once for PR #43 (tasks 1 to 5),
   once for the pull request with tasks 6 and 7. PR #43's review by `code-reviewer` (23 Dec 2026, 9 findings, posted
   on the pull request): fixed with the user's approval were the lost default `typ` check and a missing `exp`
   accepted (D-2, TC-2.9, TC-2.10), no test from a signed token to the roles (TC-10.3, TC-10.4), the 401 and 403
@@ -118,7 +118,35 @@ the tests make their own tokens.
   one 4096); TC-13.1 checks every RSA signing key provider; `architecture.md` lists read-only as enforced now.
   In the user's run: 2358 tests, no failures.
 
+Part 2 (Day 8), one pull request on `lp-4-day-8`:
+
+- [ ] 9. `api.yml`: `StatusChange.changedBy` and the descriptions of the actions list and `APPROVE`'s 403 (D-13,
+  D-14, D-11); regenerate. The generated method signatures don't change (D-9).
+- [ ] 10. Skeleton so the tests compile: V3, `Caller`, `CurrentUser.username()`, `ApprovalLimitException`, the
+  setting, and the `audit` types, with the methods that matter throwing `UnsupportedOperationException`.
+- [ ] 11. `test-writer`: TC-14.1 to TC-24.1, P-3 and P-4, failing on their assertions; the user runs them. LP-2's
+  tests of the actions list (TC-22.1 to TC-22.3, P-5) get a caller whose roles cover every action, so their
+  expected values don't change.
+- [ ] 12. The `audit` feature: `AuditEvent`, `AuditEventRepository` (only `save`),
+  `AuditLog` (D-15, "Data").
+- [ ] 13. The service: `Caller`, the role and limit checks in `act()`, `loanportal.approval.manager-limit` and
+  `ApprovalLimitException`, `changedBy`, the actions list by role, and the `STATUS_CHANGE` events (D-11 to D-14,
+  D-16).
+- [ ] 14. The refusal events: the filter chain's access-denied handler and entry point, and `ApiExceptionHandler`
+  (D-17).
+- [ ] 15. In the running app: W-14 to W-20 against Keycloak's users; `audit_event` read with a database tool shows
+  only inserts; and the two claims under "To try".
+- [ ] 16. `docs/architecture.md` (part 2's "in progress" marks become what is built, the `audit` package row), `CHANGELOG.md`, the README's API
+  table (the limit, `changedBy`), and part 2's status to Implemented.
+- [ ] 17. Review: the `code-reviewer` subagent, posted on the pull request, then the user; fix what they find; build
+  and merge.
+
 ## Implementation notes
+
+- Part 2, to try before relying on them (INC-14), in task 15 and the tests: that Hibernate's `@Immutable` on
+  `AuditEvent` stops every update (a changed field is not written back), and that Spring Security 7.1.2's bearer
+  entry point receives an `OAuth2AuthenticationException` for a rejected token and a different exception when no
+  token was sent (D-15, D-17).
 
 - To try before relying on them (INC-14): the docs read on 22 Dec 2026 were for Spring Security 7.2.1, and this
   project uses 7.1.2. Check that `JwtTimestampValidator` takes the `Clock` (D-2), and read the nested
@@ -140,6 +168,7 @@ the tests make their own tokens.
   `security` package would not, without changing that test.
 - `ApiExceptionHandler` needs no new method for `ActionNotPermittedException`: it extends
   `ResponseEntityExceptionHandler`, which answers every `ErrorResponseException` with its problem detail (TC-8.3).
+  Part 2 adds one, to record the refusal (D-17), while keeping that answer.
 - The role check skips a request with no action, which the workflow rejects with a 400 after the lookup, as before.
 - No test case covers the System row of the role table: `EXPIRE` isn't an action in `api.yml`, so no caller can ask
   for it through `perform` (noted in `LoanActionPermissionPropertiesTest`).

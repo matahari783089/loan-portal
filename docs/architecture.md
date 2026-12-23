@@ -74,6 +74,7 @@ the free test options.
 | `loan`            | Loan applications and their workflow. Controller, service, mapper, entity, repository, exceptions.                           |
 | `repayment`       | Repayment estimates (LP-3): a pure calculation, nothing stored.                                                              |
 | `validation`      | Constraints shared by features, such as `@MultipleOf`.                                                                       |
+| `audit`           | LP-4 part 2 (in progress): the insert-only audit log of sensitive actions and refused attempts.                              |
 | `error`           | `ApiExceptionHandler`: problem details naming the invalid field; 409 for a concurrent change.                                |
 | `api` (generated) | Interfaces and DTOs generated from `api.yml` on every build.                                                                 |
 | root package      | Shared configuration: the `Clock`, scheduling and, since LP-4, security: `SecurityConfiguration`, `CurrentUser`, `UserRole`. |
@@ -159,7 +160,7 @@ default handling.
 | Concern          | Now                                                                                                                                                                                                                                              | Planned                                                                                                                                                                                            |
 |------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Authentication   | LP-4 part 1: a bearer token from Keycloak is checked on every endpoint except the repayment estimate. Signing keys are RSA of at least `loanportal.security.min-key-length` bits (2048), checked in the realm file and at each local deployment. | The app refusing tokens signed by a smaller key, and a key rotation procedure (Day 22). Keycloak in production mode with TLS when deployed ([ADR 0008](adr/0008-sign-in-with-keycloak-tokens.md)). |
-| Authorisation    | LP-4 part 1: the roles in the token decide each endpoint and action; the read-only role can only read; tested per role.                                                                                                                          | LP-4 part 2: the action's role checked in the workflow itself, approvals above a limit need a Manager, and an audit log.                                                                           |
+| Authorisation    | LP-4 part 1: the roles in the token decide each endpoint and action; the read-only role can only read; tested per role.                                                                                                                          | LP-4 part 2 (in progress): the action's role checked in the one method that performs every action, approvals above a limit need a Manager, and an audit log.                                       |
 | Input validation | Bean Validation from `api.yml` on every request; bounded inputs.                                                                                                                                                                                 | LP-11: OWASP Top 10 tests.                                                                                                                                                                         |
 | Secrets          | Environment variables or a git-ignored `.env`; GitHub secret scanning with push protection.                                                                                                                                                      | A secrets manager in the cloud.                                                                                                                                                                    |
 | Transport        | Local only; container ports bound to 127.0.0.1.                                                                                                                                                                                                  | TLS at the load balancer.                                                                                                                                                                          |
@@ -171,14 +172,15 @@ default handling.
 Loan applications hold personal data (name, email) and, later, financial data (income, expenses, statements, credit
 reports). Rules: collect only what a feature needs; never log personal data beyond ids
 ([security-operations.md](security-operations.md)); send a third party, or another system reading loan-portal, only the
-fields it needs (LP-29); delete data from a source when its consent ends (LP-21). Retention periods are decided with
-LP-4 part 2, with the audit log.
+fields it needs (LP-29); delete data from a source when its consent ends (LP-21). Retention periods are decided on
+Day 24, with the tamper-proof audit log (LP-4 part 2 keeps audit events with no deletion).
 
 ### Logging, audit and time
 
 - Security events, their format and how they are kept tamper-evident: [security-operations.md](security-operations.md).
 - Every status change records before, after, who and when, and can be read through
-  `GET /api/loanApplications/{id}/history` (LP-2); the audit log for sensitive actions comes with LP-4.
+  `GET /api/loanApplications/{id}/history` (LP-2); the audit log for sensitive actions, in its own
+  insert-only `audit_event` table, comes with LP-4 part 2 (in progress).
 - Time comes from an injected `Clock`, so tests control it. Every stored and returned timestamp is UTC; every date,
   such as today or the day a contract was sent, is taken from the `Clock` in the lender's time zone,
   `loanportal.time-zone` (Australia/Sydney), never from the host's ([ADR 0007](adr/0007-business-time-zone.md)).

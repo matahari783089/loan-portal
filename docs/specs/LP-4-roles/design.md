@@ -1,4 +1,4 @@
-# LP-4 Users and roles, part 1: design
+# LP-4 Users and roles, parts 1 and 2: design
 
 Each design item names the acceptance criteria it serves. Status: see
 [acceptance-criteria.md](acceptance-criteria.md).
@@ -23,6 +23,14 @@ Each design item names the acceptance criteria it serves. Status: see
   the application's `Clock` (D-2).
 - **Builds on:** LP-2's actions and their roles (D-14). LP-2's `ActorRole` (Applicant, Assessor, System) stays the
   role of the action in the history; the four LP-4 roles are the caller's, a separate thing (D-6).
+- **Part 2:** `architecture.md` already plans an audit log of sensitive actions with LP-4 ("Logging, audit and
+  time"), and [security-operations.md](../../security-operations.md) an audit table that is insert-only from Day 8,
+  with the database refusing changes and hash-chaining on Day 24. Part 2 builds the first half; `architecture.md`
+  marks it "in progress" in this pull request, before the code (as for part 1): the Security table's Authorisation
+  row and "Logging, audit and time". The audit log is a feature of its own,
+  `com.example.loanportal.audit`, by feature then layer, as `ArchitectureTest` checks. No new ADR: the audit table's
+  design is security-operations.md's, and the approval limit is a permission, not a status change, so it sits in the
+  service beside D-6 rather than in `LoanWorkflow`'s transition table (ADR 0005 is unchanged).
 
 ## API
 
@@ -35,6 +43,13 @@ Each design item names the acceptance criteria it serves. Status: see
 - Every operation that needs a token gets `401` and `403` responses with the existing `ProblemDetail` schema; each
   operation's description names the roles that may call it, from the "Access" table.
 - No change to any request or response body. `ActorRole` keeps its meaning: the role an action belongs to.
+
+Part 2, `api.yml` first (D-13):
+
+- `StatusChange` gets an optional `changedBy`: `type: string`, `maxLength: 255`, "the username of the signed-in
+  caller who made the change; left out for the expiry job and for changes recorded before LP-4 part 2".
+- The actions list's description says it lists only the actions the caller's roles may perform (D-14), and `APPROVE`'s
+  403 names the approval limit (D-11). No other change: no new endpoint, request field or status.
 
 ## Decisions
 
@@ -120,14 +135,64 @@ Each design item names the acceptance criteria it serves. Status: see
   403 responses (see "API"), so the contract shows what the code enforces. The generated interfaces don't change
   their method signatures.
 
+Part 2:
+
+- **D-11 The approval limit** (AC-14, AC-15). `loanportal.approval.manager-limit` (default `250000.00`) is bound
+  into `LoanPortalProperties` as a `BigDecimal`, validated at startup (greater than zero, at most two decimal places),
+  so an invalid value stops the app naming the setting, as `loanportal.time-zone` does. `APPROVE` on an application
+  whose `amount` is above it (`amount.compareTo(limit) > 0`, never `equals`) needs the Manager role; otherwise
+  `ApprovalLimitException` (403, `loan.exception`, extending `ErrorResponseException`) with the `detail` "Approving
+  an application above 250000.00 needs the Manager role", the limit at scale 2 (`setScale(2, RoundingMode.UNNECESSARY)`,
+  which can't round, since startup checks at most two places). Exactly the limit is not above it.
+  The check needs the amount, so it runs after the lookup; the caller already may read the application, so that
+  reveals nothing. The limit applies to `APPROVE` only, the credit decision; later steps such as `SEND_CONTRACT` stay
+  the assessor's.
+- **D-12 One method performs every action** (AC-14, AC-20; PR #43's review, finding 9). `act()` takes a `Caller`
+  (the caller's roles and username; `Caller.SYSTEM` for the expiry job) and checks the action's role (D-6) and the
+  limit (D-11) itself, before the transition. `perform` still checks the role before the lookup (D-6), with the same
+  method, so a refusal there reveals nothing; `expire()` passes `Caller.SYSTEM`, which only the System role's
+  `EXPIRE` permits. No path reaches a transition without both checks.
+- **D-13 Who made the change** (AC-16, AC-17). `CurrentUser.username()` reads the token's `preferred_username`, or
+  `sub` without it, cut to 255 characters (real Keycloak tokens carry `preferred_username`: task 6's runs printed
+  it). Migration V3 adds `changed_by VARCHAR(255)` (nullable) to `loan_status_change`; the service sets it from the
+  `Caller` on create and on every action, and the mapper returns it as `changedBy`. Rows from before V3 and the expiry
+  job's rows keep it empty. The LP-2 role column is unchanged: a manager's approval is still recorded as Assessor.
+- **D-14 Available actions by role** (AC-18). The service leaves out of `LoanWorkflow`'s list every action the
+  caller fails the same role and limit checks `act()` uses (D-12), so the list and `perform` can't disagree (P-4).
+  An action left out is not listed at all, rather than shown as not available: LP-2's conditions describe the
+  application, and who may ask isn't one of them. The 409 for an action the status doesn't allow lists its
+  `availableActions` through the same filter, so it never offers an action the caller couldn't perform.
+- **D-15 The audit table, insert-only** (AC-19, AC-24). Whether `@Immutable` stops every update, and that the
+  entry point can tell a rejected token from a missing one by `OAuth2AuthenticationException`, are tried in the
+  running app and the tests before they are relied on (task 15; "To try" in code.md). `audit_event` (see "Data") is written through
+  `com.example.loanportal.audit`: the `AuditEvent` entity has no setters and is `@Immutable` (Hibernate never
+  issues an update for it); `AuditEventRepository` extends Spring Data's `Repository`, not `CrudRepository`, and
+  declares only `save`, so no delete or update method exists; `AuditLog` (the service) has only `record...` methods.
+  A test checks the repository declares nothing but `save` (TC-24.1). Nothing reads the table in code; tests read it
+  with SQL. The database refusing updates and deletes is Day 24.
+- **D-16 Status change events** (AC-19). `LoanApplicationService` records the `STATUS_CHANGE` event through
+  `AuditLog` in the same transaction as the history row, on create, on every action and on expiry, so either both are
+  stored or neither: if the insert fails, the change rolls back and the request gets a 500.
+- **D-17 Refused attempts** (AC-20 to AC-23). `AuditLog.recordRefusal` runs in its own transaction
+  (`REQUIRES_NEW`), so the refused request's rollback doesn't remove it, and catches and logs any failure at ERROR
+  (event type, method and path only), so the answer is unchanged (AC-23). It is called from three places: the filter
+  chain's access-denied handler (a 403 by the "Access" table), its authentication entry point when a token was sent
+  and rejected (the exception is an `OAuth2AuthenticationException`; with no token it isn't, and nothing is
+  written, AC-22), and `ApiExceptionHandler` for `ActionNotPermittedException` (AC-8) and `ApprovalLimitException` (AC-14).
+  The reason is the problem detail's fixed `detail` text; the path is kept to 500 characters. Error dispatches (D-5) are
+  not audited: the original request was.
+- **D-18 Retention** (AC-24). Audit events are kept: there is no deletion code and no scheduled clean-up. Day 24
+  decides a period with the tamper-proof log (the user's choice on 23 Dec 2026).
+
 ## Status flow
 
 No statuses of its own. LP-2's statuses and actions are unchanged; D-6 only decides who may ask for each action.
+Part 2 adds no status either: the approval limit decides who may ask for `APPROVE`, not where it leads.
 
 ## Dates and times
 
 No business dates. A token's `exp` and `nbf` are instants (UTC seconds), compared with the instant from the
-application's `Clock` (D-2).
+application's `Clock` (D-2). Part 2: an audit event's `occurred_at` is the instant from the `Clock`, stored in UTC.
 
 ## Security and privacy
 
@@ -146,10 +211,34 @@ application's `Clock` (D-2).
 - **Secrets:** the Keycloak admin password, the test users' passwords and the reader's client secret are environment
   variables (`.env`, git-ignored); `.env.example` lists their names.
 
+Part 2:
+
+- **Who may call it:** no new endpoint. Nobody reads the audit log through the API (out of scope); it is read with a
+  database tool. The limit and the role check in `act()` only narrow who may approve.
+- **Personal data:** the username, a staff member's work identity, is stored in the history and in audit events,
+  as LP-2 stores the role. Nothing from the token, no password, no applicant data and no request body goes into an
+  audit event; a status change event names the application by id only.
+- **Input limits and abuse:** a rejected token writes one small row, and anyone can send a request with a made-up
+  token, so a flood fills the table; requests with no token write nothing (AC-22). loan-portal has no rate limit (a
+  gateway's job, out of scope); alerts on unusual volumes come with Day 22's security events. The path is cut to
+  500 characters and the username to 255.
+- **Logging and audit:** the audit log is this part. A failed refusal event is logged at ERROR without the token or
+  the username (D-17).
+
 ## Data
 
-No table changes and no migration. Keycloak keeps its own data inside its container in development mode, so a new
+Part 1: no table changes and no migration. Keycloak keeps its own data inside its container in development mode, so a new
 container starts from the realm file again (ADR 0008, "Caveats").
+
+Part 2, migration `V3__audit_log.sql`, for H2 and PostgreSQL:
+
+- `loan_status_change.changed_by VARCHAR(255)`, nullable (D-13).
+- `audit_event`: `id` (identity), `occurred_at TIMESTAMP(6) WITH TIME ZONE NOT NULL`, `event_type VARCHAR(20) NOT
+  NULL` (`STATUS_CHANGE`, `ACCESS_DENIED`, `TOKEN_REJECTED`), `username VARCHAR(255)`, `http_method VARCHAR(10)`,
+  `path VARCHAR(500)`, `loan_application_id BIGINT` (no foreign key, so an event outlives what it names),
+  `action VARCHAR(30)`, `from_status VARCHAR(20)`, `to_status VARCHAR(20)`, `reason VARCHAR(200)`; an index on
+  `occurred_at`.
+- Kept with no deletion (D-18).
 
 ## Non-functional
 
@@ -159,3 +248,6 @@ container starts from the realm file again (ADR 0008, "Caveats").
 - **Availability and resilience:** loan-portal starts without Keycloak (D-2; checked in task 6). While Keycloak is
   down, tokens signed with a cached key are still accepted until they expire; nobody can get a new token.
 - **Observability:** no new logs or metrics in part 1 (see "Logging and audit").
+- **Part 2:** one extra insert per status change, in its transaction; one insert per refused attempt, in a
+  transaction of its own (a second database connection for the moment). If the database is down, refusals still
+  answer 401 or 403 (AC-23) and the failure is logged at ERROR.
