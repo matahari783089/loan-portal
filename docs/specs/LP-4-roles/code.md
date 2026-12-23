@@ -120,10 +120,13 @@ the tests make their own tokens.
 
 Part 2 (Day 8), one pull request on `lp-4-day-8`:
 
-- [ ] 9. `api.yml`: `StatusChange.changedBy` and the descriptions of the actions list and `APPROVE`'s 403 (D-13,
+- [x] 9. `api.yml`: `StatusChange.changedBy` and the descriptions of the actions list and `APPROVE`'s 403 (D-13,
   D-14, D-11); regenerate. The generated method signatures don't change (D-9).
-- [ ] 10. Skeleton so the tests compile: V3, `Caller`, `CurrentUser.username()`, `ApprovalLimitException`, the
-  setting, and the `audit` types, with the methods that matter throwing `UnsupportedOperationException`.
+- [x] 10. Skeleton so the tests compile: V3, `Caller`, `CurrentUser.username()`, `ApprovalLimitException`, the
+  setting, and the `audit` types, with the methods that matter throwing `UnsupportedOperationException`. The
+  `AuditEvent` entity and its `save`-only repository are written in full here, since they hold data and no rule:
+  the tests need their factories and getters to compile and to assert what was stored. `AuditLog`'s methods,
+  `username()` and `act()`'s checks are what throw or wait for tasks 12 and 13.
 - [ ] 11. `test-writer`: TC-14.1 to TC-24.1, P-3 and P-4, failing on their assertions; the user runs them. LP-2's
   tests of the actions list (TC-22.1 to TC-22.3, P-5) get a caller whose roles cover every action, so their
   expected values don't change.

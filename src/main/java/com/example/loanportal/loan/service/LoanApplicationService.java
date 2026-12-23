@@ -7,10 +7,13 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
+import com.example.loanportal.Caller;
 import com.example.loanportal.CurrentUser;
+import com.example.loanportal.LoanPortalProperties;
 import com.example.loanportal.UserRole;
 import com.example.loanportal.api.model.LoanApplicationRequest;
 import com.example.loanportal.api.model.LoanApplicationResponse;
+import com.example.loanportal.audit.service.AuditLog;
 import com.example.loanportal.loan.entity.ActorRole;
 import com.example.loanportal.loan.entity.LoanAction;
 import com.example.loanportal.loan.entity.LoanApplication;
@@ -61,14 +64,21 @@ public class LoanApplicationService {
 
 	private final Clock clock;
 
+	private final AuditLog auditLog;
+
+	private final LoanPortalProperties.Approval approval;
+
 	public LoanApplicationService(LoanApplicationRepository repository, LoanStatusChangeRepository history,
-			LoanWorkflow workflow, CurrentUser currentUser, LoanApplicationMapper mapper, Clock clock) {
+			LoanWorkflow workflow, CurrentUser currentUser, LoanApplicationMapper mapper, Clock clock,
+			AuditLog auditLog, LoanPortalProperties properties) {
 		this.repository = repository;
 		this.history = history;
 		this.workflow = workflow;
 		this.currentUser = currentUser;
 		this.mapper = mapper;
 		this.clock = clock;
+		this.auditLog = auditLog;
+		this.approval = properties.approval();
 	}
 
 	/**
@@ -126,7 +136,7 @@ public class LoanApplicationService {
 	 * change makes the commit fail with an optimistic locking error (D-5).
 	 */
 	@Transactional
-	public ActionResult act(long id, ActionRequest request) {
+	public ActionResult act(long id, ActionRequest request, Caller caller) {
 		LoanApplication application = find(id);
 		WorkflowDecision decision = this.workflow.decide(state(application), request);
 		if (decision.kind() == WorkflowDecision.Kind.REPEAT) {
@@ -160,11 +170,13 @@ public class LoanApplicationService {
 	public ActionResult perform(long id, com.example.loanportal.api.model.ActionRequest request) {
 		ActionRequest workflowRequest = this.mapper.toActionRequest(request);
 		LoanAction action = workflowRequest.action();
+		Set<UserRole> roles = this.currentUser.roles();
 		// A missing action is the workflow's to reject (400), as before.
-		if (action != null && !permits(this.currentUser.roles(), this.workflow.role(action))) {
+		if (action != null && !permits(roles, this.workflow.role(action))) {
 			throw new ActionNotPermittedException(action);
 		}
-		return act(id, workflowRequest);
+		// Skeleton (LP-4 task 10): the caller's username and act()'s own checks come in task 13.
+		return act(id, workflowRequest, new Caller(roles, null));
 	}
 
 	/**
@@ -191,7 +203,7 @@ public class LoanApplicationService {
 			log.info("Loan application {} changed since the expiry search; left as {}", id, application.getStatus());
 			return false;
 		}
-		act(id, new ActionRequest(LoanAction.EXPIRE, null, null, null, null));
+		act(id, new ActionRequest(LoanAction.EXPIRE, null, null, null, null), Caller.SYSTEM);
 		return true;
 	}
 

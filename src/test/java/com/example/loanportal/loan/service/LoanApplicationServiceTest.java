@@ -11,6 +11,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 
+import com.example.loanportal.LoanPortalProperties;
+import com.example.loanportal.audit.service.AuditLog;
+import com.example.loanportal.UserRole;
+import com.example.loanportal.Caller;
 import com.example.loanportal.CurrentUser;
 import com.example.loanportal.api.model.LoanApplicationRequest;
 import com.example.loanportal.api.model.LoanApplicationResponse;
@@ -55,6 +59,9 @@ import static org.mockito.Mockito.times;
 @ExtendWith(MockitoExtension.class)
 class LoanApplicationServiceTest {
 
+	/** A caller whose roles cover every action, so these LP-2 tests run as before (LP-4 D-12). */
+	private static final Caller EVERY_ROLE = new Caller(EnumSet.allOf(UserRole.class), "tester");
+
 	private static final Instant NOW = Instant.parse("2026-12-15T09:00:00Z");
 
 	private static final Instant EARLIER = NOW.minusSeconds(3600);
@@ -75,7 +82,7 @@ class LoanApplicationServiceTest {
 	void setUp() {
 		Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 		this.service = new LoanApplicationService(this.repository, this.history, new LoanWorkflow(List.of(), clock),
-				this.currentUser, Mappers.getMapper(LoanApplicationMapper.class), clock);
+				this.currentUser, Mappers.getMapper(LoanApplicationMapper.class), clock, org.mockito.Mockito.mock(AuditLog.class), new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(new BigDecimal("250000.00"))));
 	}
 
 	// ---- Status history (AC-32, AC-33) ----
@@ -221,7 +228,7 @@ class LoanApplicationServiceTest {
 	void submit() {
 		LoanApplication draft = stored(LoanStatus.DRAFT, change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE));
 
-		ActionResult result = this.service.act(42L, request(LoanAction.SUBMIT));
+		ActionResult result = this.service.act(42L, request(LoanAction.SUBMIT), EVERY_ROLE);
 
 		assertThat(result.created()).isFalse();
 		assertThat(result.application().getStatus()).isEqualTo(com.example.loanportal.api.model.LoanStatus.SUBMITTED);
@@ -243,7 +250,7 @@ class LoanApplicationServiceTest {
 				change(LoanStatus.SUBMITTED, LoanStatus.IN_ASSESSMENT, StatusChangeAction.START_ASSESSMENT));
 
 		this.service.act(42L, new ActionRequest(LoanAction.DECLINE, ReasonCode.CREDIT_HISTORY, "Two defaults", null,
-				null));
+				null), EVERY_ROLE);
 
 		LoanStatusChange row = savedHistory().getFirst();
 		assertThat(row.getToStatus()).isEqualTo(LoanStatus.DECLINED);
@@ -259,7 +266,7 @@ class LoanApplicationServiceTest {
 				StatusChangeAction.SEND_CONTRACT, Instant.parse("2026-12-10T03:00:00Z")));
 
 		this.service.act(42L, new ActionRequest(LoanAction.RECORD_SIGNATURE, null, null, LocalDate.of(2026, 12, 12),
-				"CT-1001"));
+				"CT-1001"), EVERY_ROLE);
 
 		LoanStatusChange row = savedHistory().getFirst();
 		assertThat(row.getToStatus()).isEqualTo(LoanStatus.CONTRACT_SIGNED);
@@ -275,7 +282,7 @@ class LoanApplicationServiceTest {
 
 		assertThatExceptionOfType(InvalidActionInputException.class)
 			.isThrownBy(() -> this.service.act(42L, new ActionRequest(LoanAction.RECORD_SIGNATURE, null, null,
-					LocalDate.of(2026, 12, 9), "CT-1001")));
+					LocalDate.of(2026, 12, 9), "CT-1001"), EVERY_ROLE));
 		then(this.history).should(never()).save(any());
 	}
 
@@ -286,13 +293,13 @@ class LoanApplicationServiceTest {
 		Clock sydney = Clock.fixed(Instant.parse("2026-12-22T23:00:00Z"), ZoneId.of("Australia/Sydney"));
 		LoanApplicationService inSydney = new LoanApplicationService(this.repository, this.history,
 				new LoanWorkflow(List.of(), sydney), this.currentUser, Mappers.getMapper(LoanApplicationMapper.class),
-				sydney);
+				sydney, org.mockito.Mockito.mock(AuditLog.class), new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(new BigDecimal("250000.00"))));
 		stored(LoanStatus.CONTRACT_SENT, change(LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT,
 				StatusChangeAction.SEND_CONTRACT, Instant.parse("2026-12-22T21:00:00Z")));
 
 		assertThatExceptionOfType(InvalidActionInputException.class)
 			.isThrownBy(() -> inSydney.act(42L, new ActionRequest(LoanAction.RECORD_SIGNATURE, null, null,
-					LocalDate.of(2026, 12, 22), "CT-1001")))
+					LocalDate.of(2026, 12, 22), "CT-1001"), EVERY_ROLE))
 			.satisfies(ex -> assertThat(ex.getBody().getDetail()).contains("signedOn")
 				.contains("before the contract was sent on 2026-12-23"));
 		then(this.history).should(never()).save(any());
@@ -305,7 +312,7 @@ class LoanApplicationServiceTest {
 				change(LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT, StatusChangeAction.SEND_CONTRACT),
 				change(LoanStatus.CONTRACT_SENT, LoanStatus.ON_HOLD, StatusChangeAction.PUT_ON_HOLD));
 
-		this.service.act(42L, request(LoanAction.RELEASE_HOLD));
+		this.service.act(42L, request(LoanAction.RELEASE_HOLD), EVERY_ROLE);
 
 		assertThat(onHold.getStatus()).isEqualTo(LoanStatus.CONTRACT_SENT);
 	}
@@ -316,7 +323,7 @@ class LoanApplicationServiceTest {
 		LoanApplication approved = stored(LoanStatus.CREDIT_APPROVED,
 				change(LoanStatus.IN_ASSESSMENT, LoanStatus.CREDIT_APPROVED, StatusChangeAction.APPROVE));
 
-		ActionResult result = this.service.act(42L, request(LoanAction.APPROVE));
+		ActionResult result = this.service.act(42L, request(LoanAction.APPROVE), EVERY_ROLE);
 
 		assertThat(result.created()).isFalse();
 		assertThat(approved.getStatus()).isEqualTo(LoanStatus.CREDIT_APPROVED);
@@ -335,7 +342,7 @@ class LoanApplicationServiceTest {
 				change(LoanStatus.SUBMITTED, LoanStatus.WITHDRAWN, StatusChangeAction.WITHDRAW));
 		savesWithId(43L);
 
-		ActionResult result = this.service.act(42L, request(LoanAction.REINSTATE));
+		ActionResult result = this.service.act(42L, request(LoanAction.REINSTATE), EVERY_ROLE);
 
 		assertThat(result.created()).isTrue();
 		assertThat(result.application().getId()).isEqualTo(43L);
@@ -363,7 +370,7 @@ class LoanApplicationServiceTest {
 				48, LoanStatus.DRAFT, EARLIER), 43L);
 		given(this.repository.findByReinstatedFromId(42L)).willReturn(Optional.of(draft));
 
-		ActionResult result = this.service.act(42L, request(LoanAction.REINSTATE));
+		ActionResult result = this.service.act(42L, request(LoanAction.REINSTATE), EVERY_ROLE);
 
 		assertThat(result.created()).isFalse();
 		assertThat(result.application().getId()).isEqualTo(43L);
@@ -378,7 +385,7 @@ class LoanApplicationServiceTest {
 				change(LoanStatus.DRAFT, LoanStatus.WITHDRAWN, StatusChangeAction.WITHDRAW));
 
 		assertThatExceptionOfType(ConditionsNotMetException.class)
-			.isThrownBy(() -> this.service.act(42L, request(LoanAction.REINSTATE)));
+			.isThrownBy(() -> this.service.act(42L, request(LoanAction.REINSTATE), EVERY_ROLE));
 		then(this.history).should(never()).save(any());
 		then(this.repository).should(never()).save(any());
 	}
@@ -390,7 +397,7 @@ class LoanApplicationServiceTest {
 				change(LoanStatus.SUBMITTED, LoanStatus.WITHDRAWN, StatusChangeAction.WITHDRAW));
 		savesWithId(43L);
 
-		assertThat(this.service.act(42L, request(LoanAction.REINSTATE)).created()).isTrue();
+		assertThat(this.service.act(42L, request(LoanAction.REINSTATE), EVERY_ROLE).created()).isTrue();
 	}
 
 	@Test
@@ -399,7 +406,7 @@ class LoanApplicationServiceTest {
 		stored(LoanStatus.DRAFT, change(null, LoanStatus.DRAFT, StatusChangeAction.REINSTATE));
 
 		assertThatExceptionOfType(ActionNotAllowedException.class)
-			.isThrownBy(() -> this.service.act(42L, request(LoanAction.REINSTATE)));
+			.isThrownBy(() -> this.service.act(42L, request(LoanAction.REINSTATE), EVERY_ROLE));
 	}
 
 	@Test
@@ -419,7 +426,7 @@ class LoanApplicationServiceTest {
 		given(this.repository.findById(999L)).willReturn(Optional.empty());
 
 		assertThatExceptionOfType(LoanApplicationNotFoundException.class)
-			.isThrownBy(() -> this.service.act(999L, request(LoanAction.SUBMIT)));
+			.isThrownBy(() -> this.service.act(999L, request(LoanAction.SUBMIT), EVERY_ROLE));
 		assertThatExceptionOfType(LoanApplicationNotFoundException.class)
 			.isThrownBy(() -> this.service.availableActions(999L));
 	}

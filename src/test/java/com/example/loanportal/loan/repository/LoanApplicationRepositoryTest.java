@@ -10,6 +10,9 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 
+import com.example.loanportal.audit.service.AuditLog;
+import com.example.loanportal.UserRole;
+import com.example.loanportal.Caller;
 import com.example.loanportal.CurrentUser;
 import com.example.loanportal.api.model.LoanApplicationRequest;
 import com.example.loanportal.loan.entity.ActorRole;
@@ -59,8 +62,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest
 @Testcontainers
 @Import({ LoanApplicationService.class, LoanWorkflow.class, LoanApplicationMapperImpl.class,
-		ApplicationExpiryJob.class, CurrentUser.class, LoanApplicationRepositoryTest.FixedClock.class })
+		ApplicationExpiryJob.class, CurrentUser.class, AuditLog.class, LoanApplicationRepositoryTest.FixedClock.class })
 class LoanApplicationRepositoryTest {
+
+	/** A caller whose roles cover every action, so these LP-2 tests run as before (LP-4 D-12). */
+	private static final Caller EVERY_ROLE = new Caller(EnumSet.allOf(UserRole.class), "tester");
 
 	private static final Instant NOW = Instant.parse("2026-12-15T09:00:00Z");
 
@@ -126,7 +132,7 @@ class LoanApplicationRepositoryTest {
 	@DisplayName("TC-32.4 Two status changes at the same instant are read back newest written first")
 	void historyWithTheSameTimeIsNewestWrittenFirst() {
 		long id = createDraft();
-		this.service.act(id, request(LoanAction.SUBMIT));
+		this.service.act(id, request(LoanAction.SUBMIT), EVERY_ROLE);
 		this.entityManager.flush();
 		this.entityManager.clear();
 
@@ -141,10 +147,10 @@ class LoanApplicationRepositoryTest {
 	@DisplayName("TC-25.1 W-2 writes one history row per status change, with the decline's code and text")
 	void historyOfADecline() {
 		long id = createDraft();
-		this.service.act(id, request(LoanAction.SUBMIT));
-		this.service.act(id, request(LoanAction.START_ASSESSMENT));
+		this.service.act(id, request(LoanAction.SUBMIT), EVERY_ROLE);
+		this.service.act(id, request(LoanAction.START_ASSESSMENT), EVERY_ROLE);
 		this.service.act(id, new ActionRequest(LoanAction.DECLINE, ReasonCode.AFFORDABILITY, "Expenses exceed income",
-				null, null));
+				null, null), EVERY_ROLE);
 		this.entityManager.flush();
 		this.entityManager.clear();
 
@@ -168,11 +174,11 @@ class LoanApplicationRepositoryTest {
 	@DisplayName("TC-19.3 W-7 Reinstating expires the original and stores a Draft pointing back; again, the same one")
 	void reinstate() {
 		long id = createDraft();
-		this.service.act(id, request(LoanAction.SUBMIT));
+		this.service.act(id, request(LoanAction.SUBMIT), EVERY_ROLE);
 		this.service.act(id, new ActionRequest(LoanAction.WITHDRAW, ReasonCode.CHANGED_CIRCUMSTANCES, null, null,
-				null));
-		long draftId = this.service.act(id, request(LoanAction.REINSTATE)).application().getId();
-		long again = this.service.act(id, request(LoanAction.REINSTATE)).application().getId();
+				null), EVERY_ROLE);
+		long draftId = this.service.act(id, request(LoanAction.REINSTATE), EVERY_ROLE).application().getId();
+		long again = this.service.act(id, request(LoanAction.REINSTATE), EVERY_ROLE).application().getId();
 		this.entityManager.flush();
 		this.entityManager.clear();
 

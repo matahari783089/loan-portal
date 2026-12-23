@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import com.example.loanportal.LoanPortalProperties;
+import com.example.loanportal.audit.service.AuditLog;
 import com.example.loanportal.CurrentUser;
 import com.example.loanportal.UserRole;
 import com.example.loanportal.api.model.ActionRequest;
@@ -70,7 +72,7 @@ class LoanApplicationServiceRolesTest {
 	void setUp() {
 		Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 		this.service = new LoanApplicationService(this.repository, this.history, new LoanWorkflow(List.of(), clock),
-				this.currentUser, Mappers.getMapper(LoanApplicationMapper.class), clock);
+				this.currentUser, Mappers.getMapper(LoanApplicationMapper.class), clock, org.mockito.Mockito.mock(AuditLog.class), new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(new BigDecimal("250000.00"))));
 	}
 
 	// ---- The action's role (AC-7, AC-8, AC-9) ----

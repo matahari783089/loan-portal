@@ -3,6 +3,7 @@ package com.example.loanportal;
 import java.util.EnumSet;
 import java.util.Set;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,6 +31,16 @@ public class CurrentUser {
 			}
 		}
 		return roles;
+	}
+
+	/**
+	 * The signed-in caller's username: the token's {@code preferred_username}, or its {@code sub} without one, at most
+	 * 255 characters; null when nobody is signed in (LP-4 AC-16, D-13).
+	 *
+	 * <p>Skeleton (LP-4 task 10): throws until task 13.
+	 */
+	public @Nullable String username() {
+		throw new UnsupportedOperationException("LP-4 task 13");
 	}
 
 }

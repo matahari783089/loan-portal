@@ -1,5 +1,6 @@
 package com.example.loanportal;
 
+import java.math.BigDecimal;
 import java.time.ZoneId;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -10,7 +11,20 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * @param timeZone the lender's time zone, {@code loanportal.time-zone}: the zone of today's date and of event dates
  * such as the contract sent, and of the expiry job's cron (LP-2 D-20)
+ * @param approval the approval settings, {@code loanportal.approval.*} (LP-4 D-11)
  */
 @ConfigurationProperties("loanportal")
-record LoanPortalProperties(ZoneId timeZone) {
+public record LoanPortalProperties(ZoneId timeZone, Approval approval) {
+
+	/**
+	 * The approval settings (LP-4 AC-14, D-11).
+	 *
+	 * <p>Skeleton (LP-4 task 10): validated at startup from task 13.
+	 *
+	 * @param managerLimit {@code loanportal.approval.manager-limit}: approving an application whose amount is above it
+	 * needs the Manager role; dollars, greater than zero, at most two decimal places
+	 */
+	public record Approval(BigDecimal managerLimit) {
+	}
+
 }
