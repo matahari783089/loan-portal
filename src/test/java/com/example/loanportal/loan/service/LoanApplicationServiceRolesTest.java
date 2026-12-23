@@ -11,10 +11,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import com.example.loanportal.Caller;
+import com.example.loanportal.LoanPortalProperties;
+import com.example.loanportal.audit.service.AuditLog;
 import com.example.loanportal.CurrentUser;
 import com.example.loanportal.UserRole;
 import com.example.loanportal.api.model.ActionRequest;
 import com.example.loanportal.loan.entity.ActorRole;
+import com.example.loanportal.loan.entity.LoanAction;
 import com.example.loanportal.loan.entity.LoanApplication;
 import com.example.loanportal.loan.entity.LoanStatus;
 import com.example.loanportal.loan.entity.LoanStatusChange;
@@ -70,7 +74,7 @@ class LoanApplicationServiceRolesTest {
 	void setUp() {
 		Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 		this.service = new LoanApplicationService(this.repository, this.history, new LoanWorkflow(List.of(), clock),
-				this.currentUser, Mappers.getMapper(LoanApplicationMapper.class), clock);
+				this.currentUser, Mappers.getMapper(LoanApplicationMapper.class), clock, org.mockito.Mockito.mock(AuditLog.class), new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(new BigDecimal("250000.00"))));
 	}
 
 	// ---- The action's role (AC-7, AC-8, AC-9) ----
@@ -255,6 +259,21 @@ class LoanApplicationServiceRolesTest {
 			assertThat(row.getActorRole()).isEqualTo(ActorRole.SYSTEM);
 		});
 		then(this.currentUser).shouldHaveNoInteractions();
+	}
+
+	@Test
+	@DisplayName("AC-11, D-12 A caller equal to the system caller, with no roles and no username, may not EXPIRE")
+	void onlyTheSystemCallerItselfMayExpire() {
+		LoanApplication draft = withId(new LoanApplication("Ada King", "ada@example.com", new BigDecimal("25000.00"),
+				48, LoanStatus.DRAFT, NOW), 42L);
+		given(this.repository.findById(42L)).willReturn(Optional.of(draft));
+		Caller lookalike = new Caller(Set.of(), null);
+		assertThat(lookalike).as("equal by value, but not the system caller itself").isEqualTo(Caller.SYSTEM);
+
+		assertThatExceptionOfType(ActionNotPermittedException.class).isThrownBy(() -> this.service.act(42L,
+				new com.example.loanportal.loan.service.ActionRequest(LoanAction.EXPIRE, null, null, null, null), lookalike));
+		assertThat(draft.getStatus()).isEqualTo(LoanStatus.DRAFT);
+		then(this.history).shouldHaveNoInteractions();
 	}
 
 	// ---- Helpers ----

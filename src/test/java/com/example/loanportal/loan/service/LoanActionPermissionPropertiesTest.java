@@ -1,5 +1,6 @@
 package com.example.loanportal.loan.service;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -11,6 +12,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import com.example.loanportal.LoanPortalProperties;
+import com.example.loanportal.audit.service.AuditLog;
 import com.example.loanportal.CurrentUser;
 import com.example.loanportal.UserRole;
 import com.example.loanportal.api.model.ActionRequest;
@@ -72,7 +75,7 @@ class LoanActionPermissionPropertiesTest {
 		given(currentUser.roles()).willReturn(roles);
 		given(repository.findById(42L)).willReturn(Optional.empty());
 		LoanApplicationService service = new LoanApplicationService(repository, history,
-				new LoanWorkflow(List.of(), CLOCK), currentUser, Mappers.getMapper(LoanApplicationMapper.class), CLOCK);
+				new LoanWorkflow(List.of(), CLOCK), currentUser, Mappers.getMapper(LoanApplicationMapper.class), CLOCK, org.mockito.Mockito.mock(AuditLog.class), new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(new BigDecimal("250000.00"))));
 		String failure = action + " with roles " + roles;
 
 		Throwable thrown = catchThrowable(() -> service.perform(42L, new ActionRequest(action)));

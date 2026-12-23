@@ -118,7 +118,8 @@ the mechanism and shows them. There are none yet.
 **Rules for every action**
 
 - **AC-18** If an action isn't allowed from the application's current status, then the system shall reject it with
-  409 as a problem detail naming the action, the current status and the actions available now.
+  409 as a problem detail naming the action, the current status and the actions available now. (Since LP-4 part 2,
+  AC-18: actions the caller's role may not perform are left out.)
 - **AC-19** If an action is repeated (the application's latest status change was made by the same action), then the
   system shall answer 200 with the application as it is (for `REINSTATE`, the Draft it made) and change nothing.
 - **AC-20** The system shall never change the status of a Settled, Declined or Expired application.
@@ -127,6 +128,7 @@ the mechanism and shows them. There are none yet.
 - **AC-22** When a user asks which actions are available for an application, the system shall list every action its
   current status allows, except `EXPIRE`, with the action's role, the reason codes it accepts, and each of its
   conditions shown as met or not met with why; an action is available only when all its conditions are met.
+  (Since LP-4 part 2, AC-18: actions the caller's role may not perform are left out.)
 - **AC-23** If an action's reason is missing, has a code the action doesn't accept, is `OTHER` without text, or has
   text longer than 500 characters, then the system shall reject it with 400 as a problem detail naming the field and
   the rule.
@@ -156,7 +158,7 @@ the mechanism and shows them. There are none yet.
 - **AC-32** When an application's status history is read, the system shall return every status change recorded for
   it (AC-25), newest first, each with the status before and after, the action, the role, the reason code and text if
   any, the signature evidence if any, and when it was made, in UTC; for an application in any status, Expired
-  included.
+  included. (Since LP-4 part 2, AC-16 and AC-17: each change also names who made it, `changedBy`.)
 - **AC-33** If the application whose status history is read doesn't exist, then the system shall answer 404 as a
   problem detail.
 

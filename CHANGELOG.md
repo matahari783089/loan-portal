@@ -31,6 +31,13 @@
 - Keycloak 26.8.4 in `compose.yaml` (development mode), with the `loan-portal` realm imported from
   `keycloak/loan-portal-realm.json`: the four roles, test users, the Postman client and a read-only client; passwords
   and the secret come from `.env`. The loan applications Postman collection signs in as `tester`
+- Approval limit, who changed it and the audit log (LP-4 part 2): approving an application above
+  `loanportal.approval.manager-limit` (default 250000.00) needs the Manager role, otherwise 403 naming the limit;
+  the role and the limit are checked in the one method that performs every action. The actions list, and a 409's
+  `availableActions`, leave out the actions the caller may not perform. The history's `changedBy` names who made
+  each change (left out for the expiry job and for older changes). Flyway `V3`: `changed_by`, and the insert-only
+  `audit_event` table, which records every status change, every 403 and every rejected token, and is kept with no
+  deletion. An invalid limit stops the app at startup, naming the setting
 - `loanportal.security.min-key-length` (2048): the realm file and each local deployment check that the signing keys
   are at least this long (LP-4 AC-13)
 - An unhandled error now answers 500 instead of 403 or 401 (LP-4 D-5). Errors the servlet container forwards to

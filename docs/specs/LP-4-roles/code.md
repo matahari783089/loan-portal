@@ -1,4 +1,4 @@
-# LP-4 Users and roles, part 1: code
+# LP-4 Users and roles, parts 1 and 2: code
 
 Status: see [acceptance-criteria.md](acceptance-criteria.md).
 
@@ -99,7 +99,7 @@ the tests make their own tokens.
   authentication" is closed, with the two new cross-cutting rules: the minimum key length (D-10) and error
   dispatches let through (D-5). The README's "Keycloak isn't in `compose.yaml` yet" goes. ADR 0008 to Accepted, `CHANGELOG.md`, README (how to sign in), and this spec's status
   to Implemented.
-- [ ] 8. Review: the `code-reviewer` subagent, then the user; fix what they find. Once for PR #43 (tasks 1 to 5),
+- [x] 8. Review: the `code-reviewer` subagent, then the user; fix what they find. Once for PR #43 (tasks 1 to 5),
   once for the pull request with tasks 6 and 7. PR #43's review by `code-reviewer` (23 Dec 2026, 9 findings, posted
   on the pull request): fixed with the user's approval were the lost default `typ` check and a missing `exp`
   accepted (D-2, TC-2.9, TC-2.10), no test from a signed token to the roles (TC-10.3, TC-10.4), the 401 and 403
@@ -118,7 +118,61 @@ the tests make their own tokens.
   one 4096); TC-13.1 checks every RSA signing key provider; `architecture.md` lists read-only as enforced now.
   In the user's run: 2358 tests, no failures.
 
+Part 2 (Day 8), one pull request on `lp-4-day-8`:
+
+- [x] 9. `api.yml`: `StatusChange.changedBy` and the descriptions of the actions list and `APPROVE`'s 403 (D-13,
+  D-14, D-11); regenerate. The generated method signatures don't change (D-9).
+- [x] 10. Skeleton so the tests compile: V3, `Caller`, `CurrentUser.username()`, `ApprovalLimitException`, the
+  setting, and the `audit` types, with the methods that matter throwing `UnsupportedOperationException`. The
+  `AuditEvent` entity and its `save`-only repository are written in full here, since they hold data and no rule:
+  the tests need their factories and getters to compile and to assert what was stored. `AuditLog`'s methods,
+  `username()` and `act()`'s checks are what throw or wait for tasks 12 and 13.
+- [x] 11. `test-writer`: TC-14.1 to TC-24.1, P-3 and P-4, failing on their assertions; the user runs them. LP-2's
+  tests of the actions list (TC-22.1 to TC-22.3, P-5) get a caller whose roles cover every action, so their
+  expected values don't change. Approved by the user on 23 Dec 2026: TC-18.2 asks for `SEND_CONTRACT` (an
+  assessor's `SUBMIT` is a 403 before any 409), and TC-14.1's HTTP test doesn't check `type`, which the spec doesn't
+  ask for and an `ErrorResponseException`'s body leaves out.
+- [x] 12. The `audit` feature: `AuditEvent`, `AuditEventRepository` (only `save`),
+  `AuditLog` (D-15, "Data").
+- [x] 13. The service: `Caller`, the role and limit checks in `act()`, `loanportal.approval.manager-limit` and
+  `ApprovalLimitException`, `changedBy`, the actions list by role, and the `STATUS_CHANGE` events (D-11 to D-14,
+  D-16).
+- [x] 14. The refusal events: the filter chain's access-denied handler and entry point, and `ApiExceptionHandler`
+  (D-17).
+- [x] 15. In the running app: W-14 to W-20 against Keycloak's users; `audit_event` read with a database tool shows
+  only inserts; and the two claims under "To try". Done on 23 Dec 2026 on PostgreSQL (the log showed
+  `jdbc:postgresql` and Flyway's "3 - audit log"), with tokens for `officer`, `assessor` and `manager` from
+  Postman: W-14 403 with the limit's detail, still In assessment; W-15 200, history `APPROVE/ASSESSOR/manager`;
+  W-16 200; W-17 assessor `DECLINE, PUT_ON_HOLD`, manager `APPROVE, DECLINE, PUT_ON_HOLD`, officer `WITHDRAW`;
+  TC-18.2 409 with `["DECLINE","PUT_ON_HOLD"]`; W-18 401 and one `TOKEN_REJECTED` row with no username; W-19
+  401 and no row; the "Access" table's 403 and an officer's `APPROVE` each one `ACCESS_DENIED` row; every create
+  and action one `STATUS_CHANGE` row; `changed_by` set on new rows, empty on the 215 from before V3. With
+  `audit_event` renamed for a moment: an action answered 500 and rolled back (history unchanged, TC-19.2), and a
+  refusal still answered 403 and logged "Audit event ACCESS_DENIED for POST /api/loanApplications not recorded" at
+  ERROR (TC-23.1). A `REVOKE INSERT` didn't work for this: `loanportal` is the database's superuser. W-20 is left to
+  TC-17.1 and TC-19.4: the job runs at 03:00 and needs a Draft unchanged for 30 days.
+- [x] 16. `docs/architecture.md` (part 2's "in progress" marks become what is built, the `audit` package row), `CHANGELOG.md`, the README's API
+  table (the limit, `changedBy`), and part 2's status to Implemented.
+- [ ] 17. Review: the `code-reviewer` subagent, posted on the pull request, then the user; fix what they find; build
+  and merge. The review on 23 Dec 2026 found 7; the user approved 5 fixes: TC-23.3 tests the refusal's own
+  transaction against PostgreSQL, and `AuditLog` lost its branch for a missing transaction manager (web slices get
+  a no-op one); D-17 names every 403; the connection-pool risk of a token flood is recorded in "Security and
+  privacy", for rate limiting at a gateway, not in loan-portal; the 403's unspecified `managerLimit` property is
+  removed; only
+  the `Caller.SYSTEM` object itself may `EXPIRE`. Not changed: an empty `Bearer ` header is a rejected token
+  (AC-21), and TC IDs shared across features go to the LP-1 list. The `EXPIRE` test is a regression test under the
+  fix rule, named by its AC (AC-11, D-12), with no TC. Not an incident: no request could reach the `equals` gap (the
+  endpoint needs a staff role, and `EXPIRE` isn't in `api.yml`). All 4237 tests passed.
+
 ## Implementation notes
+
+- Part 2, to try before relying on them (INC-14), in task 15 and the tests: that Hibernate's `@Immutable` on
+  `AuditEvent` stops every update (a changed field is not written back), and that Spring Security 7.1.2's bearer
+  entry point receives an `OAuth2AuthenticationException` for a rejected token and a different exception when no
+  token was sent (D-15, D-17).
+  Tried on 23 Dec 2026: a token `x.y.z` wrote a `TOKEN_REJECTED` row and a request with no token wrote none, so the
+  entry point tells them apart. TC-24.2 passed with `@Immutable` and failed without it (the stored row said
+  `SETTLED` instead of `DRAFT`), so `@Immutable` is what stops the update.
 
 - To try before relying on them (INC-14): the docs read on 22 Dec 2026 were for Spring Security 7.2.1, and this
   project uses 7.1.2. Check that `JwtTimestampValidator` takes the `Clock` (D-2), and read the nested
@@ -140,6 +194,7 @@ the tests make their own tokens.
   `security` package would not, without changing that test.
 - `ApiExceptionHandler` needs no new method for `ActionNotPermittedException`: it extends
   `ResponseEntityExceptionHandler`, which answers every `ErrorResponseException` with its problem detail (TC-8.3).
+  Part 2 adds one, to record the refusal (D-17), while keeping that answer.
 - The role check skips a request with no action, which the workflow rejects with a 400 after the lookup, as before.
 - No test case covers the System row of the role table: `EXPIRE` isn't an action in `api.yml`, so no caller can ask
   for it through `perform` (noted in `LoanActionPermissionPropertiesTest`).

@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.example.loanportal.audit.entity.AuditEventType;
+import com.example.loanportal.audit.service.AuditLog;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -66,7 +68,8 @@ public class SecurityConfiguration {
 	 * public, and every other request is denied (D-5). Bearer tokens only: no sessions, no cookies, so no CSRF (D-1).
 	 */
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, AuditLog auditLog, CurrentUser currentUser)
+			throws Exception {
 		String[] everyRole = names(UserRole.values());
 		String[] staff = names(UserRole.LENDING_OFFICER, UserRole.ASSESSOR, UserRole.MANAGER);
 		String officer = UserRole.LENDING_OFFICER.name();
@@ -91,11 +94,11 @@ public class SecurityConfiguration {
 						.anyRequest().denyAll())
 				.oauth2ResourceServer(server -> server
 						.jwt(jwt -> jwt.jwtAuthenticationConverter(roles))
-						.authenticationEntryPoint(unauthorized())
-						.accessDeniedHandler(forbidden()))
+						.authenticationEntryPoint(unauthorized(auditLog))
+						.accessDeniedHandler(forbidden(auditLog, currentUser)))
 				.exceptionHandling(exceptions -> exceptions
-						.authenticationEntryPoint(unauthorized())
-						.accessDeniedHandler(forbidden()))
+						.authenticationEntryPoint(unauthorized(auditLog))
+						.accessDeniedHandler(forbidden(auditLog, currentUser)))
 				.build();
 	}
 
@@ -152,10 +155,16 @@ public class SecurityConfiguration {
 
 	/**
 	 * No token, or one that was rejected: 401 (AC-1, AC-2, AC-12). {@code WWW-Authenticate} says {@code Bearer}, with
-	 * {@code error="invalid_token"} for a rejected token and never a description, which could say why (D-7).
+	 * {@code error="invalid_token"} for a rejected token and never a description, which could say why (D-7). A
+	 * rejected token is recorded as a {@code TOKEN_REJECTED} audit event with the method and the path, and nothing
+	 * from the token; a request with no token is not (LP-4 AC-21, AC-22, D-17).
 	 */
-	private static AuthenticationEntryPoint unauthorized() {
+	private static AuthenticationEntryPoint unauthorized(AuditLog auditLog) {
 		return (request, response, exception) -> {
+			if (rejectedToken(exception)) {
+				auditLog.recordRefusal(AuditEventType.TOKEN_REJECTED, null, request.getMethod(), request.getRequestURI(),
+						UNAUTHORIZED_DETAIL);
+			}
 			response.setHeader(HttpHeaders.WWW_AUTHENTICATE, rejectedToken(exception)
 					? "Bearer error=\"invalid_token\"" : "Bearer");
 			writeProblem(request, response, HttpStatus.UNAUTHORIZED, UNAUTHORIZED_DETAIL);
@@ -166,10 +175,16 @@ public class SecurityConfiguration {
 		return exception instanceof OAuth2AuthenticationException;
 	}
 
-	/** A valid token whose roles may not use the endpoint: 403 (AC-4, AC-6, D-7). */
-	private static AccessDeniedHandler forbidden() {
-		return (request, response, exception) -> writeProblem(request, response, HttpStatus.FORBIDDEN,
-				FORBIDDEN_DETAIL);
+	/**
+	 * A valid token whose roles may not use the endpoint: 403 (AC-4, AC-6, D-7), recorded as an {@code ACCESS_DENIED}
+	 * audit event with the caller's username (LP-4 AC-20, D-17).
+	 */
+	private static AccessDeniedHandler forbidden(AuditLog auditLog, CurrentUser currentUser) {
+		return (request, response, exception) -> {
+			auditLog.recordRefusal(AuditEventType.ACCESS_DENIED, currentUser.username(), request.getMethod(),
+					request.getRequestURI(), FORBIDDEN_DETAIL);
+			writeProblem(request, response, HttpStatus.FORBIDDEN, FORBIDDEN_DETAIL);
+		};
 	}
 
 	/**

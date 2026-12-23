@@ -1,5 +1,6 @@
 package com.example.loanportal.error;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -20,10 +21,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterValidationResult;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
@@ -36,6 +39,9 @@ import java.util.stream.Collectors;
 
 import tools.jackson.core.JacksonException;
 
+import com.example.loanportal.CurrentUser;
+import com.example.loanportal.audit.entity.AuditEventType;
+import com.example.loanportal.audit.service.AuditLog;
 import com.example.loanportal.validation.MultipleOf;
 
 /**
@@ -50,6 +56,32 @@ import com.example.loanportal.validation.MultipleOf;
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+	private final AuditLog auditLog;
+
+	private final CurrentUser currentUser;
+
+	ApiExceptionHandler(AuditLog auditLog, CurrentUser currentUser) {
+		this.auditLog = auditLog;
+		this.currentUser = currentUser;
+	}
+
+	/**
+	 * A business rule's problem detail, as Spring answers it; a 403, the caller's role refused for an action or the
+	 * approval limit ({@code ActionNotPermittedException}, {@code ApprovalLimitException}), is recorded as an
+	 * {@code ACCESS_DENIED} audit event first, with the detail's fixed text as the reason (LP-4 AC-20, D-17).
+	 * Recording never throws, so the answer is the same (AC-23).
+	 */
+	@Override
+	protected @Nullable ResponseEntity<Object> handleErrorResponseException(ErrorResponseException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		if (status.value() == HttpStatus.FORBIDDEN.value() && request instanceof ServletWebRequest servlet) {
+			HttpServletRequest http = servlet.getRequest();
+			this.auditLog.recordRefusal(AuditEventType.ACCESS_DENIED, this.currentUser.username(), http.getMethod(),
+					http.getRequestURI(), String.valueOf(ex.getBody().getDetail()));
+		}
+		return super.handleErrorResponseException(ex, headers, status, request);
+	}
 
 	@Override
 	protected @Nullable ResponseEntity<Object> handleHandlerMethodValidationException(
