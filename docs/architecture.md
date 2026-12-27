@@ -239,7 +239,8 @@ its cron (in the lender's time zone, at an hour daylight saving doesn't skip or 
 JPA with Hibernate. Flyway creates and changes the schema from versioned SQL migrations in
 `src/main/resources/db/migration`, on H2 and PostgreSQL alike; a migration that has run is never edited. Hibernate only
 validates the entities against the schema at startup (`ddl-auto=validate`). `open-in-view` is off, so no lazy
-loading happens outside a transaction.
+loading happens outside a transaction. Entities refer to each other by ID, never by a JPA relation, and related rows
+are read with an explicit repository query ([ADR 0009](adr/0009-entities-reference-by-id.md)).
 
 ## 8. Decisions
 
@@ -253,6 +254,7 @@ loading happens outside a transaction.
 | [0006](adr/0006-scheduled-jobs-with-spring.md)     | Scheduled jobs with Spring's `@Scheduled`, written to be safe to rerun; ShedLock once there are several instances | Accepted      |
 | [0007](adr/0007-business-time-zone.md)             | Business dates and cron schedules in the lender's time zone; times stored and returned in UTC                     | Accepted      |
 | [0008](adr/0008-sign-in-with-keycloak-tokens.md)   | Sign-in with tokens from Keycloak; loan-portal checks them as an OAuth2 resource server                           | Accepted      |
+| [0009](adr/0009-entities-reference-by-id.md)       | Entities refer to each other by ID, read through repository queries; no JPA relations, so nothing loads lazily    | Accepted      |
 
 ## 9. Risks and technical debt
 

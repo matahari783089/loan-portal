@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.0.3 – Unreleased
+- Architecture: ADR 0009 records that entities refer to each other by ID, read through repository queries, with no
+  JPA relations, so nothing loads lazily
 - Build: the GitHub actions move to `actions/checkout@v7`, `actions/setup-java@v6` and `actions/cache@v6`, which run
   on Node.js 24: PR #44's build warned that Node.js 20 is deprecated on GitHub's runners
   ([GitHub changelog](https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/))

@@ -520,6 +520,9 @@ What I asked the agent to do:
   vulnerabilities to fix", then asked for industry practice and chose "Keep dependencies supported and close to
   current" instead: small steps through Dependabot's own pull requests, and upgrades before a line's end of support.
   So `dependabot.yml` stays, and the bumps it finds come as their own pull requests, not in this one.
+- The SQL practice assumed an N+1 that this code can't have: no entity has a JPA relation. I asked whether that was
+  a bug or a feature (a feature, but undocumented), and had it recorded as ADR 0009. The adapted SQL practice and
+  the feature prefix on test names need extra time, so they went to the end of the plan at my request.
 
 What it got wrong (and how I caught it):
 - INC-41: error dispatches answered 403 or 401 instead of 500; it reached `main` and was fixed in PR #44. Caught

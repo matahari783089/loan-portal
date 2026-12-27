@@ -343,6 +343,9 @@ time with that day's date is accepted.
 **SQL practice (20 min): ORM pitfalls.** Turn on Hibernate's SQL logging (`spring.jpa.show-sql` or the
 `org.hibernate.SQL` logger) for a test, list applications with their status history, and count the queries. Find
 the N+1, fix it with a fetch join or an entity graph, and check the log shows one query.
+Not done on Day 8: the code has no N+1 to find, because entities refer to each other by ID, not by JPA relations
+([ADR 0009](adr/0009-entities-reference-by-id.md)). Adapted and moved to "After this plan" at your request on 28
+Dec 2026, because it needs extra time.
 
 ### Day 9 · Using MCP servers
 **Skills:** MCP configuration and permissions
@@ -780,6 +783,19 @@ the day.
   (check its documentation for which generated methods it skips) over excluding whole classes; never exclude a
   class that holds business rules. List each exception and its reason in `pom.xml` next to the exclusion.
 - [ ] Record the rule (the threshold and how to add an exception) in `AGENTS.md`, with a CHG row.
+
+**Added on 28 Dec 2026 at your request, from Day 8, because each needs extra time:**
+- [ ] **45–60 min: feature prefix on test names.** LP-2, LP-3 and LP-4 each number their test cases from `TC-1.1`,
+  so `git grep "TC-14.1" src/test` finds tests of more than one feature. Start every test's display name with its
+  feature and ID (`LP-4 TC-14.1 …`, `LP-3 P-2 …`): about 250 names in 25 test classes, through `scripts/edit.jsh`.
+  The specs keep their IDs as they are. Update the rule in `AGENTS.md`, the `tests-from-acceptance-criteria` skill,
+  `test-writer.md` and `code-reviewer.md` item 5, with a CHG row; then run all tests in IntelliJ and check the count
+  is unchanged.
+- [ ] **30 min, SQL practice: ORM pitfalls, adapted.** Day 8's exercise assumed a JPA relation, but entities refer
+  to each other by ID ([ADR 0009](adr/0009-entities-reference-by-id.md)), so an N+1 can only be written by hand. In
+  a `@DataJpaTest` with the `org.hibernate.SQL` logger on, load the histories of N applications with one
+  `findByLoanApplicationIdOrderByIdAsc` call each, and count N queries in the log. Then write the single query with
+  `loanApplicationId IN (...)`, group the rows in code, and check the log shows one query. Test code only.
 
 Synthetic test data only: never real payslips, statements or personal details.
 
