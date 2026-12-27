@@ -513,8 +513,13 @@ What I asked the agent to do:
   `target/` and `*MapperImpl.java` are blocked, and a background `test-compile` after each Java edit wakes the
   agent with the errors; tested by piping hook input and live (a blocked write, a broken probe file). Then the day's
   LP-1 list: the review-on-the-PR rule (CHG-30), the coverage gate item, the GitHub actions bumped to their latest
-  majors, `dependabot.yml`, and a check of everything else pinned. The plan's note for the AI work (Ollama, Spring
-  AI or LangChain4j), written on 24 Dec and not yet committed, goes in with its sources checked.
+  majors (PR #44's build warned that Node.js 20 is deprecated), `dependabot.yml`, and a check of everything else
+  pinned. The plan's note for the AI work (Ollama, Spring AI or LangChain4j), written on 24 Dec and not yet
+  committed, goes in with its sources checked.
+- After the version check I first said "we do the upgrade only if our planned features require it or there are
+  vulnerabilities to fix", then asked for industry practice and chose "Keep dependencies supported and close to
+  current" instead: small steps through Dependabot's own pull requests, and upgrades before a line's end of support.
+  So `dependabot.yml` stays, and the bumps it finds come as their own pull requests, not in this one.
 
 What it got wrong (and how I caught it):
 - INC-41: error dispatches answered 403 or 401 instead of 500; it reached `main` and was fixed in PR #44. Caught
