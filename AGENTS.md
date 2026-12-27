@@ -71,6 +71,11 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 
 ## Working rules for agents
 
+- If the user asks for a change to any part of the technical design or implementation that conflicts with an industry
+  best practice or a standard (for example OWASP, an RFC, the framework's documented guidance, or this project's
+  ADRs), don't start it: say which practice or standard it conflicts with, with its source, and how, then wait for
+  the user to confirm they want to go ahead. Record the confirmed exception where the decision lives (a `D-n`, an
+  ADR or the pull request) (CHG-31).
 - Before asking the user to approve a spec, and before every commit, have the work reviewed against these rules by
   a reviewer with a fresh context, which hasn't seen the conversation, and show the user its report: in Claude Code,
   `/check-rules` with the spec folder or `uncommitted`. Fix what it finds, or say why not (INC-31).
