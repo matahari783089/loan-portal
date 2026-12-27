@@ -1,6 +1,10 @@
 # Changelog
 
 ## 0.0.3 – Unreleased
+- Build: the GitHub actions move to `actions/checkout@v7`, `actions/setup-java@v6` and `actions/cache@v6` (Node.js
+  24), and `.github/dependabot.yml` asks for weekly version updates of the actions, the Maven dependencies and the
+  Dockerfile's base image. Claude Code hooks block edits to `.env`, `target/` and generated mappers, and compile after
+  each Java edit (CHG-29)
 - Repayment estimate (LP-3): the acceptance criteria are rewritten in EARS form, with no change to the API, and
   plain JUnit property tests check the monthly repayment on boundary values and 300 seeded random inputs (P-1 to
   P-5)

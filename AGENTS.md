@@ -123,6 +123,10 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - Work on a branch, never commit to `main` directly; open a pull request with `gh pr create`.
 - Pull request titles start with the ticket number, like commits: `LP-3: Add repayment calculator`.
 - The `Build` workflow must pass before merging; check with `gh pr checks`.
+- A review of a pull request (in Claude Code, the `code-reviewer` subagent) goes on the pull request as a GitHub
+  review: each finding a comment on its line, a finding whose line isn't in the diff in the summary or on the nearest
+  changed line, saying so, and the rest of the report in the summary. Each fix's commit is named in a reply to its
+  finding (CHG-30).
 - Merge with `gh pr merge --squash --delete-branch`, which deletes the local and remote branch after the merge (gh
   manual, `gh pr merge`). GitHub also deletes the remote branch on merge.
 

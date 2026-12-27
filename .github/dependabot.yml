@@ -1,0 +1,19 @@
+# Dependabot version updates: a weekly pull request for each newer version of what the build pins, so versions don't
+# go stale unnoticed (the GitHub actions stayed at v4 until Dec 2026). Options reference:
+# https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+# Not covered: the images in compose.yaml (postgres, Keycloak). PostgreSQL's major version is a deliberate choice that
+# matches the Testcontainers tests (ADR 0003), so it changes only by decision, not by a bump.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "docker"
+    directory: "/" # the Dockerfile's base image
+    schedule:
+      interval: "weekly"

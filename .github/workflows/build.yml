@@ -10,14 +10,14 @@ jobs:
 
     steps:
       - name: Check out code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Claude Code silently ignores an invalid settings file, which would turn off every deny rule.
       - name: Validate Claude Code settings
         run: jq empty .claude/settings.json
 
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
@@ -27,7 +27,7 @@ jobs:
       # from Maven Central, and a network error there fails the build before any code is compiled. The key changes
       # when the wrapper points to another Maven version.
       - name: Cache Maven distribution
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/wrapper
           key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}

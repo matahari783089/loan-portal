@@ -71,7 +71,8 @@ Start with one line: `Code review: N findings` (or `Code review: no findings`).
 Then the findings, most severe first, each with:
 - **severity:** `blocker` (wrong behaviour, a security hole, or a test that hides a bug), `major` (a gap that would
   let a bug through later) or `minor`;
-- **where:** file and line, or the request;
+- **where:** file and line, or the request. Give the line in the new version of the file, preferably a line the pull
+  request changes, so the finding can be posted as a comment on that line;
 - **evidence:** the response, the recomputed figure, or the line of code that decides it;
 - **fix:** what would fix it, in one or two sentences. Don't fix it.
 
