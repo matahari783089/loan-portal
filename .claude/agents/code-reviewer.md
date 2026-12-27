@@ -63,6 +63,11 @@ Go through every item. Each one comes from a mistake that got through before (`d
    through `LoanWorkflow`, time from the injected `Clock`, migrations added rather than edited.
 8. **Money.** `BigDecimal` with an explicit scale and rounding mode, never `double` or `float`
    (`money-and-rounding`).
+9. **Best practice and standards** (CHG-31, CHG-32). For each choice in the change that conflicts with a named
+   practice or standard (OWASP, an RFC, the framework's documented guidance, this project's ADRs), find the recorded
+   exception: a `D-n`, an ADR or a note in the pull request saying the user confirmed it. A conflict with no record
+   is a finding: name the practice with its source, and how the code conflicts. A matter of taste with no named
+   source is not a finding.
 
 ## What to report
 
