@@ -1,7 +1,7 @@
 # 0010 AI agents read the database and GitHub through read-only MCP servers
 
-**Status:** Proposed, 28 Dec 2026 (Day 9). The design was approved by the user the same day; it becomes Accepted once
-the checks under "To confirm during set-up" pass in the running setup.
+**Status:** Accepted, 28 Dec 2026 (Day 9). The user approved the design the same day. The checks under "To confirm
+during set-up" passed, except that `scripts/deploy-local.ps1` wasn't run with the secrets missing.
 
 ## Context
 
@@ -65,7 +65,7 @@ a read-only mode that leaves out every write tool. It can sign in with:
    restart ([OAuth login](https://github.com/github/github-mcp-server/blob/main/docs/oauth-login.md)), and the access
    isn't narrowed to this repository by us.
 
-## Decision (proposed)
+## Decision
 
 Logins that can only read (option 3), DBHub, and GitHub's server with a fine-grained token.
 
@@ -111,7 +111,7 @@ Each is tried, not assumed (INC-14, INC-16):
 - Claude Code can talk to both servers through `docker compose run` on Windows.
 - `docker compose up` and `scripts/deploy-local.ps1` work with neither secret set, and start neither server.
 
-**Results so far,** from throwaway compose projects unless a line says otherwise, on Windows with PostgreSQL 16.16, 28 Dec 2026:
+**Results,** from throwaway compose projects unless a line says otherwise, on Windows with PostgreSQL 16.16, 28 Dec 2026:
 
 - Passed: as `loanportal_reader`, each of the writes above, creating large objects and connecting to the `postgres`
   database were refused by PostgreSQL; a table created after the user could be read.
@@ -119,10 +119,15 @@ Each is tried, not assumed (INC-14, INC-16):
   and 1,000 rows were cut to 200. With no password, DBHub stops before it connects.
 - Passed: with no token, GitHub's server lists only read tools and every call gets a 401.
 - Passed: `docker compose config` lists only the usual three services without the `mcp` profile, and `up --remove-orphans`
-  leaves a running server alone. `scripts/deploy-local.ps1` itself wasn't run.
+  leaves a running server alone. With neither secret set, the compose file is still valid.
 - Passed: on the user's own compose database, DBHub signs in as `loanportal_reader`, which can read all four tables and
   has no write permission on any; the app still answers.
-- Open: the user's GitHub token, a write refused by GitHub, reading checks, and Claude Code using both servers.
+- Passed: on the user's own setup, Claude Code used both servers on Windows. Through `loan-portal-db` a query ran as `loanportal_reader`. Through
+  `loan-portal-github`, with the user's token, it listed the newest pull requests and read PR #51's two passing builds.
+- Passed: GitHub refused a write with the user's token, a request to create a label, with a 403.
+- Partly checked: `scripts/deploy-local.ps1 -SkipTests` ran to the end on the user's own compose project, with both
+  secrets set. It starts only the usual three services, because the servers are in the `mcp` profile. It wasn't run with
+  the secrets missing; only the compose file was checked that way.
 
 ## Consequences
 

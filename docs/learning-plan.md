@@ -354,8 +354,11 @@ Dec 2026, because it needs extra time.
 
 - [ ] **10 min**: Plan
 - [x] **35 min**: `compose.yaml` with PostgreSQL and a Spring profile that uses it. Later days add Artemis, the services and the log vault to the same file. (Done early on Fri 11 Dec, PR #8.)
-- [ ] **35 min**: Connect MCP servers: PostgreSQL (read-only user) and GitHub.
-- [ ] **30 min**: Use them: inspect the schema, and read this week's pull requests and their checks.
+- [x] **35 min**: Connect MCP servers: PostgreSQL (read-only user) and GitHub. (Done: `ec431ba`; both connected in
+  Claude Code on 28 Dec 2026.)
+- [x] **30 min**: Use them: inspect the schema, and read this week's pull requests and their checks. (Done: a query
+  through `loan-portal-db`, the newest pull requests, and PR #51's builds; results in
+  [ADR 0010](adr/0010-read-only-mcp-servers.md).)
 - [x] **15 min**: Document the servers and their permissions in the README. (Done: `ec431ba`, with ADR 0010.)
 - [x] **30 min**: Moved from Day 6: `scripts/check-traceability.jsh`, run in CI: fails if a `TC-n.m` or `P-n` in a
   spec's `test-cases.md` has no test whose display name starts with it, or a test names an ID the spec doesn't have.
