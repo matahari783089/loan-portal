@@ -356,12 +356,12 @@ Dec 2026, because it needs extra time.
 - [x] **35 min**: `compose.yaml` with PostgreSQL and a Spring profile that uses it. Later days add Artemis, the services and the log vault to the same file. (Done early on Fri 11 Dec, PR #8.)
 - [ ] **35 min**: Connect MCP servers: PostgreSQL (read-only user) and GitHub.
 - [ ] **30 min**: Use them: inspect the schema, and read this week's pull requests and their checks.
-- [ ] **15 min**: Document the servers and their permissions in the README.
+- [x] **15 min**: Document the servers and their permissions in the README. (Done: `ec431ba`, with ADR 0010.)
 - [ ] **30 min**: Moved from Day 6: `scripts/check-traceability.jsh`, run in CI: fails if a `TC-n.m` or `P-n` in a
   spec's `test-cases.md` has no test whose display name starts with it, or a test names an ID the spec doesn't have.
   Spec drift then breaks the build instead of waiting for a review.
-- [ ] **10 min**: Moved from Day 6: `.github/pull_request_template.md`: the kind of change (new feature, behaviour
-  change, fix), spec updated, `CHANGELOG.md`, incident or CHG rows, and tests run in IntelliJ.
+- [x] **10 min**: Moved from Day 6: `.github/pull_request_template.md`: the kind of change (new feature, behaviour
+  change, fix), spec updated, `CHANGELOG.md`, incident or CHG rows, and tests run in IntelliJ. (Done on 28 Dec 2026.)
 - [ ] **10 min**: Log
 
 **Done when:** both servers are connected and documented.

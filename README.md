@@ -216,7 +216,12 @@ while an agent uses it. Only ever connect them to synthetic data: what they retu
 To set them up:
 
 1. Set `POSTGRES_READER_PASSWORD` in `.env` to a password of letters and digits only: compose changes a value that
-   contains `$` or `#`.
+   contains `$` or `#`. This puts a new one on the clipboard, without showing it:
+
+   ```powershell
+   .\scripts\new-password.ps1
+   ```
+
 2. With the compose database running and the app deployed once, create the database user. Run this again after
    changing the password, or after `docker compose down -v`:
 

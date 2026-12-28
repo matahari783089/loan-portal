@@ -111,7 +111,7 @@ Each is tried, not assumed (INC-14, INC-16):
 - Claude Code can talk to both servers through `docker compose run` on Windows.
 - `docker compose up` and `scripts/deploy-local.ps1` work with neither secret set, and start neither server.
 
-**Results so far,** from throwaway compose projects on Windows with PostgreSQL 16.16, 28 Dec 2026:
+**Results so far,** from throwaway compose projects unless a line says otherwise, on Windows with PostgreSQL 16.16, 28 Dec 2026:
 
 - Passed: as `loanportal_reader`, each of the writes above, creating large objects and connecting to the `postgres`
   database were refused by PostgreSQL; a table created after the user could be read.
@@ -120,7 +120,9 @@ Each is tried, not assumed (INC-14, INC-16):
 - Passed: with no token, GitHub's server lists only read tools and every call gets a 401.
 - Passed: `docker compose config` lists only the usual three services without the `mcp` profile, and `up --remove-orphans`
   leaves a running server alone. `scripts/deploy-local.ps1` itself wasn't run.
-- Open: the user's own database and token, a write refused by GitHub, reading checks, and Claude Code using both servers.
+- Passed: on the user's own compose database, DBHub signs in as `loanportal_reader`, which can read all four tables and
+  has no write permission on any; the app still answers.
+- Open: the user's GitHub token, a write refused by GitHub, reading checks, and Claude Code using both servers.
 
 ## Consequences
 
