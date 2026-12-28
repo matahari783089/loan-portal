@@ -794,8 +794,10 @@ the day.
 - [ ] **30 min, SQL practice: ORM pitfalls, adapted.** Day 8's exercise assumed a JPA relation, but entities refer
   to each other by ID ([ADR 0009](adr/0009-entities-reference-by-id.md)), so an N+1 can only be written by hand. In
   a `@DataJpaTest` with the `org.hibernate.SQL` logger on, load the histories of N applications with one
-  `findByLoanApplicationIdOrderByIdAsc` call each, and count N queries in the log. Then write the single query with
-  `loanApplicationId IN (...)`, group the rows in code, and check the log shows one query. Test code only.
+  call each to the existing `findByLoanApplicationIdOrderByIdAsc`, and count N queries in the log. Then write the
+  single query with `loanApplicationId IN (...)` in the test, through the `EntityManager`, group the rows in code,
+  and check the log shows one query. Test code only: in production the same query would be a derived `In` method
+  on the repository (ADR 0009), added with the first feature that needs it.
 
 Synthetic test data only: never real payslips, statements or personal details.
 

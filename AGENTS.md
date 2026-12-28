@@ -128,6 +128,12 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - Work on a branch, never commit to `main` directly; open a pull request with `gh pr create`.
 - Pull request titles start with the ticket number, like commits: `LP-3: Add repayment calculator`.
 - The `Build` workflow must pass before merging; check with `gh pr checks`.
+- Every pull request that changes code or configuration gets a code review before the user is asked to merge it, without
+  being asked: code is anything under `src/` or `scripts/` and the hook scripts; configuration is the build and CI
+  (`pom.xml`, `.github/`, `compose.yaml`, the `Dockerfile`, `application*.properties`) and the AI configuration
+  (`AGENTS.md`, `CLAUDE.md`, `.claude/`). A pull request with no spec folder, such as an LP-1 one, is reviewed
+  against these rules, the ADRs and the sources its documents cite. Commits added after the review get reviewed
+  too. A pull request that changes only documents needs none (CHG-33).
 - A review of a pull request (in Claude Code, the `code-reviewer` subagent) goes on the pull request as a GitHub
   review: each finding a comment on its line, a finding whose line isn't in the diff in the summary or on the nearest
   changed line, saying so, and the rest of the report in the summary. Each fix's commit is named in a reply to its

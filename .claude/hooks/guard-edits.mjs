@@ -1,7 +1,8 @@
 // PreToolUse hook (Edit, Write, NotebookEdit): refuses edits to files no agent may change by hand (AGENTS.md).
 // Reads the hook's JSON on stdin; exit 2 blocks the edit, and stderr tells Claude why and what to change instead.
 // Covers only the edit tools: a shell command that writes a file is not seen here (the deny rules in settings.json
-// cover the shell for .env).
+// cover the shell for .env). settings.json sets "onFailure": "block", so if this script crashes, times out or can't
+// start, the edit is blocked rather than let through.
 import path from 'node:path';
 
 const input = JSON.parse(await new Promise((resolve) => {
@@ -28,10 +29,13 @@ function block(reason) {
 if (/^\.env(\..+)?$/i.test(name) && name.toLowerCase() !== '.env.example') {
 	block('it holds secrets, which no agent reads or writes (AGENTS.md). Add a variable name to .env.example instead.');
 }
-if (/MapperImpl\.java$/.test(name)) {
+// Names are compared ignoring case, as Windows and macOS file systems resolve them.
+if (/MapperImpl\.java$/i.test(name)) {
 	block('MapStruct generates it. Change the mapper interface instead.');
 }
-if (segments.includes('target')) {
+// Only the build output in the project's own target/: a source package or folder named target stays editable
+// (.gitignore keeps src/main/**/target/ tracked).
+if (segments[0].toLowerCase() === 'target') {
 	block('it is build output, regenerated on every build; generated code comes from api.yml or the mapper interface.');
 }
 process.exit(0);

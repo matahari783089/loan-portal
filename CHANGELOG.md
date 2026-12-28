@@ -8,8 +8,10 @@
   ([GitHub changelog](https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/))
   and that setup-java v4 gets no more updates. Dependencies are kept
   supported and close to current: `.github/dependabot.yml` asks for weekly version updates of the actions, the Maven
-  dependencies and the Dockerfile's base image. Claude Code hooks block edits to `.env`, `target/` and generated
-  mappers, and compile after each Java edit (CHG-29)
+  dependencies, the Dockerfile's base image and the `compose.yaml` images (PostgreSQL and Keycloak), holding back
+  the major versions of `postgres` and `eclipse-temurin`. Claude Code hooks block edits to `.env`, `target/` and
+  generated mappers, also when the guard itself fails, and compile after each Java edit within a time limit
+  (CHG-29, CHG-34)
 - Repayment estimate (LP-3): the acceptance criteria are rewritten in EARS form, with no change to the API, and
   plain JUnit property tests check the monthly repayment on boundary values and 300 seeded random inputs (P-1 to
   P-5)
