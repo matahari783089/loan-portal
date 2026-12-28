@@ -541,3 +541,38 @@ Time: planned 3 h; active 5 h 45 min (from `scripts/session-time.jsh`). Planned 
 Not planned: splitting part 1 into PR #44, the key length setting, and the Postman, coverage and dependency
 questions. The hooks and the rest of the day's LP-1 list were finished on Mon 28 Dec (PR on `lp-1-day-8`).
 Cost: Pro subscription.
+
+## Day 9 – Mon 28 Dec – Using MCP servers
+Goal / done when: both servers are connected and documented. Done: ADR 0010 accepted, README section, PR #51 merged.
+
+What I asked the agent to do:
+- Explain MCP and DBHub, and start with the design, before building anything. I approved ADR 0010, then it built two
+  read-only servers: DBHub for PostgreSQL and GitHub's own.
+- Test them. I ran the set-up, created the GitHub token, and queried both from Claude Code. The database login can't
+  write, and GitHub answered 403 to a write with the token.
+- Collect the features cut from the plan into a Post-MVP list, so the effort isn't lost.
+- Add a password script, a pull request template, feature prefixes on test names, and a CI check that specs and tests
+  name the same test IDs.
+- Move `api.yml` from OpenAPI 3.1 to 3.0 (ADR 0011), after I asked "should we use beta?". The generated code stayed
+  the same. New rule: avoid beta versions unless an ADR explains why (CHG-39).
+- Add two whole-project reviews to the plan (Days 11 and 21).
+- SQL practice: on 50,000 rows, an index on (status, created_at) read 23 buffers and the reverse order 26. The equality
+  column goes first, then the sort column.
+- Review and merge Dependabot's updates: openapi-generator 7.29.0 (PR #47) and Spring Boot 4.2.1 (PR #50). I asked for
+  one pull request instead of several, so PR #52 replaced #48 and #49: Maven 3.10.3 and Maven Wrapper 3.4.0.
+
+What it got wrong (and how I caught it): no new incident.
+- It first recommended staying on OpenAPI 3.1, although the generator's support for it is beta. I questioned it.
+- It said PostgreSQL refused every write by the reader; a review found gaps (large objects, the `postgres` database),
+  closed before the commit.
+- The code review of PR #51 had 5 findings, 1 major: the new ID check could count a test case that had no data row. A
+  second review found 5 more in the fixes, and a third found 5 (2 major): 4 ways a later change could get past the
+  check, and one false alarm. Those last 5 are listed on PR #51 and not fixed yet.
+- Its instructions for connecting the servers sent me through the wrong windows until I said I was lost.
+
+Prompt or command worth keeping: "my point is - should we use beta?"
+
+Time: planned 3 h; active about 2 h 58 min from 12:09 (`scripts/session-time.jsh` counts the whole date, which
+includes Day 8's morning). Not planned: the Post-MVP list, the OpenAPI move, the beta rule, the test name prefixes and
+the dependency updates.
+Cost: Pro subscription.
