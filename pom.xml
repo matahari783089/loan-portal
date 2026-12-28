@@ -176,7 +176,7 @@
 				<!-- Generates the API interfaces from api.yml; controllers implement them. -->
 				<groupId>org.openapitools</groupId>
 				<artifactId>openapi-generator-maven-plugin</artifactId>
-				<version>7.27.0</version>
+				<version>7.29.0</version>
 				<executions>
 					<execution>
 						<goals>
