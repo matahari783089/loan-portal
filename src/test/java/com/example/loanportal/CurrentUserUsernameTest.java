@@ -27,7 +27,7 @@ class CurrentUserUsernameTest {
 	}
 
 	@Test
-	@DisplayName("TC-16.2 A token with no preferred_username and sub f3b1c2d4 gives the username f3b1c2d4")
+	@DisplayName("LP-4 TC-16.2 A token with no preferred_username and sub f3b1c2d4 gives the username f3b1c2d4")
 	void withoutPreferredUsernameTheSubjectIsUsed() {
 		signIn(Jwt.withTokenValue("test-token").header("alg", "RS256").subject("f3b1c2d4").build());
 
@@ -35,7 +35,7 @@ class CurrentUserUsernameTest {
 	}
 
 	@Test
-	@DisplayName("TC-16.2 A preferred_username of 300 characters gives its first 255")
+	@DisplayName("LP-4 TC-16.2 A preferred_username of 300 characters gives its first 255")
 	void longPreferredUsernameIsCut() {
 		String name = "abcdefghij".repeat(30);
 		assertThat(name).hasSize(300);

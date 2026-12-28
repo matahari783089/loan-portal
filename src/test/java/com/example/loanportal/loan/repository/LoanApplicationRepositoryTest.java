@@ -114,7 +114,7 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-21.1 A change saved over a version another change already committed fails")
+	@DisplayName("LP-2 TC-21.1 A change saved over a version another change already committed fails")
 	void concurrentChangeFails() {
 		LoanApplication application = this.repository.save(new LoanApplication("Ada King", "ada@example.com",
 				new BigDecimal("15000.00"), 36, LoanStatus.IN_ASSESSMENT, NOW));
@@ -131,7 +131,7 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-32.4 Two status changes at the same instant are read back newest written first")
+	@DisplayName("LP-2 TC-32.4 Two status changes at the same instant are read back newest written first")
 	void historyWithTheSameTimeIsNewestWrittenFirst() {
 		long id = createDraft();
 		this.service.act(id, request(LoanAction.SUBMIT), EVERY_ROLE);
@@ -146,7 +146,7 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-25.1 W-2 writes one history row per status change, with the decline's code and text")
+	@DisplayName("LP-2 TC-25.1 W-2 writes one history row per status change, with the decline's code and text")
 	void historyOfADecline() {
 		long id = createDraft();
 		this.service.act(id, request(LoanAction.SUBMIT), EVERY_ROLE);
@@ -173,7 +173,7 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-19.3 W-7 Reinstating expires the original and stores a Draft pointing back; again, the same one")
+	@DisplayName("LP-2 TC-19.3 W-7 Reinstating expires the original and stores a Draft pointing back; again, the same one")
 	void reinstate() {
 		long id = createDraft();
 		this.service.act(id, request(LoanAction.SUBMIT), EVERY_ROLE);
@@ -196,7 +196,7 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-31.1 The list query, for every status but Expired, leaves out Expired applications")
+	@DisplayName("LP-2 TC-31.1 The list query, for every status but Expired, leaves out Expired applications")
 	void listQueryLeavesOutExpired() {
 		LoanApplication draft = this.repository.save(new LoanApplication("Ada King", "ada@example.com",
 				new BigDecimal("15000.00"), 36, LoanStatus.DRAFT, NOW));
@@ -208,7 +208,7 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-34.1 The query for one status returns only the applications in that status")
+	@DisplayName("LP-2 TC-34.1 The query for one status returns only the applications in that status")
 	void statusQueryReturnsOnlyThatStatus() {
 		this.repository.save(application("Ada King", LoanStatus.DRAFT));
 		LoanApplication submitted = this.repository.save(application("Grace Hopper", LoanStatus.SUBMITTED));
@@ -218,7 +218,7 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-34.2 The query for one status lists newest first, like the list without a status")
+	@DisplayName("LP-2 TC-34.2 The query for one status lists newest first, like the list without a status")
 	void statusQueryKeepsIdOrder() {
 		LoanApplication first = this.repository.save(application("Ada King", LoanStatus.SUBMITTED));
 		this.repository.save(application("Grace Hopper", LoanStatus.DRAFT));
@@ -228,7 +228,7 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-37.1 The list without a status is newest first")
+	@DisplayName("LP-2 TC-37.1 The list without a status is newest first")
 	void listIsNewestFirst() {
 		LoanApplication draft = this.repository.save(application("Ada King", LoanStatus.DRAFT));
 		LoanApplication submitted = this.repository.save(application("Grace Hopper", LoanStatus.SUBMITTED));
@@ -242,7 +242,7 @@ class LoanApplicationRepositoryTest {
 	 * statuses, saved in turn, so each status's applications are spread through the list.
 	 */
 	@Test
-	@DisplayName("P-7 For every status but Expired, the query for it is the list's applications in that status, in order")
+	@DisplayName("LP-2 P-7 For every status but Expired, the query for it is the list's applications in that status, in order")
 	void statusQueryMatchesTheListForEveryStatus() {
 		for (int round = 0; round < 2; round++) {
 			for (LoanStatus status : LoanStatus.values()) {
@@ -266,7 +266,7 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-28.1 The expiry job expires a Draft last changed 30 days ago, to the minute")
+	@DisplayName("LP-2 TC-28.1 The expiry job expires a Draft last changed 30 days ago, to the minute")
 	void expiresADraftAfter30Days() {
 		long id = saved(LoanStatus.DRAFT, NOW.minus(Duration.ofDays(30)));
 
@@ -276,7 +276,7 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-28.2 The expiry job leaves a Draft last changed 29 days and 23 hours ago")
+	@DisplayName("LP-2 TC-28.2 The expiry job leaves a Draft last changed 29 days and 23 hours ago")
 	void leavesADraftBefore30Days() {
 		long id = saved(LoanStatus.DRAFT, NOW.minus(Duration.ofDays(30)).plus(Duration.ofHours(1)));
 
@@ -286,7 +286,7 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-28.3 The expiry job leaves a Submitted application created 40 days ago")
+	@DisplayName("LP-2 TC-28.3 The expiry job leaves a Submitted application created 40 days ago")
 	void leavesASubmittedApplication() {
 		long id = saved(LoanStatus.SUBMITTED, NOW.minus(Duration.ofDays(40)));
 
@@ -296,7 +296,7 @@ class LoanApplicationRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-28.6 The expiry job expires an application withdrawn 30 days ago, created 60 days ago")
+	@DisplayName("LP-2 TC-28.6 The expiry job expires an application withdrawn 30 days ago, created 60 days ago")
 	void expiresAWithdrawnApplicationAfter30Days() {
 		Instant withdrawnAt = NOW.minus(Duration.ofDays(30));
 		long id = saved(LoanStatus.DRAFT, NOW.minus(Duration.ofDays(60)));

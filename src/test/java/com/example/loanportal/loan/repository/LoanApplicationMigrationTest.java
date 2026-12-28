@@ -29,7 +29,7 @@ class LoanApplicationMigrationTest {
 	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine");
 
 	@Test
-	@DisplayName("TC-27.1 V2 keeps existing applications: Approved becomes Credit approved, Rejected becomes Declined")
+	@DisplayName("LP-2 TC-27.1 V2 keeps existing applications: Approved becomes Credit approved, Rejected becomes Declined")
 	void migratesExistingApplications() throws SQLException {
 		flyway("1").migrate();
 		try (Connection connection = connect(); Statement statement = connection.createStatement()) {

@@ -75,7 +75,7 @@ class AuditFailureTest {
 	}
 
 	@Test
-	@DisplayName("TC-23.1 With the audit insert failing, a 403 by the Access table and a rejected token still answer 403 and 401, logged at ERROR")
+	@DisplayName("LP-4 TC-23.1 With the audit insert failing, a 403 by the Access table and a rejected token still answer 403 and 401, logged at ERROR")
 	void refusalsAreAnsweredWhenTheInsertFails(CapturedOutput output) throws Exception {
 		this.mvc
 			.perform(post("/api/loanApplications").with(caller(USERNAME, UserRole.ASSESSOR))
@@ -103,7 +103,7 @@ class AuditFailureTest {
 	}
 
 	@Test
-	@DisplayName("TC-23.2 With the audit insert failing, APPROVE as a lending officer and above the limit as an assessor still answer each 403")
+	@DisplayName("LP-4 TC-23.2 With the audit insert failing, APPROVE as a lending officer and above the limit as an assessor still answer each 403")
 	void serviceRefusalsAreAnsweredWhenTheInsertFails() throws Exception {
 		given(this.service.perform(eq(1L), any()))
 			.willThrow(new ActionNotPermittedException(com.example.loanportal.loan.entity.LoanAction.APPROVE));

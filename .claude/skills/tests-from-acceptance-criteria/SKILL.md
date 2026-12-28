@@ -9,7 +9,8 @@ feature's spec folder, `docs/specs/LP-n-*/`.
 
 1. **Read the spec:** `acceptance-criteria.md` (`AC-n` and the status), `test-cases.md` (worked examples `W-n`,
    properties `P-n`, test cases `TC-n.m`), `design.md` (`D-n`) and `code.md` (tasks).
-2. **Trace it:** find each test by the TC or P ID that starts its display name (`git grep -n "TC-12.3" src/test`), and
+2. **Trace it:** run `jshell -q scripts/check-traceability.jsh` for missing and unknown IDs, find each test by the feature
+   and ID that start its display name (`git grep -n "LP-2 TC-12.3" src/test`; P IDs the same way), and
    build a table: AC → its W-n, P-n and TC-n.m → the test class and method. Report every gap:
    - an AC with no test case, or a test case or property with no test;
    - a test whose ID isn't in `test-cases.md`, or that names a different AC;
@@ -25,7 +26,9 @@ feature's spec folder, `docs/specs/LP-n-*/`.
    approved test case that has none, and update `code.md`'s tasks and notes.
 5. **Write each test where its rule lives** (`AGENTS.md`, "Tests"): `@WebMvcTest` for what only HTTP shows (status
    codes, problem details, parameter conversion); Mockito service tests for rules; `@DataJpaTest` with Testcontainers
-   PostgreSQL for queries; plain tests for mappers. Start each display name with its TC or P ID. A property `P-n` is
+   PostgreSQL for queries; plain tests for mappers. Start each display name with its feature and
+   TC or P ID (`LP-4 TC-14.1 …`), and take "not built" out of the spec's heading or row once the test is
+   written. A property `P-n` is
    plain JUnit: every reachable case when they are finite, naming the shortest path to a failure; otherwise boundary
    values plus a few hundred inputs from a `Random` with a fixed seed. A regression test for a fix names the AC it
    protects.

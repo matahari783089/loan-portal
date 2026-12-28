@@ -5,6 +5,8 @@
   own, with logins that can only read (ADR 0010, CHG-37). Optional: they start only when an agent uses them.
   `scripts/new-password.ps1` puts a random password on the clipboard, and `.github/pull_request_template.md` lists
   what each pull request states and checks
+- Build: CI fails when a built test case in a spec has no test, or a test names an ID its spec doesn't have
+  (`scripts/check-traceability.jsh`, CHG-38). Every ID in a test's name now follows its feature, such as `LP-4 TC-14.1`
 - Architecture: ADR 0009 records that an entity refers to another aggregate by ID, read through repository queries,
   and allows a lazy JPA relation only to a part an aggregate owns; today no entity has a relation
 - Build: the GitHub actions move to `actions/checkout@v7`, `actions/setup-java@v6` and `actions/cache@v6`, which run

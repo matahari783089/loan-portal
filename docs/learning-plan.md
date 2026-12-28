@@ -357,9 +357,9 @@ Dec 2026, because it needs extra time.
 - [ ] **35 min**: Connect MCP servers: PostgreSQL (read-only user) and GitHub.
 - [ ] **30 min**: Use them: inspect the schema, and read this week's pull requests and their checks.
 - [x] **15 min**: Document the servers and their permissions in the README. (Done: `ec431ba`, with ADR 0010.)
-- [ ] **30 min**: Moved from Day 6: `scripts/check-traceability.jsh`, run in CI: fails if a `TC-n.m` or `P-n` in a
+- [x] **30 min**: Moved from Day 6: `scripts/check-traceability.jsh`, run in CI: fails if a `TC-n.m` or `P-n` in a
   spec's `test-cases.md` has no test whose display name starts with it, or a test names an ID the spec doesn't have.
-  Spec drift then breaks the build instead of waiting for a review.
+  Spec drift then breaks the build instead of waiting for a review. (Done on 28 Dec 2026, CHG-38.)
 - [x] **10 min**: Moved from Day 6: `.github/pull_request_template.md`: the kind of change (new feature, behaviour
   change, fix), spec updated, `CHANGELOG.md`, incident or CHG rows, and tests run in IntelliJ. (Done on 28 Dec 2026.)
 - [ ] **10 min**: Log
@@ -786,7 +786,8 @@ the day.
 - [ ] Record the rule (the threshold and how to add an exception) in `AGENTS.md`, with a CHG row.
 
 **Added on 28 Dec 2026 at your request, from Day 8, because each needs extra time:**
-- [ ] **45–60 min: feature prefix on test names.** LP-2, LP-3 and LP-4 each number their test cases from `TC-1.1`,
+- [x] **45–60 min: feature prefix on test names** (done on 28 Dec 2026 with Day 9's traceability check, CHG-38; all
+  4237 tests passed in IntelliJ, the same count as before). LP-2, LP-3 and LP-4 each number their test cases from `TC-1.1`,
   so `git grep "TC-14.1" src/test` finds tests of more than one feature. Start every test's display name with its
   feature and ID (`LP-4 TC-14.1 …`, `LP-3 P-2 …`): about 250 names in 25 test classes, through `scripts/edit.jsh`.
   The specs keep their IDs as they are. Update the rule in `AGENTS.md`, the `tests-from-acceptance-criteria` skill,

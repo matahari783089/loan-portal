@@ -26,7 +26,7 @@ class BusinessTimeZoneTest {
 					+ "|\\bClock\\.systemDefaultZone\\(|\\bZoneId\\.systemDefault\\(|\\bTimeZone\\.getDefault\\(");
 
 	@Test
-	@DisplayName("TC-38.4 No production code reads the time or the zone without the application's clock")
+	@DisplayName("LP-2 TC-38.4 No production code reads the time or the zone without the application's clock")
 	void productionCodeTakesTimeOnlyFromTheClock() throws IOException {
 		Path sources = Path.of("src/main/java");
 		assertThat(sources).as("the production sources, from the project directory").isDirectory();
@@ -45,7 +45,7 @@ class BusinessTimeZoneTest {
 	}
 
 	@Test
-	@DisplayName("TC-38.5 Tests run with the JVM's default zone in UTC, as on the server, whatever the machine's zone")
+	@DisplayName("LP-2 TC-38.5 Tests run with the JVM's default zone in UTC, as on the server, whatever the machine's zone")
 	void testsRunInUtc() {
 		assertThat(ZoneId.systemDefault().normalized()).isEqualTo(ZoneId.of("UTC").normalized());
 	}

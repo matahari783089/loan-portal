@@ -44,7 +44,7 @@ class ActionNotPermittedControllerTest {
 	private LoanApplicationService service;
 
 	@Test
-	@DisplayName("TC-8.3 A lending officer's APPROVE the service refuses is a 403 problem detail naming APPROVE")
+	@DisplayName("LP-4 TC-8.3 A lending officer's APPROVE the service refuses is a 403 problem detail naming APPROVE")
 	void refusedActionIsForbidden() throws Exception {
 		given(this.service.perform(eq(1L), any()))
 			.willThrow(new ActionNotPermittedException(com.example.loanportal.loan.entity.LoanAction.APPROVE));

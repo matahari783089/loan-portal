@@ -84,7 +84,7 @@ class StatusChangeAuditFailureRepositoryTest {
 	private AuditEventRepository auditEvents;
 
 	@Test
-	@DisplayName("TC-19.2 When the audit insert fails, SUBMIT fails and the application is still a Draft with no new history row")
+	@DisplayName("LP-4 TC-19.2 When the audit insert fails, SUBMIT fails and the application is still a Draft with no new history row")
 	void failedAuditInsertRollsBackTheChange() {
 		LoanApplication draft = this.repository.save(new LoanApplication("Ada King", "ada@example.com",
 				new BigDecimal("25000.00"), 48, LoanStatus.DRAFT, NOW.minusSeconds(3600)));
@@ -92,7 +92,7 @@ class StatusChangeAuditFailureRepositoryTest {
 		this.history.save(LoanStatusChange.of(id, null, LoanStatus.DRAFT, StatusChangeAction.CREATE,
 				ActorRole.APPLICANT, NOW.minusSeconds(3600)));
 		DataAccessResourceFailureException failure = new DataAccessResourceFailureException(
-				"TC-19.2: the audit insert fails");
+				"LP-4 TC-19.2: the audit insert fails");
 		given(this.auditEvents.save(any(AuditEvent.class))).willThrow(failure);
 
 		Throwable thrown = catchThrowable(() -> this.service.act(id,

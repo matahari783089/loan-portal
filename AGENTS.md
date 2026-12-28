@@ -32,7 +32,9 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
     audit), *Data* (what is stored, for how long) and *Non-functional* (performance, availability, observability);
   - `test-cases.md`: worked examples `W-n`, properties `P-n` (rules that hold for every valid input, such as "the
     final repayment never exceeds the monthly repayment") and test cases `TC-n.m`, each naming its AC; a test's
-    display name starts with its TC ID;
+    display name starts with the feature and its TC or P ID, such as `LP-4 TC-14.1 …`, because every feature numbers
+    from `TC-1.1`. CI fails when the IDs in specs and tests differ (`scripts/check-traceability.jsh`, CHG-38), so a
+    spec committed before its tests says "not built" in the heading or row of each such case until they are written;
   - `code.md`: the task list and short implementation notes.
 - New and changed acceptance criteria use an EARS pattern, one behaviour each: "When <trigger>, the system shall
   <response>"; "While <state>, …"; "If <unwanted condition>, then the system shall …"; "Where <optional feature>,
@@ -112,6 +114,7 @@ mvnw.cmd clean verify                                       # generate code, com
 mvnw.cmd test -Dtest=LoanApplicationServiceTest             # one test class
 mvnw.cmd test -Dtest=LoanApplicationServiceTest#methodName  # one test method
 mvnw.cmd generate-sources                                   # regenerate the API interface and models from api.yml
+jshell -q scripts/check-traceability.jsh                    # check that specs and tests name the same test IDs
 mvnw.cmd spring-boot:run                                    # start on http://localhost:8080 with in-memory H2
 ```
 

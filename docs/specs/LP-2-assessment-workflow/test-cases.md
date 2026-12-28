@@ -1,6 +1,6 @@
 # LP-2 Assessment workflow: test cases
 
-Each test case names its acceptance criterion; a test's display name starts with its TC ID. Status: see
+Each test case names its acceptance criterion; a test's display name starts with its feature and TC ID. Status: see
 [acceptance-criteria.md](acceptance-criteria.md).
 
 ## Worked examples

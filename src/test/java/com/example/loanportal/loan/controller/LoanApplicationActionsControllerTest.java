@@ -70,7 +70,7 @@ class LoanApplicationActionsControllerTest {
 	private LoanApplicationService service;
 
 	@Test
-	@DisplayName("TC-5.1 An action that changes the status answers 200 with the application")
+	@DisplayName("LP-2 TC-5.1 An action that changes the status answers 200 with the application")
 	void performsAnAction() throws Exception {
 		given(this.service.perform(eq(42L), any()))
 			.willReturn(new ActionResult(response(42L, LoanStatus.SUBMITTED), false));
@@ -84,7 +84,7 @@ class LoanApplicationActionsControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-17.1 REINSTATE answers 201 with the new Draft and its Location")
+	@DisplayName("LP-2 TC-17.1 REINSTATE answers 201 with the new Draft and its Location")
 	void reinstateAnswersCreated() throws Exception {
 		LoanApplicationResponse draft = response(43L, LoanStatus.DRAFT).reinstatedFromId(42L);
 		given(this.service.perform(eq(42L), any())).willReturn(new ActionResult(draft, true));
@@ -99,7 +99,7 @@ class LoanApplicationActionsControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-18.1 An action the status doesn't allow is a 409 naming it, the status and what's available")
+	@DisplayName("LP-2 TC-18.1 An action the status doesn't allow is a 409 naming it, the status and what's available")
 	void actionNotAllowedIsConflict() throws Exception {
 		given(this.service.perform(eq(42L), any())).willThrow(new ActionNotAllowedException(
 				com.example.loanportal.loan.entity.LoanAction.APPROVE,
@@ -121,7 +121,7 @@ class LoanApplicationActionsControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-21.1 An action that loses to a concurrent change is a 409 asking the client to reload")
+	@DisplayName("LP-2 TC-21.1 An action that loses to a concurrent change is a 409 asking the client to reload")
 	void concurrentChangeIsConflict() throws Exception {
 		given(this.service.perform(eq(42L), any()))
 			.willThrow(new ObjectOptimisticLockingFailureException(LoanApplication.class, 42L));
@@ -136,7 +136,7 @@ class LoanApplicationActionsControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-23.1 A rule the workflow checks is a 400 problem detail naming the field")
+	@DisplayName("LP-2 TC-23.1 A rule the workflow checks is a 400 problem detail naming the field")
 	void workflowInputRuleIsBadRequest() throws Exception {
 		given(this.service.perform(eq(42L), any()))
 			.willThrow(new InvalidActionInputException("reasonCode", "is required for DECLINE"));
@@ -150,7 +150,7 @@ class LoanApplicationActionsControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-23.4 Reason text over 500 characters is a 400 naming reasonText and the limit, before the service")
+	@DisplayName("LP-2 TC-23.4 Reason text over 500 characters is a 400 naming reasonText and the limit, before the service")
 	void longReasonTextIsBadRequest() throws Exception {
 		String body = "{\"action\": \"DECLINE\", \"reasonCode\": \"OTHER\", \"reasonText\": \"" + "x".repeat(501)
 				+ "\"}";
@@ -164,7 +164,7 @@ class LoanApplicationActionsControllerTest {
 
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = { "PUBLISH", "EXPIRE" })
-	@DisplayName("TC-23.6, TC-29.1 An action that doesn't exist, or EXPIRE, is a 400 naming action, before the service")
+	@DisplayName("LP-2 TC-23.6, TC-29.1 An action that doesn't exist, or EXPIRE, is a 400 naming action, before the service")
 	void unknownActionIsBadRequest(String action) throws Exception {
 		String body = "{\"action\": \"" + action + "\"}";
 
@@ -176,7 +176,7 @@ class LoanApplicationActionsControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-22.1 The available actions are listed with their role, codes and conditions")
+	@DisplayName("LP-2 TC-22.1 The available actions are listed with their role, codes and conditions")
 	void listsActions() throws Exception {
 		given(this.service.availableActions(42L)).willReturn(List.of(
 				new ActionOption(LoanAction.SUBMIT, ActorRole.APPLICANT, true, List.of(), false, List.of()),
@@ -198,7 +198,7 @@ class LoanApplicationActionsControllerTest {
 	// ---- Status history (AC-32, AC-33) ----
 
 	@Test
-	@DisplayName("TC-32.1 W-2's history is returned newest first, each change with its time in UTC")
+	@DisplayName("LP-2 TC-32.1 W-2's history is returned newest first, each change with its time in UTC")
 	void historyIsNewestFirst() throws Exception {
 		given(this.service.history(42L)).willReturn(List.of(
 				change(LoanStatus.IN_ASSESSMENT, LoanStatus.DECLINED, StatusChangeAction.DECLINE, ActorRole.ASSESSOR)
@@ -225,7 +225,7 @@ class LoanApplicationActionsControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-32.2 The signature's date and document reference are returned on its entry only")
+	@DisplayName("LP-2 TC-32.2 The signature's date and document reference are returned on its entry only")
 	void historyShowsSignatureEvidence() throws Exception {
 		given(this.service.history(42L)).willReturn(List.of(
 				change(LoanStatus.CONTRACT_SIGNED, LoanStatus.SETTLED, StatusChangeAction.RECORD_SETTLEMENT,
@@ -244,7 +244,7 @@ class LoanApplicationActionsControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-32.3 An expired application's history is returned, the expiry first, by the System role")
+	@DisplayName("LP-2 TC-32.3 An expired application's history is returned, the expiry first, by the System role")
 	void historyOfAnExpiredApplication() throws Exception {
 		given(this.service.history(42L)).willReturn(List.of(
 				change(LoanStatus.DRAFT, LoanStatus.EXPIRED, StatusChangeAction.EXPIRE, ActorRole.SYSTEM),
@@ -259,7 +259,7 @@ class LoanApplicationActionsControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-33.1 The history of an unknown application is a 404 problem detail")
+	@DisplayName("LP-2 TC-33.1 The history of an unknown application is a 404 problem detail")
 	void historyOfUnknownApplicationIsNotFound() throws Exception {
 		given(this.service.history(999L)).willThrow(new LoanApplicationNotFoundException(999L));
 
@@ -273,7 +273,7 @@ class LoanApplicationActionsControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-26.1 An unknown application is a 404 for an action and for the list of actions")
+	@DisplayName("LP-2 TC-26.1 An unknown application is a 404 for an action and for the list of actions")
 	void unknownApplicationIsNotFound() throws Exception {
 		given(this.service.perform(eq(999L), any())).willThrow(new LoanApplicationNotFoundException(999L));
 		given(this.service.availableActions(999L)).willThrow(new LoanApplicationNotFoundException(999L));

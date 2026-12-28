@@ -76,7 +76,7 @@ class LoanWorkflowPropertiesTest {
 
 	private static final Set<LoanStatus> FINAL = EnumSet.of(SETTLED, DECLINED, EXPIRED);
 
-	@ParameterizedTest(name = "P-1 every change follows the action table (APPROVE condition met: {0})")
+	@ParameterizedTest(name = "LP-2 P-1 every change follows the action table (APPROVE condition met: {0})")
 	@ValueSource(booleans = { true, false })
 	void everyChangeFollowsTheTable(boolean conditionMet) {
 		checkEveryStep(conditionMet, step -> {
@@ -98,7 +98,7 @@ class LoanWorkflowPropertiesTest {
 		});
 	}
 
-	@ParameterizedTest(name = "P-2 repeating the latest action changes nothing (APPROVE condition met: {0})")
+	@ParameterizedTest(name = "LP-2 P-2 repeating the latest action changes nothing (APPROVE condition met: {0})")
 	@ValueSource(booleans = { true, false })
 	void repeatingTheLatestActionChangesNothing(boolean conditionMet) {
 		LoanWorkflow workflow = workflow(conditionMet);
@@ -113,7 +113,7 @@ class LoanWorkflowPropertiesTest {
 		});
 	}
 
-	@ParameterizedTest(name = "P-3 no action changes a final status (APPROVE condition met: {0})")
+	@ParameterizedTest(name = "LP-2 P-3 no action changes a final status (APPROVE condition met: {0})")
 	@ValueSource(booleans = { true, false })
 	void finalStatusesNeverChange(boolean conditionMet) {
 		checkEveryStep(conditionMet, step -> {
@@ -123,7 +123,7 @@ class LoanWorkflowPropertiesTest {
 		});
 	}
 
-	@ParameterizedTest(name = "P-4 each change starts from the current status (APPROVE condition met: {0})")
+	@ParameterizedTest(name = "LP-2 P-4 each change starts from the current status (APPROVE condition met: {0})")
 	@ValueSource(booleans = { true, false })
 	void historyChainIsUnbroken(boolean conditionMet) {
 		checkEveryStep(conditionMet, step -> {
@@ -134,7 +134,7 @@ class LoanWorkflowPropertiesTest {
 		});
 	}
 
-	@ParameterizedTest(name = "P-5 succeeds exactly when listed as available, or is a repeat (APPROVE condition met: {0})")
+	@ParameterizedTest(name = "LP-2 P-5 succeeds exactly when listed as available, or is a repeat (APPROVE condition met: {0})")
 	@ValueSource(booleans = { true, false })
 	void succeedsExactlyWhenAvailable(boolean conditionMet) {
 		LoanWorkflow workflow = workflow(conditionMet);
@@ -158,7 +158,7 @@ class LoanWorkflowPropertiesTest {
 		});
 	}
 
-	@ParameterizedTest(name = "P-6 releasing a hold returns to the status before it (APPROVE condition met: {0})")
+	@ParameterizedTest(name = "LP-2 P-6 releasing a hold returns to the status before it (APPROVE condition met: {0})")
 	@ValueSource(booleans = { true, false })
 	void releasingAHoldReturnsToTheStatusBeforeIt(boolean conditionMet) {
 		checkEveryStep(conditionMet, step -> {

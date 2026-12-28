@@ -72,7 +72,7 @@ class EndpointAccessTest {
 	// ---- No token (AC-1, AC-3) ----
 
 	@Test
-	@DisplayName("TC-1.1 W-1 The list without a token is a 401 problem detail with WWW-Authenticate Bearer")
+	@DisplayName("LP-4 TC-1.1 W-1 The list without a token is a 401 problem detail with WWW-Authenticate Bearer")
 	void listWithoutTokenIsUnauthorized() throws Exception {
 		expectProblem(this.mvc.perform(get("/api/loanApplications")), 401)
 			.andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"));
@@ -80,7 +80,7 @@ class EndpointAccessTest {
 	}
 
 	@Test
-	@DisplayName("TC-1.2 An action without a token is a 401 problem detail, and the service is never called")
+	@DisplayName("LP-4 TC-1.2 An action without a token is a 401 problem detail, and the service is never called")
 	void actionWithoutTokenIsUnauthorized() throws Exception {
 		expectProblem(this.mvc.perform(post("/api/loanApplications/1/actions").contentType(MediaType.APPLICATION_JSON)
 			.content("""
@@ -91,14 +91,14 @@ class EndpointAccessTest {
 	}
 
 	@Test
-	@DisplayName("TC-1.3 A path that isn't in the Access table, without a token, is a 401 problem detail")
+	@DisplayName("LP-4 TC-1.3 A path that isn't in the Access table, without a token, is a 401 problem detail")
 	void unknownPathWithoutTokenIsUnauthorized() throws Exception {
 		expectProblem(this.mvc.perform(get("/api/anything")), 401)
 			.andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"));
 	}
 
 	@Test
-	@DisplayName("TC-3.1 W-2 The repayment estimate without a token answers 200 with monthlyRepayment 592.87")
+	@DisplayName("LP-4 TC-3.1 W-2 The repayment estimate without a token answers 200 with monthlyRepayment 592.87")
 	void estimateWithoutTokenIsPublic() throws Exception {
 		// The number is checked as JSON text: jsonPath would read it as a double (LP-3 D-5).
 		this.mvc.perform(get(ESTIMATE))
@@ -110,7 +110,7 @@ class EndpointAccessTest {
 	// ---- A token the decoder rejects (AC-2, AC-12) ----
 
 	@Test
-	@DisplayName("TC-2.7 A rejected token is a 401 problem detail with Bearer error=\"invalid_token\", not echoing it")
+	@DisplayName("LP-4 TC-2.7 A rejected token is a 401 problem detail with Bearer error=\"invalid_token\", not echoing it")
 	void rejectedTokenIsUnauthorized() throws Exception {
 		String token = TestTokens.sign(TestTokens.validClaims("LENDING_OFFICER"), TestTokens.newKeyPair());
 
@@ -122,7 +122,7 @@ class EndpointAccessTest {
 	}
 
 	@Test
-	@DisplayName("TC-2.8 W-12 An expired token is a 401 that doesn't contain the token, its expiry or \"expired\"")
+	@DisplayName("LP-4 TC-2.8 W-12 An expired token is a 401 that doesn't contain the token, its expiry or \"expired\"")
 	void expiredTokenIsNotDescribed() throws Exception {
 		String token = TestTokens.sign(TestTokens.claimsExpiringAt(EXPIRED_AT, "LENDING_OFFICER"));
 
@@ -144,7 +144,7 @@ class EndpointAccessTest {
 	}
 
 	@Test
-	@DisplayName("TC-12.1 The public repayment estimate with W-12's expired token is a 401 with Bearer error=\"invalid_token\"")
+	@DisplayName("LP-4 TC-12.1 The public repayment estimate with W-12's expired token is a 401 with Bearer error=\"invalid_token\"")
 	void estimateWithRejectedTokenIsUnauthorized() throws Exception {
 		String token = TestTokens.sign(TestTokens.claimsExpiringAt(EXPIRED_AT));
 
@@ -155,7 +155,7 @@ class EndpointAccessTest {
 	// ---- Roles (AC-4, AC-5, AC-6, AC-10) ----
 
 	@Test
-	@DisplayName("TC-4.1 W-4 An assessor creating an application is a 403 problem detail, and the service is never called")
+	@DisplayName("LP-4 TC-4.1 W-4 An assessor creating an application is a 403 problem detail, and the service is never called")
 	void assessorCannotCreate() throws Exception {
 		expectProblem(this.mvc.perform(post("/api/loanApplications").with(roles(UserRole.ASSESSOR))
 			.contentType(MediaType.APPLICATION_JSON)
@@ -164,7 +164,7 @@ class EndpointAccessTest {
 	}
 
 	@Test
-	@DisplayName("TC-4.2 W-6 A read-only caller asking to WITHDRAW is a 403 problem detail, and the service is never called")
+	@DisplayName("LP-4 TC-4.2 W-6 A read-only caller asking to WITHDRAW is a 403 problem detail, and the service is never called")
 	void readOnlyCannotPerformAnAction() throws Exception {
 		expectProblem(this.mvc.perform(post("/api/loanApplications/1/actions").with(roles(UserRole.READ_ONLY))
 			.contentType(MediaType.APPLICATION_JSON)
@@ -175,14 +175,14 @@ class EndpointAccessTest {
 	}
 
 	@Test
-	@DisplayName("TC-4.3 A read-only caller reading the history is a 403 problem detail")
+	@DisplayName("LP-4 TC-4.3 A read-only caller reading the history is a 403 problem detail")
 	void readOnlyCannotReadHistory() throws Exception {
 		expectProblem(this.mvc.perform(get("/api/loanApplications/1/history").with(roles(UserRole.READ_ONLY))), 403);
 		then(this.service).shouldHaveNoInteractions();
 	}
 
 	@Test
-	@DisplayName("TC-5.1 W-3 A lending officer creating an application answers 201, and the service creates it")
+	@DisplayName("LP-4 TC-5.1 W-3 A lending officer creating an application answers 201, and the service creates it")
 	void lendingOfficerCreates() throws Exception {
 		given(this.service.create(any())).willReturn(response(1L, LoanStatus.DRAFT));
 
@@ -196,7 +196,7 @@ class EndpointAccessTest {
 	}
 
 	@Test
-	@DisplayName("TC-5.2 W-5 A read-only caller reading an application answers 200")
+	@DisplayName("LP-4 TC-5.2 W-5 A read-only caller reading an application answers 200")
 	void readOnlyReadsAnApplication() throws Exception {
 		given(this.service.get(1L)).willReturn(response(1L, LoanStatus.SUBMITTED));
 
@@ -207,7 +207,7 @@ class EndpointAccessTest {
 	}
 
 	@Test
-	@DisplayName("TC-5.3 A manager listing an application's actions answers 200")
+	@DisplayName("LP-4 TC-5.3 A manager listing an application's actions answers 200")
 	void managerListsActions() throws Exception {
 		given(this.service.availableActions(1L)).willReturn(List.of());
 
@@ -217,14 +217,14 @@ class EndpointAccessTest {
 	}
 
 	@Test
-	@DisplayName("TC-6.1 A manager's DELETE of an application is a 403 problem detail, before any controller")
+	@DisplayName("LP-4 TC-6.1 A manager's DELETE of an application is a 403 problem detail, before any controller")
 	void deleteIsDeniedByDefault() throws Exception {
 		expectProblem(this.mvc.perform(delete("/api/loanApplications/1").with(roles(UserRole.MANAGER))), 403);
 		then(this.service).shouldHaveNoInteractions();
 	}
 
 	@Test
-	@DisplayName("TC-10.2 With a valid token without realm_access, the list is a 403 problem detail")
+	@DisplayName("LP-4 TC-10.2 With a valid token without realm_access, the list is a 403 problem detail")
 	void tokenWithoutRolesIsForbidden() throws Exception {
 		String token = TestTokens.sign(TestTokens.validClaims());
 
@@ -234,7 +234,7 @@ class EndpointAccessTest {
 	}
 
 	@Test
-	@DisplayName("TC-10.3 A signed token with realm roles READ_ONLY and offline_access reads an application: 200")
+	@DisplayName("LP-4 TC-10.3 A signed token with realm roles READ_ONLY and offline_access reads an application: 200")
 	void signedTokenRolesReachTheFilterChain() throws Exception {
 		// A real token through the real decoder and role converter, not jwt().authorities(...): without
 		// .jwtAuthenticationConverter(...) in SecurityConfiguration, Spring's default converter would give only
@@ -251,14 +251,14 @@ class EndpointAccessTest {
 	// ---- A request to /error itself (AC-5, D-5) ----
 
 	@Test
-	@DisplayName("TC-5.5 GET /error called directly without a token is a 401 problem detail: only error dispatches are let through")
+	@DisplayName("LP-4 TC-5.5 GET /error called directly without a token is a 401 problem detail: only error dispatches are let through")
 	void errorPageWithoutTokenIsUnauthorized() throws Exception {
 		expectProblem(this.mvc.perform(get("/error").with(requestDispatch())), 401)
 			.andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"));
 	}
 
 	@Test
-	@DisplayName("TC-5.5 GET /error called directly with a valid READ_ONLY token is a 403 problem detail")
+	@DisplayName("LP-4 TC-5.5 GET /error called directly with a valid READ_ONLY token is a 403 problem detail")
 	void errorPageWithReadOnlyTokenIsForbidden() throws Exception {
 		String token = TestTokens.sign(TestTokens.validClaims("READ_ONLY"));
 

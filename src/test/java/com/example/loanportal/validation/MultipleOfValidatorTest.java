@@ -38,7 +38,7 @@ class MultipleOfValidatorTest {
 		factory.close();
 	}
 
-	@ParameterizedTest(name = "TC-9.3 {0} is {1}")
+	@ParameterizedTest(name = "LP-3 TC-9.3 {0} is {1}")
 	@CsvSource(delimiter = '|', textBlock = """
 			100     | accepted
 			100.1   | accepted
@@ -63,7 +63,7 @@ class MultipleOfValidatorTest {
 	/**
 	 * Steps other than a power of ten, and negative values, so the check is exact for any step, not just 0.01.
 	 */
-	@ParameterizedTest(name = "TC-9.4 {0} with step 0.05 is {1}")
+	@ParameterizedTest(name = "LP-3 TC-9.4 {0} with step 0.05 is {1}")
 	@CsvSource(delimiter = '|', textBlock = """
 			0.10   | accepted
 			0.15   | accepted
@@ -83,7 +83,7 @@ class MultipleOfValidatorTest {
 	 * A huge exponent must be decided at once: {@code BigDecimal.remainder()} would expand 1E999999999 to a billion
 	 * digits. 1E999999999 is a whole number, so it is a multiple of 0.01; the range check rejects it separately.
 	 */
-	@ParameterizedTest(name = "TC-15.3 {0} is {1}, within a second")
+	@ParameterizedTest(name = "LP-3 TC-15.3 {0} is {1}, within a second")
 	@Timeout(value = 1, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 	@CsvSource(delimiter = '|', textBlock = """
 			1E999999999   | accepted

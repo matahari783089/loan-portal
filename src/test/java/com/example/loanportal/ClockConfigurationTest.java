@@ -28,7 +28,7 @@ class ClockConfigurationTest {
 	}
 
 	@Test
-	@DisplayName("TC-39.1 A time zone setting that isn't a known zone stops the app, naming the setting")
+	@DisplayName("LP-2 TC-39.1 A time zone setting that isn't a known zone stops the app, naming the setting")
 	void unknownTimeZoneStopsTheApp() {
 		new ApplicationContextRunner().withUserConfiguration(ClockConfiguration.class)
 			.withPropertyValues("loanportal.time-zone=Australia/Sidney")

@@ -55,8 +55,10 @@ Go through every item. Each one comes from a mistake that got through before (`d
    (`type`, `title`, `detail` naming the field and rule), not only `400`. A success test checks the values in the
    body, not only `200`. A money test compares with `compareTo` or an explicit scale. A test that would still pass
    if the code were wrong is a finding: name the wrong code it would let through.
-5. **TC IDs match the spec.** Every test's display name starts with a `TC-n.m` or `P-n` that exists in
-   `test-cases.md`, the test checks what that test case says with its inputs and expected result, and every test
+5. **TC IDs match the spec.** `jshell -q scripts/check-traceability.jsh` passes: every built test case has a
+   test, and every ID in a display name (`LP-4 TC-14.1 …`) is in that spec. It only counts tests without an ID, so
+   look for those in the change. Check yourself that the test checks what that test case says with its inputs and
+   expected result, and that every test
    case for the changed ACs has a test. Use the trace from `tests-from-acceptance-criteria`, step 2.
 6. **Security.** Who may call the code (once LP-4 exists, each endpoint's roles), input limits on every number and
    string, nothing personal or secret in logs or error responses, queries built without concatenating input.

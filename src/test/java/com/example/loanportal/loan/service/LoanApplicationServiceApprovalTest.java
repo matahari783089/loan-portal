@@ -89,7 +89,7 @@ class LoanApplicationServiceApprovalTest {
 	// ---- The approval limit (AC-14, AC-15) ----
 
 	@Test
-	@DisplayName("TC-14.1 W-14 An assessor's APPROVE of 250000.01 is refused naming the limit; still In assessment, no history row")
+	@DisplayName("LP-4 TC-14.1 W-14 An assessor's APPROVE of 250000.01 is refused naming the limit; still In assessment, no history row")
 	void assessorAboveTheLimitIsRefused() {
 		roles(UserRole.ASSESSOR);
 		LoanApplication inAssessment = storedInAssessment(42L, "250000.01");
@@ -106,7 +106,7 @@ class LoanApplicationServiceApprovalTest {
 	}
 
 	@Test
-	@DisplayName("TC-14.2 W-16 An assessor's APPROVE of exactly 250000.00 is performed: Credit approved")
+	@DisplayName("LP-4 TC-14.2 W-16 An assessor's APPROVE of exactly 250000.00 is performed: Credit approved")
 	void assessorAtTheLimitApproves() {
 		roles(UserRole.ASSESSOR);
 		LoanApplication inAssessment = storedInAssessment(42L, "250000.00");
@@ -123,7 +123,7 @@ class LoanApplicationServiceApprovalTest {
 	}
 
 	@Test
-	@DisplayName("TC-14.4 act() called directly with an assessor Caller refuses APPROVE of 250000.01, changing nothing")
+	@DisplayName("LP-4 TC-14.4 act() called directly with an assessor Caller refuses APPROVE of 250000.01, changing nothing")
 	void actChecksTheLimitItself() {
 		LoanApplication inAssessment = storedInAssessment(42L, "250000.01");
 
@@ -139,7 +139,7 @@ class LoanApplicationServiceApprovalTest {
 	}
 
 	@Test
-	@DisplayName("TC-15.1 W-15 A manager's APPROVE of 250000.01 is performed: Credit approved, role Assessor in the history")
+	@DisplayName("LP-4 TC-15.1 W-15 A manager's APPROVE of 250000.01 is performed: Credit approved, role Assessor in the history")
 	void managerAboveTheLimitApproves() {
 		roles(UserRole.MANAGER);
 		LoanApplication inAssessment = storedInAssessment(42L, "250000.01");
@@ -160,7 +160,7 @@ class LoanApplicationServiceApprovalTest {
 	// ---- The actions list by role (AC-18, D-14) ----
 
 	@Test
-	@DisplayName("TC-18.1 W-17 In assessment at 300000.00, an assessor is offered DECLINE and PUT_ON_HOLD, not APPROVE")
+	@DisplayName("LP-4 TC-18.1 W-17 In assessment at 300000.00, an assessor is offered DECLINE and PUT_ON_HOLD, not APPROVE")
 	void assessorsListAboveTheLimit() {
 		roles(UserRole.ASSESSOR);
 		storedInAssessment(42L, "300000.00");
@@ -170,7 +170,7 @@ class LoanApplicationServiceApprovalTest {
 	}
 
 	@Test
-	@DisplayName("TC-18.1 W-17 In assessment at 300000.00, a manager is offered APPROVE, DECLINE and PUT_ON_HOLD")
+	@DisplayName("LP-4 TC-18.1 W-17 In assessment at 300000.00, a manager is offered APPROVE, DECLINE and PUT_ON_HOLD")
 	void managersListAboveTheLimit() {
 		roles(UserRole.MANAGER);
 		storedInAssessment(42L, "300000.00");
@@ -181,7 +181,7 @@ class LoanApplicationServiceApprovalTest {
 	}
 
 	@Test
-	@DisplayName("TC-18.1 W-17 In assessment at 300000.00, a lending officer is offered WITHDRAW only")
+	@DisplayName("LP-4 TC-18.1 W-17 In assessment at 300000.00, a lending officer is offered WITHDRAW only")
 	void lendingOfficersListAboveTheLimit() {
 		roles(UserRole.LENDING_OFFICER);
 		storedInAssessment(42L, "300000.00");
@@ -190,7 +190,7 @@ class LoanApplicationServiceApprovalTest {
 	}
 
 	@Test
-	@DisplayName("TC-18.2 In assessment at 300000.00, an assessor's SEND_CONTRACT is a 409 whose availableActions are DECLINE and PUT_ON_HOLD")
+	@DisplayName("LP-4 TC-18.2 In assessment at 300000.00, an assessor's SEND_CONTRACT is a 409 whose availableActions are DECLINE and PUT_ON_HOLD")
 	@SuppressWarnings("unchecked")
 	void conflictListsOnlyWhatTheCallerMayPerform() {
 		roles(UserRole.ASSESSOR);

@@ -32,7 +32,7 @@ to run them in IntelliJ), and make Java edits through `scripts/edit.jsh`. `mvnw.
    repository method, look for one that can serve with a different argument, and reuse it; a new or changed query
    starts as a `default` method that throws `UnsupportedOperationException`, so its test fails first too. Run
    `mvnw.cmd test-compile`.
-5. **Tests first,** from the spec's test cases, each display name starting with its TC ID:
+5. **Tests first,** from the spec's test cases, each display name starting with its feature and TC ID (`LP-4 TC-14.1 …`):
    - controller: `@WebMvcTest` with `@MockitoBean` for the status codes, the body and the problem details;
    - service: Mockito unit tests for the rules;
    - repository: `@DataJpaTest` against Testcontainers PostgreSQL for any new or changed query.

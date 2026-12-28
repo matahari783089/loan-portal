@@ -46,7 +46,7 @@ class StatusHistoryChangedByControllerTest {
 	private LoanApplicationService service;
 
 	@Test
-	@DisplayName("TC-17.2 A row from before V3, read as an assessor, is returned without changedBy")
+	@DisplayName("LP-4 TC-17.2 A row from before V3, read as an assessor, is returned without changedBy")
 	void rowFromBeforeV3HasNoChangedBy() throws Exception {
 		given(this.service.history(42L))
 			.willReturn(List.of(new StatusChange(LoanStatus.SUBMITTED, StatusChangeAction.MIGRATED, ActorRole.APPLICANT,
@@ -61,7 +61,7 @@ class StatusHistoryChangedByControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-17.3 changedBy is officer on the officer's row and left out on the expiry job's")
+	@DisplayName("LP-4 TC-17.3 changedBy is officer on the officer's row and left out on the expiry job's")
 	void eachRowHasItsUsername() throws Exception {
 		given(this.service.history(42L)).willReturn(List.of(
 				new StatusChange(LoanStatus.EXPIRED, StatusChangeAction.EXPIRE, ActorRole.SYSTEM, CHANGED_AT)
