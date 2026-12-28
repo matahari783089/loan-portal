@@ -37,6 +37,7 @@ try {
     $random.Dispose()
 }
 
-# With -Verbose or -WhatIf, also when set for the whole session, Set-Clipboard would print the start of the password.
-Set-Clipboard -Value $password.ToString() -Verbose:$false -WhatIf:$false
+# With -Verbose, -WhatIf or -Confirm, also when set for the whole session, Set-Clipboard would show the start of
+# the password.
+Set-Clipboard -Value $password.ToString() -Verbose:$false -WhatIf:$false -Confirm:$false
 Write-Host "A new $Length-character password is on the clipboard. Paste it into .env, then copy something else."

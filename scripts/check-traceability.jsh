@@ -5,9 +5,11 @@
 //   - a case whose row, or the heading above it, says "not built" has no test. A new spec starts that way, so it can be
 //     committed before its tests; take "not built" out as the tests are written.
 // A test that names no ID isn't a problem, but the last line counts them.
-// It reads the test classes with the JDK's own parser, so comments, other strings and @Disabled tests don't count. A
-// display name comes from @DisplayName, from @ParameterizedTest(name = ...), or from the first column of a @CsvSource
-// when that name starts with {0}. It doesn't check that a test tests what its case says: reviews do.
+// It reads the test classes with the JDK's own parser, so comments and other strings don't count, and neither do tests
+// with a @Disabled... or @Enabled... annotation, which may not run. A display name comes from @DisplayName, from
+// @ParameterizedTest(name = ...), or from the first column of a @CsvSource when that name contains {0}. Where those
+// rows name IDs, only they count: a title alone doesn't show that the case still has its row. It doesn't check that a
+// test tests what its case says: reviews do.
 //
 // Usage, in the repository root (exit code 1 if anything is wrong):
 //   jshell -q scripts/check-traceability.jsh
@@ -31,8 +33,8 @@ String idPattern = "(?:TC-\\d+\\.\\d+|P-\\d+)";
 Pattern specRow = Pattern.compile("^\\|\\s*(" + idPattern + ")\\s*\\|");
 Pattern specRowLike = Pattern.compile("^\\s*\\|[^|]*\\b" + idPattern + "[^|]*\\|");
 Pattern anyId = Pattern.compile("\\b" + idPattern + "\\b");
-Pattern nameStart = Pattern.compile("^(LP-\\d+) (" + idPattern + "(?:, " + idPattern + ")*)(?![\\w.-])");
-Pattern featureId = Pattern.compile("\\b(LP-\\d+) (" + idPattern + ")(?![\\w.-])");
+Pattern nameStart = Pattern.compile("^(LP-\\d+) (" + idPattern + "(?:, " + idPattern + ")*)(?![\\w-]|\\.\\d)");
+Pattern featureId = Pattern.compile("\\b(LP-\\d+) (" + idPattern + ")(?![\\w-]|\\.\\d)");
 // The classes Surefire runs by default; it silently skips a test in any other class.
 Pattern surefireClass = Pattern.compile("(Test.*|.*Tests?|.*TestCase)\\.java");
 
@@ -94,20 +96,54 @@ Map<String, AnnotationTree> annotations(ModifiersTree modifiers) {
     return byName;
 }
 
-List<String> displayNames(Map<String, AnnotationTree> annotations) {
-    List<String> names = new ArrayList<>();
-    if (annotations.containsKey("DisplayName")) names.addAll(values(annotations.get("DisplayName"), "value"));
-    if (annotations.containsKey("ParameterizedTest")) {
-        for (String name : values(annotations.get("ParameterizedTest"), "name")) {
-            names.add(name);
-            if (name.startsWith("{0}") && annotations.containsKey("CsvSource")) {
-                AnnotationTree source = annotations.get("CsvSource");
-                names.addAll(values(source, "value"));
-                values(source, "textBlock").forEach(block -> names.addAll(block.lines().toList()));
-            }
+List<String> titles(Map<String, AnnotationTree> annotations) {
+    List<String> titles = new ArrayList<>();
+    if (annotations.containsKey("DisplayName")) titles.addAll(values(annotations.get("DisplayName"), "value"));
+    if (annotations.containsKey("ParameterizedTest")) titles.addAll(values(annotations.get("ParameterizedTest"), "name"));
+    return titles;
+}
+
+// The @CsvSource rows whose first column is in the display name, without the quote a value with a comma starts with.
+List<String> namedRows(Map<String, AnnotationTree> annotations) {
+    if (!annotations.containsKey("ParameterizedTest") || !annotations.containsKey("CsvSource")) return List.of();
+    if (values(annotations.get("ParameterizedTest"), "name").stream().noneMatch(name -> name.contains("{0}"))) return List.of();
+    List<String> rows = new ArrayList<>(values(annotations.get("CsvSource"), "value"));
+    values(annotations.get("CsvSource"), "textBlock").forEach(block ->
+            block.lines().filter(line -> !line.strip().startsWith("#")).forEach(rows::add));
+    return rows.stream().map(row -> row.strip().replaceFirst("^'", "")).toList();
+}
+
+boolean mayNotRun(Map<String, AnnotationTree> annotations) {
+    return annotations.keySet().stream().anyMatch(name -> name.startsWith("Disabled") || name.startsWith("Enabled"));
+}
+
+// The IDs the names start with. Reports every ID the specs don't have, and every one without its feature.
+Set<String> idsIn(List<String> names, String where) {
+    Set<String> ids = new TreeSet<>();
+    for (String name : names) {
+        String rest = name.strip();
+        Matcher start = nameStart.matcher(rest);
+        if (start.find()) {
+            for (String id : start.group(2).split(", ")) ids.add(start.group(1) + " " + id);
+            rest = rest.substring(start.end());
+        } else if (anyId.matcher(rest).find()) {
+            problems.add(where + ": start the name with the feature and its IDs, such as \"LP-2 TC-3.1, TC-3.2 ...\": " + rest);
+            continue;
+        }
+        Matcher later = featureId.matcher(rest);
+        while (later.find()) {
+            String id = later.group(1) + " " + later.group(2);
+            if (!specIds.contains(id)) problems.add(where + ": the spec has no " + id);
+        }
+        if (anyId.matcher(featureId.matcher(rest).replaceAll("")).find()) {
+            problems.add(where + ": put every ID the test covers in the list at the start, such as \"LP-2 TC-3.1, "
+                    + "TC-3.2 ...\", and write the feature before any other: " + name.strip());
         }
     }
-    return names;
+    for (String id : ids) {
+        if (!specIds.contains(id)) problems.add(where + ": the spec has no " + id);
+    }
+    return ids;
 }
 
 void readTests(Set<String> tested, int[] methods, int[] withoutId) throws Exception {
@@ -123,43 +159,25 @@ void readTests(Set<String> tested, int[] methods, int[] withoutId) throws Except
         String file = Path.of(unit.getSourceFile().toUri()).getFileName().toString();
         new TreeScanner<Void, Boolean>() {
             public Void visitClass(ClassTree type, Boolean disabled) {
-                return super.visitClass(type, disabled || annotations(type.getModifiers()).containsKey("Disabled"));
+                return super.visitClass(type, disabled || mayNotRun(annotations(type.getModifiers())));
             }
 
             public Void visitMethod(MethodTree method, Boolean disabled) {
                 Map<String, AnnotationTree> annotations = annotations(method.getModifiers());
                 if (!annotations.containsKey("Test") && !annotations.containsKey("ParameterizedTest")) return null;
                 methods[0]++;
+                String where = file + ", " + method.getName();
                 if (!surefireClass.matcher(file).matches()) {
-                    problems.add(file + ", " + method.getName() + ": Surefire doesn't run a class with this name");
+                    problems.add(where + ": Surefire doesn't run a class with this name");
                 }
-                boolean runs = !disabled && !annotations.containsKey("Disabled");
-                boolean hasId = false;
-                for (String name : displayNames(annotations)) {
-                    hasId |= anyId.matcher(name).find();
-                    Matcher other = featureId.matcher(name);
-                    while (other.find()) {
-                        String full = other.group(1) + " " + other.group(2);
-                        if (!specIds.contains(full)) {
-                            problems.add(file + ", " + method.getName() + ": the spec has no " + full);
-                        }
-                    }
-                    Matcher start = nameStart.matcher(name.strip());
-                    if (start.find()) {
-                        for (String id : start.group(2).split(", ")) {
-                            String full = start.group(1) + " " + id;
-                            if (runs && specIds.contains(full)) tested.add(full);
-                            // The first ID was checked above; the others in the list don't repeat the feature.
-                            if (!specIds.contains(full) && !name.contains(full)) {
-                                problems.add(file + ", " + method.getName() + ": the spec has no " + full);
-                            }
-                        }
-                    } else if (anyId.matcher(name).find()) {
-                        problems.add(file + ", " + method.getName() + ": start the name with the feature and the ID, "
-                                + "such as \"LP-4 TC-14.1 ...\": " + name.strip());
-                    }
+                Set<String> titleIds = idsIn(titles(annotations), where);
+                Set<String> rowIds = idsIn(namedRows(annotations), where);
+                if (!rowIds.isEmpty()) {
+                    titleIds.stream().filter(id -> !rowIds.contains(id))
+                            .forEach(id -> problems.add(where + ": its title names " + id + ", but none of its rows does"));
                 }
-                if (!hasId) withoutId[0]++;
+                if (!disabled && !mayNotRun(annotations)) tested.addAll(rowIds.isEmpty() ? titleIds : rowIds);
+                if (titleIds.isEmpty() && rowIds.isEmpty()) withoutId[0]++;
                 return null;
             }
         }.scan(unit, false);
@@ -175,6 +193,7 @@ int[] withoutId = { 0 };
 
 void check() throws Exception {
     readTests(tested, methods, withoutId);
+    tested.retainAll(specIds);
     specs.forEach((id, built) -> {
         if (built && !tested.contains(id) && !checkedElsewhere.containsKey(id)) problems.add(id + " has no test");
         if (!built && tested.contains(id)) problems.add(id + " has a test: take \"not built\" out of its spec");

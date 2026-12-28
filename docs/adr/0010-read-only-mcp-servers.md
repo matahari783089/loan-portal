@@ -142,10 +142,13 @@ Each is tried, not assumed (INC-14, INC-16):
   close this: Claude Code's documentation says a Bash rule "isn't a security boundary around the program"
   ([permissions](https://code.claude.com/docs/en/permissions)). The real fix is to run the agent as a separate
   operating-system user or in a container, which Day 24 covers ([security-operations.md](../security-operations.md)).
-- **The database user can still do two small things.** PostgreSQL lets every user change its own password and its own
-  settings ([ALTER ROLE](https://www.postgresql.org/docs/16/sql-alterrole.html)). Neither changes data, DBHub refuses
-  both, and rerunning the set-up script puts them back. The code review of the set-up found this on 28 Dec 2026, and that
-  the user could create large objects and connect to the `postgres` database; the script now takes those rights away.
+- **The database user can still do a few small things.** PostgreSQL lets every user take advisory locks
+  ([explicit locking](https://www.postgresql.org/docs/16/explicit-locking.html#ADVISORY-LOCKS)), send messages
+  ([NOTIFY](https://www.postgresql.org/docs/16/sql-notify.html)), and change its own password and its own settings
+  ([ALTER ROLE](https://www.postgresql.org/docs/16/sql-alterrole.html)). None of these changes data, and rerunning
+  the set-up script puts the password and settings back. The code review of the set-up found this on 28 Dec 2026, and
+  that the user could create large objects and connect to the `postgres` database; the script now takes those rights
+  away.
 - **Read-only mode is not a permission.** DBHub calls its own "a guardrail against accidental and agent-initiated
   writes, not a permission boundary" ([read-only mode](https://dbhub.ai/docs/config/read-only-mode)). The database
   user is the boundary, so it must never be given more than `SELECT`.

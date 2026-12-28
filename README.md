@@ -223,7 +223,7 @@ To set them up:
    ```
 
 2. With the compose database running and the app deployed once, create the database user. Run this again after
-   changing the password, or after `docker compose down -v`:
+   changing the password (then reconnect the server with `/mcp`), or after `docker compose down -v`:
 
    ```powershell
    docker compose run --rm db-reader-setup

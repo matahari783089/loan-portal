@@ -14,8 +14,10 @@ WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'loanportal_reader') \gex
 
 ALTER ROLE loanportal_reader
     WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD :'reader_password';
--- PostgreSQL lets every user change its own password and settings; a rerun puts both back.
+-- PostgreSQL lets every user change its own password and settings; a rerun puts both back. Settings for one database
+-- are stored separately and win over the others, so both kinds are reset.
 ALTER ROLE loanportal_reader RESET ALL;
+ALTER ROLE loanportal_reader IN DATABASE loanportal RESET ALL;
 
 -- PostgreSQL lets every user do the following by default. The app needs none of it, and connects as a superuser,
 -- which these don't limit: create temporary tables, create large objects, and connect to the other databases.
