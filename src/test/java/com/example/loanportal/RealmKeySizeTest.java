@@ -39,7 +39,7 @@ class RealmKeySizeTest {
 	private static final String KEY_PROVIDER = "org.keycloak.keys.KeyProvider";
 
 	@Test
-	@DisplayName("TC-13.1 Every RSA signing key provider in the realm file has a keySize of at least loanportal.security.min-key-length")
+	@DisplayName("LP-4 TC-13.1 Every RSA signing key provider in the realm file has a keySize of at least loanportal.security.min-key-length")
 	void realmKeySizeIsAtLeastTheMinimum() throws IOException {
 		int minimum = minKeyLength();
 

@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AuditEventRepositoryTest {
 
 	@Test
-	@DisplayName("TC-24.1 AuditEventRepository declares only save and isn't a CrudRepository")
+	@DisplayName("LP-4 TC-24.1 AuditEventRepository declares only save and isn't a CrudRepository")
 	void repositoryOnlySaves() {
 		assertThat(Arrays.stream(AuditEventRepository.class.getMethods()).map(Method::getName))
 			.as("every public method, inherited ones included")
@@ -33,7 +33,7 @@ class AuditEventRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-24.1 AuditEvent has no setters and is @Immutable")
+	@DisplayName("LP-4 TC-24.1 AuditEvent has no setters and is @Immutable")
 	void eventCantBeChanged() {
 		assertThat(AuditEvent.class.isAnnotationPresent(Immutable.class)).isTrue();
 		assertThat(Arrays.stream(AuditEvent.class.getDeclaredMethods())

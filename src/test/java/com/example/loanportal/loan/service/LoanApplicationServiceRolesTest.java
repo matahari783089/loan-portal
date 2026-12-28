@@ -80,7 +80,7 @@ class LoanApplicationServiceRolesTest {
 	// ---- The action's role (AC-7, AC-8, AC-9) ----
 
 	@Test
-	@DisplayName("TC-7.1 W-9 A lending officer's SUBMIT of a Draft is performed, with the role Applicant in the history")
+	@DisplayName("LP-4 TC-7.1 W-9 A lending officer's SUBMIT of a Draft is performed, with the role Applicant in the history")
 	void lendingOfficerSubmits() {
 		given(this.currentUser.roles()).willReturn(EnumSet.of(UserRole.LENDING_OFFICER));
 		LoanApplication draft = storedDraft(42L);
@@ -99,7 +99,7 @@ class LoanApplicationServiceRolesTest {
 	}
 
 	@Test
-	@DisplayName("TC-7.2 A lending officer's WITHDRAW of a Submitted application is performed, with the role Applicant")
+	@DisplayName("LP-4 TC-7.2 A lending officer's WITHDRAW of a Submitted application is performed, with the role Applicant")
 	void lendingOfficerWithdraws() {
 		given(this.currentUser.roles()).willReturn(EnumSet.of(UserRole.LENDING_OFFICER));
 		LoanApplication submitted = stored(42L, LoanStatus.SUBMITTED,
@@ -121,7 +121,7 @@ class LoanApplicationServiceRolesTest {
 	}
 
 	@Test
-	@DisplayName("TC-7.3 A lending officer's REINSTATE expires the Withdrawn application and returns a new Draft, both as Applicant")
+	@DisplayName("LP-4 TC-7.3 A lending officer's REINSTATE expires the Withdrawn application and returns a new Draft, both as Applicant")
 	void lendingOfficerReinstates() {
 		given(this.currentUser.roles()).willReturn(EnumSet.of(UserRole.LENDING_OFFICER));
 		LoanApplication withdrawn = stored(42L, LoanStatus.WITHDRAWN,
@@ -153,7 +153,7 @@ class LoanApplicationServiceRolesTest {
 	}
 
 	@Test
-	@DisplayName("TC-8.1 W-7 A lending officer's APPROVE is refused with a 403 naming APPROVE, without calling the repository")
+	@DisplayName("LP-4 TC-8.1 W-7 A lending officer's APPROVE is refused with a 403 naming APPROVE, without calling the repository")
 	void lendingOfficerCannotApprove() {
 		given(this.currentUser.roles()).willReturn(EnumSet.of(UserRole.LENDING_OFFICER));
 
@@ -171,7 +171,7 @@ class LoanApplicationServiceRolesTest {
 	}
 
 	@Test
-	@DisplayName("TC-8.2 An assessor's WITHDRAW is refused, naming WITHDRAW, without calling the repository")
+	@DisplayName("LP-4 TC-8.2 An assessor's WITHDRAW is refused, naming WITHDRAW, without calling the repository")
 	void assessorCannotWithdraw() {
 		given(this.currentUser.roles()).willReturn(EnumSet.of(UserRole.ASSESSOR));
 
@@ -188,7 +188,7 @@ class LoanApplicationServiceRolesTest {
 	}
 
 	@Test
-	@DisplayName("TC-8.4 W-8 A manager's APPROVE in assessment is performed: Credit approved, role Assessor in the history")
+	@DisplayName("LP-4 TC-8.4 W-8 A manager's APPROVE in assessment is performed: Credit approved, role Assessor in the history")
 	void managerApproves() {
 		given(this.currentUser.roles()).willReturn(EnumSet.of(UserRole.MANAGER));
 		LoanApplication inAssessment = storedInAssessment(42L);
@@ -208,7 +208,7 @@ class LoanApplicationServiceRolesTest {
 	}
 
 	@Test
-	@DisplayName("TC-9.1 A caller who is both lending officer and assessor performs APPROVE, and then SUBMIT")
+	@DisplayName("LP-4 TC-9.1 A caller who is both lending officer and assessor performs APPROVE, and then SUBMIT")
 	void bothRolesPerformBoth() {
 		given(this.currentUser.roles()).willReturn(EnumSet.of(UserRole.LENDING_OFFICER, UserRole.ASSESSOR));
 		LoanApplication inAssessment = storedInAssessment(42L);
@@ -235,7 +235,7 @@ class LoanApplicationServiceRolesTest {
 	// ---- The expiry job has no caller (AC-11, D-8) ----
 
 	@Test
-	@DisplayName("TC-11.1 With no signed-in user, the expiry job expires a Draft past its 30 days, with role System")
+	@DisplayName("LP-4 TC-11.1 With no signed-in user, the expiry job expires a Draft past its 30 days, with role System")
 	void expiryJobExpiresWithoutACaller() {
 		Instant cutoff = NOW.minus(Duration.ofDays(30));
 		LoanApplication draft = withId(new LoanApplication("Ada King", "ada@example.com", new BigDecimal("25000.00"),

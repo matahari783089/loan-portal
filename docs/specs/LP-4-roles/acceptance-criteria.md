@@ -137,7 +137,8 @@ Part 2:
 - Field-level change history: LP-4 part 3 (Day 17).
 - A lending officer seeing only their own applications: a later LP-4 part, not yet planned (the user's decision on
   22 Dec 2026: roles only for now).
-- Applicants signing in: not planned; lending officers act for them.
+- Applicants signing in: postponed until after the MVP ([backlog](../../backlog.md#post-mvp)); until then, lending
+  officers act for them.
 - Security events as structured JSON for the SOC ([security-operations.md](../../security-operations.md)): Day 22.
 - Rate limiting: not planned in loan-portal (a gateway's job); `architecture.md` is updated to say so.
 - Retention periods: audit events are kept, with no deletion, until Day 24 decides a period with tamper-proof logs

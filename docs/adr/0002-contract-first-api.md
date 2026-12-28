@@ -43,5 +43,9 @@ Added 15 Dec 2026 (CHG-16):
   [release notes](https://github.com/OpenAPITools/openapi-generator/releases) still list 3.1 fixes (7.27.0: an OAS 3.1
   typed map read as a free-form object). Check the generated code when using a 3.1-only feature, and on every
   generator upgrade, together with the `@MultipleOf` template override.
+  *Added on 28 Dec 2026, correcting the first sentence:* the support is documented, as beta: the generator's
+  [README](https://github.com/OpenAPITools/openapi-generator#11---compatibility) lists "3.1 (beta support)".
+  `api.yml` therefore moved to 3.0 the same day: [ADR 0011](0011-openapi-3-0.md) supersedes "(OpenAPI 3.1)" in the
+  decision above.
 - **The contract describes requests better than responses.** Responses aren't checked against `api.yml` at runtime
   until LP-16's conformance tests.

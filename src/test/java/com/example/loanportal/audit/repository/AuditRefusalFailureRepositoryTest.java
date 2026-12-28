@@ -60,7 +60,7 @@ class AuditRefusalFailureRepositoryTest {
 	private DataSource dataSource;
 
 	@Test
-	@DisplayName("TC-23.3 With audit_event missing, a refusal doesn't throw and is logged at ERROR with its type, method and path")
+	@DisplayName("LP-4 TC-23.3 With audit_event missing, a refusal doesn't throw and is logged at ERROR with its type, method and path")
 	void failedRefusalInsertDoesNotThrow(CapturedOutput output) {
 		JdbcClient jdbc = JdbcClient.create(this.dataSource);
 		jdbc.sql("ALTER TABLE audit_event RENAME TO audit_event_tc_23_3").update();

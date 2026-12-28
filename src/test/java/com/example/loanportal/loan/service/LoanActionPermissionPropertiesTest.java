@@ -66,7 +66,7 @@ class LoanActionPermissionPropertiesTest {
 	private static final Map<Set<LoanAction>, Set<UserRole>> MAY_PERFORM = Map.of(APPLICANT_ACTIONS,
 			EnumSet.of(UserRole.LENDING_OFFICER), ASSESSOR_ACTIONS, EnumSet.of(UserRole.ASSESSOR, UserRole.MANAGER));
 
-	@ParameterizedTest(name = "P-2 {0} with roles {1}")
+	@ParameterizedTest(name = "LP-4 P-2 {0} with roles {1}")
 	@MethodSource("everyActionAndRoleSet")
 	void performedExactlyWhenTheRolesCoverTheActionsRole(LoanAction action, Set<UserRole> roles) {
 		LoanApplicationRepository repository = mock(LoanApplicationRepository.class);

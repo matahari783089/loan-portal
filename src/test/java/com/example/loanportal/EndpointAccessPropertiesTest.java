@@ -100,7 +100,7 @@ class EndpointAccessPropertiesTest {
 	}
 
 	@Test
-	@DisplayName("P-1 Every endpoint lets a request through exactly when it is public or a role allows it; else 401 or 403")
+	@DisplayName("LP-4 P-1 Every endpoint lets a request through exactly when it is public or a role allows it; else 401 or 403")
 	void everyEndpointAgainstEveryRoleSet() throws Exception {
 		List<String> failures = new ArrayList<>();
 		for (Caller caller : callers()) {

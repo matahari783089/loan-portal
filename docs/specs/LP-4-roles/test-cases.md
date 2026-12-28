@@ -1,6 +1,6 @@
 # LP-4 Users and roles, parts 1 and 2: test cases
 
-Each test case names its acceptance criterion; a test's display name starts with its TC ID. Status: see
+Each test case names its acceptance criterion; a test's display name starts with its feature and TC ID. Status: see
 [acceptance-criteria.md](acceptance-criteria.md).
 
 Tokens in the tests are made by the test, never by Keycloak: through Spring Security's test support where only the

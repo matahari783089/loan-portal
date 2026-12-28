@@ -43,7 +43,7 @@ class ApplicationExpiryJobTest {
 	}
 
 	@Test
-	@DisplayName("TC-28.1 The job searches for Drafts and Withdrawn applications last changed 30 days or more ago")
+	@DisplayName("LP-2 TC-28.1 The job searches for Drafts and Withdrawn applications last changed 30 days or more ago")
 	void searchesWithTheCutoffFromItsSetting() {
 		given(this.repository.findIdsDueToExpire(Set.of(LoanStatus.DRAFT, LoanStatus.WITHDRAWN), CUTOFF))
 			.willReturn(List.of(7L));

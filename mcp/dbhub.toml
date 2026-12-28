@@ -1,0 +1,28 @@
+# DBHub, the MCP server through which AI agents read the local database (ADR 0010). The limits here are a second
+# layer: what it can really do is decided by its user, loanportal_reader, which can only read.
+
+[[sources]]
+id = "loanportal"
+type = "postgres"
+host = "postgres"
+port = 5432
+database = "loanportal"
+user = "loanportal_reader"
+password = "${POSTGRES_READER_PASSWORD}"
+sslmode = "disable" # inside compose's own network
+lazy = true         # connect at the first query, so a stopped database doesn't stop the server
+query_timeout = 15  # seconds
+
+[[tools]]
+name = "execute_sql"
+source = "loanportal"
+readonly = true
+max_rows = 200
+
+[[tools]]
+name = "search_objects"
+source = "loanportal"
+
+[[tools]]
+name = "explain_sql"
+source = "loanportal"

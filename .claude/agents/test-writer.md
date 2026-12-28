@@ -41,8 +41,9 @@ Follow `tests-from-acceptance-criteria` (steps 2, 5 and 6) and `AGENTS.md`'s "Te
    `@MockitoBean` for HTTP, Mockito for the service, `@DataJpaTest` with Testcontainers PostgreSQL for queries,
    plain tests for mappers, plain JUnit for properties (boundary values plus a few hundred inputs from a `Random`
    with a fixed seed, or every reachable case when they are finite). No property-testing library.
-3. Each display name starts with its TC or P ID and says the behaviour, e.g.
-   `@DisplayName("TC-4.2 A lending officer can't approve an application")`.
+3. Each display name starts with its feature and TC or P ID and says the behaviour, e.g.
+   `@DisplayName("LP-4 TC-4.2 A lending officer can't approve an application")`.
+   Check the IDs with `jshell -q scripts/check-traceability.jsh`.
 4. Assert the details, not just the status: a problem detail's `type`, `title` and the `detail` naming the field
    and rule; the values in a response body; money with `compareTo` or an explicit scale. Ask of each test: would it
    still pass if the code were wrong? If so, tighten it.

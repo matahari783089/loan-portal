@@ -57,13 +57,13 @@ class LoanPortalApplicationTests {
 	}
 
 	@Test
-	@DisplayName("TC-38.1 The application's clock is in the lender's time zone, Australia/Sydney")
+	@DisplayName("LP-2 TC-38.1 The application's clock is in the lender's time zone, Australia/Sydney")
 	void clockIsInSydneyTime(@Autowired Clock clock) {
 		assertThat(clock.getZone()).isEqualTo(ZoneId.of("Australia/Sydney"));
 	}
 
 	@Test
-	@DisplayName("TC-28.8 The expiry job runs at 03:00 every day, in the lender's time zone")
+	@DisplayName("LP-2 TC-28.8 The expiry job runs at 03:00 every day, in the lender's time zone")
 	void expiryJobRunsAtThreeInTheLendersTimeZone(@Autowired Environment environment) throws Exception {
 		Scheduled scheduled = ApplicationExpiryJob.class.getMethod("run").getAnnotation(Scheduled.class);
 
@@ -72,7 +72,7 @@ class LoanPortalApplicationTests {
 	}
 
 	@Test
-	@DisplayName("TC-5.4 A read-only caller whose list request fails with an unhandled exception gets 500, not 403")
+	@DisplayName("LP-4 TC-5.4 A read-only caller whose list request fails with an unhandled exception gets 500, not 403")
 	void unhandledFailureAfterTheChainLetTheRequestInIs500() {
 		given(this.repository.findInStatuses(any()))
 			.willThrow(new IllegalStateException(FAILURE_MESSAGE));

@@ -354,14 +354,17 @@ Dec 2026, because it needs extra time.
 
 - [ ] **10 min**: Plan
 - [x] **35 min**: `compose.yaml` with PostgreSQL and a Spring profile that uses it. Later days add Artemis, the services and the log vault to the same file. (Done early on Fri 11 Dec, PR #8.)
-- [ ] **35 min**: Connect MCP servers: PostgreSQL (read-only user) and GitHub.
-- [ ] **30 min**: Use them: inspect the schema, and read this week's pull requests and their checks.
-- [ ] **15 min**: Document the servers and their permissions in the README.
-- [ ] **30 min**: Moved from Day 6: `scripts/check-traceability.jsh`, run in CI: fails if a `TC-n.m` or `P-n` in a
+- [x] **35 min**: Connect MCP servers: PostgreSQL (read-only user) and GitHub. (Done: `ec431ba`; both connected in
+  Claude Code on 28 Dec 2026.)
+- [x] **30 min**: Use them: inspect the schema, and read this week's pull requests and their checks. (Done: a query
+  through `loan-portal-db`, the newest pull requests, and PR #51's builds; results in
+  [ADR 0010](adr/0010-read-only-mcp-servers.md).)
+- [x] **15 min**: Document the servers and their permissions in the README. (Done: `ec431ba`, with ADR 0010.)
+- [x] **30 min**: Moved from Day 6: `scripts/check-traceability.jsh`, run in CI: fails if a `TC-n.m` or `P-n` in a
   spec's `test-cases.md` has no test whose display name starts with it, or a test names an ID the spec doesn't have.
-  Spec drift then breaks the build instead of waiting for a review.
-- [ ] **10 min**: Moved from Day 6: `.github/pull_request_template.md`: the kind of change (new feature, behaviour
-  change, fix), spec updated, `CHANGELOG.md`, incident or CHG rows, and tests run in IntelliJ.
+  Spec drift then breaks the build instead of waiting for a review. (Done on 28 Dec 2026, CHG-38.)
+- [x] **10 min**: Moved from Day 6: `.github/pull_request_template.md`: the kind of change (new feature, behaviour
+  change, fix), spec updated, `CHANGELOG.md`, incident or CHG rows, and tests run in IntelliJ. (Done on 28 Dec 2026.)
 - [ ] **10 min**: Log
 
 **Done when:** both servers are connected and documented.
@@ -401,6 +404,17 @@ valuation integration, which is slow and asynchronous, becomes its own service: 
 service publishes events over ActiveMQ Artemis; one repository with a Maven module per service.
 
 - [ ] **10 min**: Plan
+- [ ] **30 min**: Whole-project review 1, before the restructure, while design problems are cheap to fix; its findings
+  feed ADR 0004. In a fresh session with Claude Fable 5.2, a different model from the Opus 5.6 used on Day 9
+  ([models](https://platform.claude.com/docs/en/models/overview), checked 28 Dec 2026; check again on the day). It
+  reports and changes nothing:
+  - design: do `docs/architecture.md`, the ADRs, the specs and the code agree, and which decisions will hurt later;
+  - code: duplication, patterns that differ between features, money, transactions, error handling, weak tests;
+  - defaults nobody chose, like OpenAPI 3.1 (ADR 0011).
+
+  The 30 minutes are for sorting the findings into fix now, later (with a backlog entry) or accept (with the reason).
+  Fixes come on top. This makes the day longer than 3 hours; the review can also be its own sitting between Days 10
+  and 11. (Added on 28 Dec 2026 at your request.)
 - [ ] **30 min**: Ask for 2–3 options and challenge each: how another system keeps an up-to-date copy of the
   applications (REST "changed since", a full XML export, events, or a mix) and what happens when it misses a change;
   where document files live (SeaweedFS is the candidate from 17 Dec); messaging versus REST callbacks for the valuation
@@ -614,6 +628,10 @@ unavailable, and the synthetic files load with their list of known characteristi
   and add an index where a plan shows a scan.
 - [ ] **40 min**: End to end: change an application in the UI, then find the change in "changed since", in the event
   stream, in the next export and in the change history. Fix what breaks; merge.
+- [ ] **30 min**: Whole-project review 2, once the day's work is merged and before the pause, while the code is still
+  fresh: the same scope, model choice and sorting as review 1 on Day 11, plus the front end, the valuation service and
+  the ways in for other systems. Check what became of review 1's findings. Fixes come on top, and the day is longer
+  than 3 hours. (Added on 28 Dec 2026 at your request.)
 - [ ] **10 min**: Log
 
 **Done when:** an outside developer could integrate from the guide alone, and one change is visible through every way
@@ -726,7 +744,8 @@ Run `EXPLAIN ANALYZE` on it and check it uses an index rather than a sort.
 **After Day 26:** the work continues in the other application's private repository, which reads loan-portal's
 data through the ways in from Week 6.
 
-**Changed in the backlog on 17 Dec:**
+**Changed in the backlog on 17 Dec.** On 28 Dec, at your request, everything dropped or deferred here became Post-MVP:
+see the [backlog](backlog.md#post-mvp), and [post-mvp-plan.md](post-mvp-plan.md) for the steps that had been planned.
 - Dropped: LP-5, LP-7, LP-8, LP-9, LP-13, LP-19, LP-27 and the Gradle conversion.
 - Deferred: LP-24 (many lenders) and LP-26 (metering and billing), which belong with a product sold to several lenders.
 - Moved out of loan-portal: LP-12, LP-14 and LP-15. Document upload stays here, as LP-28.
@@ -785,7 +804,8 @@ the day.
 - [ ] Record the rule (the threshold and how to add an exception) in `AGENTS.md`, with a CHG row.
 
 **Added on 28 Dec 2026 at your request, from Day 8, because each needs extra time:**
-- [ ] **45–60 min: feature prefix on test names.** LP-2, LP-3 and LP-4 each number their test cases from `TC-1.1`,
+- [x] **45–60 min: feature prefix on test names** (done on 28 Dec 2026 with Day 9's traceability check, CHG-38; all
+  4237 tests passed in IntelliJ, the same count as before). LP-2, LP-3 and LP-4 each number their test cases from `TC-1.1`,
   so `git grep "TC-14.1" src/test` finds tests of more than one feature. Start every test's display name with its
   feature and ID (`LP-4 TC-14.1 …`, `LP-3 P-2 …`): about 250 names in 25 test classes, through `scripts/edit.jsh`.
   The specs keep their IDs as they are. Update the rule in `AGENTS.md`, the `tests-from-acceptance-criteria` skill,

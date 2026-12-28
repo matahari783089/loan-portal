@@ -139,7 +139,7 @@ class LoanActionRoleAndLimitPropertiesTest {
 
 	// ---- P-3: act() performs an action exactly when the roles and the limit allow it ----
 
-	@ParameterizedTest(name = "P-3 {0} from its status, roles {1}, amount {2}")
+	@ParameterizedTest(name = "LP-4 P-3 {0} from its status, roles {1}, amount {2}")
 	@MethodSource("everyActionRoleSetAndAmount")
 	void actPerformsExactlyWhenTheRolesAndTheLimitAllow(LoanAction action, Set<UserRole> roles, BigDecimal amount) {
 		Mocks mocks = new Mocks();
@@ -188,7 +188,7 @@ class LoanActionRoleAndLimitPropertiesTest {
 
 	// ---- P-4: the actions list is what the status allows and the caller passes act()'s checks for ----
 
-	@ParameterizedTest(name = "P-4 {0}, roles {1}, amount {2}")
+	@ParameterizedTest(name = "LP-4 P-4 {0}, roles {1}, amount {2}")
 	@MethodSource("everyStatusRoleSetAndAmount")
 	void listIsWhatTheStatusAllowsAndTheCallerMayPerform(LoanStatus status, Set<UserRole> roles, BigDecimal amount) {
 		Mocks mocks = new Mocks();

@@ -22,7 +22,7 @@ class ApprovalLimitSettingTest {
 		.withUserConfiguration(ClockConfiguration.class)
 		.withPropertyValues("loanportal.time-zone=Australia/Sydney");
 
-	@ParameterizedTest(name = "TC-14.3 A manager limit of {0} stops the app, naming loanportal.approval.manager-limit")
+	@ParameterizedTest(name = "LP-4 TC-14.3 A manager limit of {0} stops the app, naming loanportal.approval.manager-limit")
 	@ValueSource(strings = { "0", "-1", "100.001" })
 	void invalidLimitStopsTheApp(String limit) {
 		this.runner.withPropertyValues("loanportal.approval.manager-limit=" + limit).run(context -> {
@@ -36,7 +36,7 @@ class ApprovalLimitSettingTest {
 	}
 
 	@Test
-	@DisplayName("TC-14.3 The default manager limit, 250000.00, starts the app with that limit")
+	@DisplayName("LP-4 TC-14.3 The default manager limit, 250000.00, starts the app with that limit")
 	void defaultLimitStarts() {
 		this.runner.withPropertyValues("loanportal.approval.manager-limit=250000.00").run(context -> {
 			assertThat(context).hasNotFailed();

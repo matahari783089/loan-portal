@@ -86,7 +86,7 @@ class RepaymentCalculatorPropertiesTest {
 		return BigDecimal.valueOf(1 + random.nextLong(upperCents), 2);
 	}
 
-	@ParameterizedTest(name = "P-1 has 2 decimal places and is more than $0.00, or is too small: {0}")
+	@ParameterizedTest(name = "LP-3 P-1 has 2 decimal places and is more than $0.00, or is too small: {0}")
 	@MethodSource("inputs")
 	void repaymentHasTwoDecimalPlacesAndIsPositive(Input input) {
 		BigDecimal monthly;
@@ -100,7 +100,7 @@ class RepaymentCalculatorPropertiesTest {
 		assertThat(monthly.signum()).as("sign of %s", monthly).isPositive();
 	}
 
-	@ParameterizedTest(name = "P-2 a larger amount never gives a smaller repayment: {0}")
+	@ParameterizedTest(name = "LP-3 P-2 a larger amount never gives a smaller repayment: {0}")
 	@MethodSource("inputs")
 	void largerAmountNeverGivesSmallerRepayment(Input input) {
 		BigDecimal monthly = monthlyOrRejected(input);
@@ -111,7 +111,7 @@ class RepaymentCalculatorPropertiesTest {
 		}
 	}
 
-	@ParameterizedTest(name = "P-3 a higher rate never gives a smaller repayment: {0}")
+	@ParameterizedTest(name = "LP-3 P-3 a higher rate never gives a smaller repayment: {0}")
 	@MethodSource("inputs")
 	void higherRateNeverGivesSmallerRepayment(Input input) {
 		BigDecimal monthly = monthlyOrRejected(input);
@@ -122,7 +122,7 @@ class RepaymentCalculatorPropertiesTest {
 		assertThat(monthlyOrRejected(zeroRate)).as(zeroRate.toString()).isLessThanOrEqualTo(monthly);
 	}
 
-	@ParameterizedTest(name = "P-4 a longer term never gives a larger repayment: {0}")
+	@ParameterizedTest(name = "LP-3 P-4 a longer term never gives a larger repayment: {0}")
 	@MethodSource("inputs")
 	void longerTermNeverGivesLargerRepayment(Input input) {
 		BigDecimal monthly = monthlyOrRejected(input);
@@ -132,7 +132,7 @@ class RepaymentCalculatorPropertiesTest {
 		}
 	}
 
-	@ParameterizedTest(name = "P-5 at 0%, repayment × term is within half a cent × term of the amount: {0}")
+	@ParameterizedTest(name = "LP-3 P-5 at 0%, repayment × term is within half a cent × term of the amount: {0}")
 	@MethodSource("inputs")
 	void zeroRateRepaymentsAddUpToTheAmountWithinRounding(Input input) {
 		Input zeroRate = new Input(input.amount(), ZERO_RATE, input.termMonths());

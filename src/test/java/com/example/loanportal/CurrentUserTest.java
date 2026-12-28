@@ -28,7 +28,7 @@ class CurrentUserTest {
 	}
 
 	@Test
-	@DisplayName("TC-10.4 A signed-in token with ROLE_ASSESSOR and ROLE_offline_access gives exactly ASSESSOR")
+	@DisplayName("LP-4 TC-10.4 A signed-in token with ROLE_ASSESSOR and ROLE_offline_access gives exactly ASSESSOR")
 	void signedInRolesAreTheFour() {
 		Jwt jwt = Jwt.withTokenValue("test-token").header("alg", "RS256").subject("test-user").build();
 		SecurityContextHolder.getContext()
@@ -39,7 +39,7 @@ class CurrentUserTest {
 	}
 
 	@Test
-	@DisplayName("TC-10.4 With nobody signed in, the roles are empty")
+	@DisplayName("LP-4 TC-10.4 With nobody signed in, the roles are empty")
 	void nobodySignedInHasNoRoles() {
 		SecurityContextHolder.clearContext();
 

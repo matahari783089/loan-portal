@@ -53,28 +53,28 @@ class LoanWorkflowTest {
 	// ---- Moving an application (AC-5 to AC-17) ----
 
 	@Test
-	@DisplayName("TC-5.1 SUBMIT moves a Draft to Submitted")
+	@DisplayName("LP-2 TC-5.1 SUBMIT moves a Draft to Submitted")
 	void submit() {
 		assertChange(this.workflow.decide(state(LoanStatus.DRAFT), request(SUBMIT)), LoanStatus.DRAFT,
 				LoanStatus.SUBMITTED, ActorRole.APPLICANT);
 	}
 
 	@Test
-	@DisplayName("TC-6.1 START_ASSESSMENT moves a Submitted application to In assessment")
+	@DisplayName("LP-2 TC-6.1 START_ASSESSMENT moves a Submitted application to In assessment")
 	void startAssessment() {
 		assertChange(this.workflow.decide(state(LoanStatus.SUBMITTED), request(START_ASSESSMENT)),
 				LoanStatus.SUBMITTED, LoanStatus.IN_ASSESSMENT, ActorRole.ASSESSOR);
 	}
 
 	@Test
-	@DisplayName("TC-7.1 APPROVE with no conditions moves an application in assessment to Credit approved")
+	@DisplayName("LP-2 TC-7.1 APPROVE with no conditions moves an application in assessment to Credit approved")
 	void approveWithoutConditions() {
 		assertChange(this.workflow.decide(state(LoanStatus.IN_ASSESSMENT), request(APPROVE)),
 				LoanStatus.IN_ASSESSMENT, LoanStatus.CREDIT_APPROVED, ActorRole.ASSESSOR);
 	}
 
 	@Test
-	@DisplayName("TC-7.2 APPROVE with a condition that is met moves the application to Credit approved")
+	@DisplayName("LP-2 TC-7.2 APPROVE with a condition that is met moves the application to Credit approved")
 	void approveWithMetCondition() {
 		LoanWorkflow withCondition = workflowWith(new TestCondition(APPROVE, "credit check", true));
 
@@ -83,7 +83,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-8.1 APPROVE with two unmet conditions is rejected, naming both and why")
+	@DisplayName("LP-2 TC-8.1 APPROVE with two unmet conditions is rejected, naming both and why")
 	void approveWithUnmetConditions() {
 		LoanWorkflow withConditions = workflowWith(new TestCondition(APPROVE, "credit check", false),
 				new TestCondition(APPROVE, "affordability", false), new TestCondition(DECLINE, "unrelated", false));
@@ -99,7 +99,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-9.1 DECLINE with a reason moves an application in assessment to Declined")
+	@DisplayName("LP-2 TC-9.1 DECLINE with a reason moves an application in assessment to Declined")
 	void decline() {
 		assertChange(
 				this.workflow.decide(state(LoanStatus.IN_ASSESSMENT),
@@ -108,21 +108,21 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-10.1 SEND_CONTRACT moves a Credit approved application to Contract sent")
+	@DisplayName("LP-2 TC-10.1 SEND_CONTRACT moves a Credit approved application to Contract sent")
 	void sendContract() {
 		assertChange(this.workflow.decide(state(LoanStatus.CREDIT_APPROVED), request(SEND_CONTRACT)),
 				LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT, ActorRole.ASSESSOR);
 	}
 
 	@Test
-	@DisplayName("TC-11.1 RECORD_SIGNATURE with its evidence moves the application to Contract signed")
+	@DisplayName("LP-2 TC-11.1 RECORD_SIGNATURE with its evidence moves the application to Contract signed")
 	void recordSignature() {
 		assertChange(this.workflow.decide(contractSent(), signature(LocalDate.of(2026, 12, 12), "CT-1001")),
 				LoanStatus.CONTRACT_SENT, LoanStatus.CONTRACT_SIGNED, ActorRole.ASSESSOR);
 	}
 
 	@Test
-	@DisplayName("TC-12.1 RECORD_CONTRACT_NOT_SIGNED moves the application back to Credit approved")
+	@DisplayName("LP-2 TC-12.1 RECORD_CONTRACT_NOT_SIGNED moves the application back to Credit approved")
 	void recordContractNotSigned() {
 		assertChange(
 				this.workflow.decide(contractSent(),
@@ -130,7 +130,7 @@ class LoanWorkflowTest {
 				LoanStatus.CONTRACT_SENT, LoanStatus.CREDIT_APPROVED, ActorRole.ASSESSOR);
 	}
 
-	@ParameterizedTest(name = "TC-13.1 PUT_ON_HOLD from {0}")
+	@ParameterizedTest(name = "LP-2 TC-13.1 PUT_ON_HOLD from {0}")
 	@EnumSource(names = { "SUBMITTED", "IN_ASSESSMENT", "CREDIT_APPROVED", "CONTRACT_SENT", "CONTRACT_SIGNED" })
 	void putOnHold(LoanStatus status) {
 		assertChange(this.workflow.decide(state(status), request(PUT_ON_HOLD, ReasonCode.FRAUD_REVIEW, null)), status,
@@ -138,14 +138,14 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-13.2 PUT_ON_HOLD on a Draft is not allowed")
+	@DisplayName("LP-2 TC-13.2 PUT_ON_HOLD on a Draft is not allowed")
 	void putDraftOnHold() {
 		assertThatThrownBy(
 				() -> this.workflow.decide(state(LoanStatus.DRAFT), request(PUT_ON_HOLD, ReasonCode.FRAUD_REVIEW, null)))
 			.isInstanceOf(ActionNotAllowedException.class);
 	}
 
-	@ParameterizedTest(name = "TC-14.1 RELEASE_HOLD returns to {0}")
+	@ParameterizedTest(name = "LP-2 TC-14.1 RELEASE_HOLD returns to {0}")
 	@EnumSource(names = { "SUBMITTED", "IN_ASSESSMENT", "CREDIT_APPROVED", "CONTRACT_SENT", "CONTRACT_SIGNED" })
 	void releaseHold(LoanStatus before) {
 		WorkflowState onHold = new WorkflowState(application(LoanStatus.ON_HOLD), PUT_ON_HOLD, before,
@@ -156,7 +156,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-14.2 On hold, only RELEASE_HOLD and WITHDRAW are available")
+	@DisplayName("LP-2 TC-14.2 On hold, only RELEASE_HOLD and WITHDRAW are available")
 	void onlyReleaseOrWithdrawOnHold() {
 		WorkflowState onHold = new WorkflowState(application(LoanStatus.ON_HOLD), PUT_ON_HOLD,
 				LoanStatus.IN_ASSESSMENT, null, false);
@@ -167,13 +167,13 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-15.1 RECORD_SETTLEMENT moves a Contract signed application to Settled")
+	@DisplayName("LP-2 TC-15.1 RECORD_SETTLEMENT moves a Contract signed application to Settled")
 	void recordSettlement() {
 		assertChange(this.workflow.decide(state(LoanStatus.CONTRACT_SIGNED), request(RECORD_SETTLEMENT)),
 				LoanStatus.CONTRACT_SIGNED, LoanStatus.SETTLED, ActorRole.ASSESSOR);
 	}
 
-	@ParameterizedTest(name = "TC-16.1 WITHDRAW with no reason from {0}")
+	@ParameterizedTest(name = "LP-2 TC-16.1 WITHDRAW with no reason from {0}")
 	@EnumSource(names = { "SETTLED", "DECLINED", "WITHDRAWN", "EXPIRED" }, mode = EnumSource.Mode.EXCLUDE)
 	void withdraw(LoanStatus status) {
 		WorkflowState state = (status == LoanStatus.ON_HOLD) ? new WorkflowState(application(status), PUT_ON_HOLD,
@@ -184,21 +184,21 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-16.2 WITHDRAW with a reason code moves a Draft to Withdrawn")
+	@DisplayName("LP-2 TC-16.2 WITHDRAW with a reason code moves a Draft to Withdrawn")
 	void withdrawWithReason() {
 		assertChange(this.workflow.decide(state(LoanStatus.DRAFT), request(WITHDRAW, ReasonCode.ANOTHER_LENDER, null)),
 				LoanStatus.DRAFT, LoanStatus.WITHDRAWN, ActorRole.APPLICANT);
 	}
 
 	@Test
-	@DisplayName("TC-17.1 REINSTATE expires a Withdrawn application that was submitted; the caller makes the Draft")
+	@DisplayName("LP-2 TC-17.1 REINSTATE expires a Withdrawn application that was submitted; the caller makes the Draft")
 	void reinstate() {
 		assertChange(this.workflow.decide(withdrawn(true), request(REINSTATE)), LoanStatus.WITHDRAWN,
 				LoanStatus.EXPIRED, ActorRole.APPLICANT);
 	}
 
 	@Test
-	@DisplayName("TC-17.2 REINSTATE of a Declined application is not allowed")
+	@DisplayName("LP-2 TC-17.2 REINSTATE of a Declined application is not allowed")
 	void reinstateDeclined() {
 		WorkflowState declined = new WorkflowState(application(LoanStatus.DECLINED), DECLINE, null, null, true);
 
@@ -207,7 +207,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-17.3 REINSTATE of an application the expiry job expired is not allowed")
+	@DisplayName("LP-2 TC-17.3 REINSTATE of an application the expiry job expired is not allowed")
 	void reinstateExpired() {
 		WorkflowState expired = new WorkflowState(application(LoanStatus.EXPIRED), EXPIRE, null, null, true);
 
@@ -218,7 +218,7 @@ class LoanWorkflowTest {
 	// ---- Rules for every action (AC-18 to AC-24) ----
 
 	@Test
-	@DisplayName("TC-18.1 A disallowed action is rejected, naming the action, status and available actions")
+	@DisplayName("LP-2 TC-18.1 A disallowed action is rejected, naming the action, status and available actions")
 	void actionNotAllowed() {
 		assertThatThrownBy(() -> this.workflow.decide(state(LoanStatus.DRAFT), request(APPROVE)))
 			.isInstanceOfSatisfying(ActionNotAllowedException.class, ex -> {
@@ -229,7 +229,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-18.2 APPROVE after the contract wasn't signed is not a repeat, so it is rejected")
+	@DisplayName("LP-2 TC-18.2 APPROVE after the contract wasn't signed is not a repeat, so it is rejected")
 	void approveAfterContractNotSignedIsNotARepeat() {
 		WorkflowState state = new WorkflowState(application(LoanStatus.CREDIT_APPROVED), RECORD_CONTRACT_NOT_SIGNED,
 				null, CONTRACT_SENT_ON, false);
@@ -239,7 +239,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-19.1 APPROVE repeated on a Credit approved application changes nothing (W-6)")
+	@DisplayName("LP-2 TC-19.1 APPROVE repeated on a Credit approved application changes nothing (W-6)")
 	void repeatedApprove() {
 		WorkflowState approved = new WorkflowState(application(LoanStatus.CREDIT_APPROVED), APPROVE, null, null,
 				false);
@@ -248,20 +248,20 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-19.2 WITHDRAW repeated on a Withdrawn application changes nothing")
+	@DisplayName("LP-2 TC-19.2 WITHDRAW repeated on a Withdrawn application changes nothing")
 	void repeatedWithdraw() {
 		assertRepeat(this.workflow.decide(withdrawn(false), request(WITHDRAW)), LoanStatus.WITHDRAWN);
 	}
 
 	@Test
-	@DisplayName("TC-19.3 REINSTATE repeated on the application it expired changes nothing")
+	@DisplayName("LP-2 TC-19.3 REINSTATE repeated on the application it expired changes nothing")
 	void repeatedReinstate() {
 		WorkflowState reinstated = new WorkflowState(application(LoanStatus.EXPIRED), REINSTATE, null, null, true);
 
 		assertRepeat(this.workflow.decide(reinstated, request(REINSTATE)), LoanStatus.EXPIRED);
 	}
 
-	@ParameterizedTest(name = "TC-20.1 no action changes a {0} application")
+	@ParameterizedTest(name = "LP-2 TC-20.1 no action changes a {0} application")
 	@EnumSource(names = { "SETTLED", "DECLINED", "EXPIRED" })
 	void finalStatusNeverChanges(LoanStatus status) {
 		LoanAction madeIt = switch (status) {
@@ -282,7 +282,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-22.1 A Draft lists SUBMIT and WITHDRAW with their roles and reason codes")
+	@DisplayName("LP-2 TC-22.1 A Draft lists SUBMIT and WITHDRAW with their roles and reason codes")
 	void draftOptions() {
 		assertThat(this.workflow.options(state(LoanStatus.DRAFT))).containsExactly(
 				new ActionOption(SUBMIT, ActorRole.APPLICANT, List.of(), false, List.of(), true),
@@ -292,7 +292,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-22.2 An action with an unmet condition is listed as not available, with the condition and why")
+	@DisplayName("LP-2 TC-22.2 An action with an unmet condition is listed as not available, with the condition and why")
 	void optionWithUnmetCondition() {
 		LoanWorkflow withCondition = workflowWith(new TestCondition(APPROVE, "credit check", false));
 
@@ -308,7 +308,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-22.3 A Settled application lists no actions")
+	@DisplayName("LP-2 TC-22.3 A Settled application lists no actions")
 	void settledOptions() {
 		WorkflowState settled = new WorkflowState(application(LoanStatus.SETTLED), RECORD_SETTLEMENT, null,
 				CONTRACT_SENT_ON, false);
@@ -317,14 +317,14 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-23.1 DECLINE without a reason code is rejected, naming reasonCode")
+	@DisplayName("LP-2 TC-23.1 DECLINE without a reason code is rejected, naming reasonCode")
 	void declineWithoutReason() {
 		assertInvalid(state(LoanStatus.IN_ASSESSMENT), request(DECLINE), "reasonCode",
 				"Invalid action: reasonCode is required for DECLINE");
 	}
 
 	@Test
-	@DisplayName("TC-23.2 DECLINE with a code it doesn't accept is rejected, naming the codes it accepts")
+	@DisplayName("LP-2 TC-23.2 DECLINE with a code it doesn't accept is rejected, naming the codes it accepts")
 	void declineWithWrongCode() {
 		assertInvalid(state(LoanStatus.IN_ASSESSMENT), request(DECLINE, ReasonCode.BORROWER_DECLINED, null),
 				"reasonCode", "Invalid action: reasonCode must be one of CREDIT_HISTORY, AFFORDABILITY, SECURITY_VALUE, "
@@ -332,14 +332,14 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-23.3 DECLINE with OTHER and no text is rejected, naming reasonText")
+	@DisplayName("LP-2 TC-23.3 DECLINE with OTHER and no text is rejected, naming reasonText")
 	void otherWithoutText() {
 		assertInvalid(state(LoanStatus.IN_ASSESSMENT), request(DECLINE, ReasonCode.OTHER, " "), "reasonText",
 				"Invalid action: reasonText is required when reasonCode is OTHER");
 	}
 
 	@Test
-	@DisplayName("TC-23.4 DECLINE with 501 characters of text is rejected, naming the 500 limit")
+	@DisplayName("LP-2 TC-23.4 DECLINE with 501 characters of text is rejected, naming the 500 limit")
 	void textTooLong() {
 		assertInvalid(state(LoanStatus.IN_ASSESSMENT), request(DECLINE, ReasonCode.AFFORDABILITY, "x".repeat(501)),
 				"reasonText", "Invalid action: reasonText must be at most 500 characters");
@@ -350,21 +350,21 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-23.5 SUBMIT with a reason code is rejected, naming reasonCode")
+	@DisplayName("LP-2 TC-23.5 SUBMIT with a reason code is rejected, naming reasonCode")
 	void submitWithReason() {
 		assertInvalid(state(LoanStatus.DRAFT), request(SUBMIT, ReasonCode.OTHER, "why"), "reasonCode",
 				"Invalid action: reasonCode is not accepted for SUBMIT");
 	}
 
 	@Test
-	@DisplayName("TC-24.1 RECORD_SIGNATURE without a document reference is rejected, naming documentReference")
+	@DisplayName("LP-2 TC-24.1 RECORD_SIGNATURE without a document reference is rejected, naming documentReference")
 	void signatureWithoutReference() {
 		assertInvalid(contractSent(), signature(LocalDate.of(2026, 12, 12), null), "documentReference",
 				"Invalid action: documentReference is required for RECORD_SIGNATURE");
 	}
 
 	@Test
-	@DisplayName("TC-24.2 RECORD_SIGNATURE dated tomorrow is rejected as in the future")
+	@DisplayName("LP-2 TC-24.2 RECORD_SIGNATURE dated tomorrow is rejected as in the future")
 	void signatureInTheFuture() {
 		assertInvalid(contractSent(), signature(LocalDate.of(2026, 12, 16), "CT-1001"), "signedOn",
 				"Invalid action: signedOn must not be in the future");
@@ -374,14 +374,14 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-24.3 RECORD_SIGNATURE dated before the contract was sent is rejected")
+	@DisplayName("LP-2 TC-24.3 RECORD_SIGNATURE dated before the contract was sent is rejected")
 	void signatureBeforeContractSent() {
 		assertInvalid(contractSent(), signature(LocalDate.of(2026, 12, 9), "CT-1001"), "signedOn",
 				"Invalid action: signedOn must not be before the contract was sent on 2026-12-10");
 	}
 
 	@Test
-	@DisplayName("TC-38.2 A signature dated today is accepted before 11:00 Sydney time, while UTC is still yesterday")
+	@DisplayName("LP-2 TC-38.2 A signature dated today is accepted before 11:00 Sydney time, while UTC is still yesterday")
 	void signatureDatedTodayInSydneyBeforeElevenIsAccepted() {
 		// 22 Dec 09:30 in Sydney is 21 Dec 22:30 UTC (INC-37).
 		Clock sydney = Clock.fixed(Instant.parse("2026-12-21T22:30:00Z"), ZoneId.of("Australia/Sydney"));
@@ -396,7 +396,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-24.4 APPROVE with a signing date is rejected, naming signedOn")
+	@DisplayName("LP-2 TC-24.4 APPROVE with a signing date is rejected, naming signedOn")
 	void approveWithSignedOn() {
 		assertInvalid(state(LoanStatus.IN_ASSESSMENT),
 				new ActionRequest(APPROVE, null, null, LocalDate.of(2026, 12, 12), null), "signedOn",
@@ -406,7 +406,7 @@ class LoanWorkflowTest {
 	// ---- Expiring and reinstating (AC-28, AC-30); the expiry job itself is task 2b ----
 
 	@Test
-	@DisplayName("TC-28.4 EXPIRE moves a Draft to Expired with the System role, and is never listed for users")
+	@DisplayName("LP-2 TC-28.4 EXPIRE moves a Draft to Expired with the System role, and is never listed for users")
 	void expireDraft() {
 		assertChange(this.workflow.decide(state(LoanStatus.DRAFT), request(EXPIRE)), LoanStatus.DRAFT,
 				LoanStatus.EXPIRED, ActorRole.SYSTEM);
@@ -415,7 +415,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-28.7 EXPIRE moves a Withdrawn application to Expired with the System role, and is never listed")
+	@DisplayName("LP-2 TC-28.7 EXPIRE moves a Withdrawn application to Expired with the System role, and is never listed")
 	void expireWithdrawn() {
 		assertChange(this.workflow.decide(withdrawn(true), request(EXPIRE)), LoanStatus.WITHDRAWN, LoanStatus.EXPIRED,
 				ActorRole.SYSTEM);
@@ -423,7 +423,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-30.1 REINSTATE of an application that was never submitted is rejected, naming the condition")
+	@DisplayName("LP-2 TC-30.1 REINSTATE of an application that was never submitted is rejected, naming the condition")
 	void reinstateNeverSubmitted() {
 		assertThatThrownBy(() -> this.workflow.decide(withdrawn(false), request(REINSTATE)))
 			.isInstanceOfSatisfying(ConditionsNotMetException.class, ex -> assertThat(ex.getBody().getDetail())
@@ -432,7 +432,7 @@ class LoanWorkflowTest {
 	}
 
 	@Test
-	@DisplayName("TC-30.2 A Withdrawn application that was never submitted lists REINSTATE as not available, and why")
+	@DisplayName("LP-2 TC-30.2 A Withdrawn application that was never submitted lists REINSTATE as not available, and why")
 	void reinstateNeverSubmittedOptions() {
 		assertThat(this.workflow.options(withdrawn(false))).containsExactly(new ActionOption(REINSTATE,
 				ActorRole.APPLICANT, List.of(), false,

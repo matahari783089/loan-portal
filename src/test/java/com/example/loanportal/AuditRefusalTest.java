@@ -79,7 +79,7 @@ class AuditRefusalTest {
 	// ---- The approval limit's 403 (AC-14) ----
 
 	@Test
-	@DisplayName("TC-14.1 W-14 An assessor's APPROVE above the limit is a 403 problem detail with W-14's detail")
+	@DisplayName("LP-4 TC-14.1 W-14 An assessor's APPROVE above the limit is a 403 problem detail with W-14's detail")
 	void approvalAboveTheLimitIsForbidden() throws Exception {
 		given(this.service.perform(eq(1L), any())).willThrow(new ApprovalLimitException(new BigDecimal("250000.00")));
 
@@ -98,7 +98,7 @@ class AuditRefusalTest {
 	// ---- ACCESS_DENIED (AC-20) ----
 
 	@Test
-	@DisplayName("TC-20.1 An assessor's create, refused by the Access table, writes one ACCESS_DENIED event")
+	@DisplayName("LP-4 TC-20.1 An assessor's create, refused by the Access table, writes one ACCESS_DENIED event")
 	void accessTableRefusalIsAudited() throws Exception {
 		this.mvc
 			.perform(post("/api/loanApplications").with(caller("assessor", UserRole.ASSESSOR))
@@ -114,7 +114,7 @@ class AuditRefusalTest {
 	}
 
 	@Test
-	@DisplayName("TC-20.2 W-7 A lending officer's APPROVE, refused by the action's role, writes one ACCESS_DENIED event with its detail")
+	@DisplayName("LP-4 TC-20.2 W-7 A lending officer's APPROVE, refused by the action's role, writes one ACCESS_DENIED event with its detail")
 	void actionRoleRefusalIsAudited() throws Exception {
 		given(this.service.perform(eq(1L), any()))
 			.willThrow(new ActionNotPermittedException(com.example.loanportal.loan.entity.LoanAction.APPROVE));
@@ -138,7 +138,7 @@ class AuditRefusalTest {
 	}
 
 	@Test
-	@DisplayName("TC-20.3 W-14 An assessor's APPROVE above the limit writes one ACCESS_DENIED event with W-14's reason")
+	@DisplayName("LP-4 TC-20.3 W-14 An assessor's APPROVE above the limit writes one ACCESS_DENIED event with W-14's reason")
 	void approvalLimitRefusalIsAudited() throws Exception {
 		given(this.service.perform(eq(1L), any())).willThrow(new ApprovalLimitException(new BigDecimal("250000.00")));
 
@@ -157,7 +157,7 @@ class AuditRefusalTest {
 	// ---- TOKEN_REJECTED (AC-21) ----
 
 	@Test
-	@DisplayName("TC-21.1 W-18 The token x.y.z is a 401 and writes one TOKEN_REJECTED event: GET, the path, no username, nothing of the token")
+	@DisplayName("LP-4 TC-21.1 W-18 The token x.y.z is a 401 and writes one TOKEN_REJECTED event: GET, the path, no username, nothing of the token")
 	void rejectedTokenIsAudited() throws Exception {
 		this.mvc.perform(get("/api/loanApplications").header(HttpHeaders.AUTHORIZATION, "Bearer x.y.z"))
 			.andExpect(status().isUnauthorized())
@@ -184,7 +184,7 @@ class AuditRefusalTest {
 	// ---- No token, no event (AC-22) ----
 
 	@Test
-	@DisplayName("TC-22.1 W-19 The list without a token is a 401 and the public estimate a 200; neither writes an event")
+	@DisplayName("LP-4 TC-22.1 W-19 The list without a token is a 401 and the public estimate a 200; neither writes an event")
 	void requestsWithoutATokenAreNotAudited() throws Exception {
 		this.mvc.perform(get("/api/loanApplications"))
 			.andExpect(status().isUnauthorized())

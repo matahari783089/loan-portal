@@ -117,7 +117,7 @@ class StatusChangeAuditRepositoryTest {
 	// ---- Who made the change (AC-16, AC-17) ----
 
 	@Test
-	@DisplayName("TC-16.1 An officer's create and SUBMIT both store changedBy officer")
+	@DisplayName("LP-4 TC-16.1 An officer's create and SUBMIT both store changedBy officer")
 	void createAndSubmitRecordTheUsername() {
 		signIn("officer", UserRole.LENDING_OFFICER);
 
@@ -129,7 +129,7 @@ class StatusChangeAuditRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-17.1 W-20 The expiry job's EXPIRE row has no changedBy, and the history leaves it out")
+	@DisplayName("LP-4 TC-17.1 W-20 The expiry job's EXPIRE row has no changedBy, and the history leaves it out")
 	void expiryRecordsNoUsername() {
 		long id = draftLastChanged(NOW.minus(Duration.ofDays(30)));
 
@@ -144,7 +144,7 @@ class StatusChangeAuditRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-17.2 A status change row written before V3, with changed_by empty, is read back without changedBy")
+	@DisplayName("LP-4 TC-17.2 A status change row written before V3, with changed_by empty, is read back without changedBy")
 	void rowFromBeforeV3HasNoChangedBy() {
 		long id = application(LoanStatus.SUBMITTED);
 		insertChange(id, null, "SUBMITTED", "MIGRATED", "APPLICANT", null);
@@ -158,7 +158,7 @@ class StatusChangeAuditRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-17.3 The history gives changedBy officer on the officer's row and leaves it out on the expiry job's")
+	@DisplayName("LP-4 TC-17.3 The history gives changedBy officer on the officer's row and leaves it out on the expiry job's")
 	void historyHasEachRowsUsername() {
 		long id = application(LoanStatus.EXPIRED);
 		insertChange(id, null, "DRAFT", "CREATE", "APPLICANT", "officer");
@@ -169,7 +169,7 @@ class StatusChangeAuditRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-17.4 An officer's created and submitted application's history: LP-2's fields, newest first, each by officer")
+	@DisplayName("LP-4 TC-17.4 An officer's created and submitted application's history: LP-2's fields, newest first, each by officer")
 	void historyOfAnOfficersApplication() {
 		signIn("officer", UserRole.LENDING_OFFICER);
 		long id = createDraft();
@@ -190,7 +190,7 @@ class StatusChangeAuditRepositoryTest {
 	// ---- Status change events (AC-19, D-16) ----
 
 	@Test
-	@DisplayName("TC-19.1 W-15 A manager's APPROVE above the limit writes one STATUS_CHANGE event with the clock's instant")
+	@DisplayName("LP-4 TC-19.1 W-15 A manager's APPROVE above the limit writes one STATUS_CHANGE event with the clock's instant")
 	void approvalWritesAStatusChangeEvent() {
 		long id = inAssessment("250000.01");
 		signIn("manager", UserRole.MANAGER);
@@ -210,7 +210,7 @@ class StatusChangeAuditRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-19.3 An officer's create writes one STATUS_CHANGE event: CREATE, no status before, Draft, officer")
+	@DisplayName("LP-4 TC-19.3 An officer's create writes one STATUS_CHANGE event: CREATE, no status before, Draft, officer")
 	void createWritesAStatusChangeEvent() {
 		signIn("officer", UserRole.LENDING_OFFICER);
 
@@ -228,7 +228,7 @@ class StatusChangeAuditRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-19.4 W-20 The expiry job writes one STATUS_CHANGE event: EXPIRE, Draft, Expired, no username")
+	@DisplayName("LP-4 TC-19.4 W-20 The expiry job writes one STATUS_CHANGE event: EXPIRE, Draft, Expired, no username")
 	void expiryWritesAStatusChangeEventWithoutAUsername() {
 		long id = draftLastChanged(NOW.minus(Duration.ofDays(30)));
 
@@ -252,7 +252,7 @@ class StatusChangeAuditRepositoryTest {
 	 */
 	@Test
 	@Transactional(propagation = Propagation.NOT_SUPPORTED)
-	@DisplayName("TC-20.2 An ACCESS_DENIED event is kept although the request's transaction rolls back")
+	@DisplayName("LP-4 TC-20.2 An ACCESS_DENIED event is kept although the request's transaction rolls back")
 	void refusalOutlivesTheRollback() {
 		String path = "/api/loanApplications/2020/actions";
 
@@ -364,7 +364,7 @@ class StatusChangeAuditRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("TC-24.2 A change to a stored AuditEvent is never written: the row is unchanged after a flush")
+	@DisplayName("LP-4 TC-24.2 A change to a stored AuditEvent is never written: the row is unchanged after a flush")
 	void immutableEventIsNeverUpdated() {
 		signIn("officer", UserRole.LENDING_OFFICER);
 		long id = createDraft();

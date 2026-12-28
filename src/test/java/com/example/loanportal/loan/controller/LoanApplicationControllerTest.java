@@ -48,7 +48,7 @@ class LoanApplicationControllerTest {
 	private LoanApplicationService service;
 
 	@Test
-	@DisplayName("TC-1.1 Creating an application answers 201 with a Draft and its Location")
+	@DisplayName("LP-2 TC-1.1 Creating an application answers 201 with a Draft and its Location")
 	void postCreatesApplicationAndReturnsLocation() throws Exception {
 		given(this.service.create(any())).willReturn(response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.DRAFT));
 
@@ -124,7 +124,7 @@ class LoanApplicationControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-2.1 Changing a Draft answers 200 with the new details")
+	@DisplayName("LP-2 TC-2.1 Changing a Draft answers 200 with the new details")
 	void putUpdatesApplication() throws Exception {
 		given(this.service.update(eq(42L), any()))
 			.willReturn(response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.DRAFT));
@@ -137,8 +137,8 @@ class LoanApplicationControllerTest {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@CsvSource({ "TC-3.1, SUBMITTED", "TC-3.2, DECLINED" })
-	@DisplayName("TC-3.1, TC-3.2 Changing an application that is no longer a Draft is a 409 naming its status")
+	@CsvSource({ "LP-2 TC-3.1, SUBMITTED", "LP-2 TC-3.2, DECLINED" })
+	@DisplayName("LP-2 TC-3.1, TC-3.2 Changing an application that is no longer a Draft is a 409 naming its status")
 	void putOnApplicationThatIsNoLongerADraftReturnsConflict(String testCase, LoanStatus status) throws Exception {
 		given(this.service.update(eq(42L), any())).willThrow(new LoanApplicationNotEditableException(42L, status));
 
@@ -149,7 +149,7 @@ class LoanApplicationControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-4.1 Creating a Draft without email is a 400 naming email")
+	@DisplayName("LP-2 TC-4.1 Creating a Draft without email is a 400 naming email")
 	void postWithoutEmailNamesEmail() throws Exception {
 		this.mvc.perform(post("/api/loanApplications").contentType(MediaType.APPLICATION_JSON).content("""
 				{"applicantName": "Ada King", "amount": 25000.00, "termMonths": 48}
@@ -161,7 +161,7 @@ class LoanApplicationControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-31.2 An Expired application can still be read by its ID")
+	@DisplayName("LP-2 TC-31.2 An Expired application can still be read by its ID")
 	void getReturnsAnExpiredApplication() throws Exception {
 		given(this.service.get(42L))
 			.willReturn(response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.EXPIRED));
@@ -195,7 +195,7 @@ class LoanApplicationControllerTest {
 	}
 
 	@Test
-	@DisplayName("TC-34.4 The list with status=SUBMITTED asks the service for Submitted and answers 200 with its list")
+	@DisplayName("LP-2 TC-34.4 The list with status=SUBMITTED asks the service for Submitted and answers 200 with its list")
 	void listWithStatusPassesItToTheService() throws Exception {
 		given(this.service.listLoanApplications(com.example.loanportal.api.model.LoanStatus.SUBMITTED))
 			.willReturn(List.of(response(42L, "Ada King", com.example.loanportal.api.model.LoanStatus.SUBMITTED)));
@@ -209,8 +209,8 @@ class LoanApplicationControllerTest {
 	}
 
 	@ParameterizedTest(name = "{0} status={1} is a 400 naming status")
-	@CsvSource({ "TC-35.1, APPROVED", "TC-35.2, submitted" })
-	@DisplayName("TC-35.1, TC-35.2 The list with a status that isn't one of the statuses is a 400 naming status")
+	@CsvSource({ "LP-2 TC-35.1, APPROVED", "LP-2 TC-35.2, submitted" })
+	@DisplayName("LP-2 TC-35.1, TC-35.2 The list with a status that isn't one of the statuses is a 400 naming status")
 	void listWithUnknownStatusIsABadRequest(String testCase, String value) throws Exception {
 		this.mvc.perform(get("/api/loanApplications").param("status", value))
 			.andExpect(status().isBadRequest())

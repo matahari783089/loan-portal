@@ -40,3 +40,9 @@ jobs:
       # Testcontainers tests use the Docker engine that ubuntu-latest provides.
       - name: Build and test
         run: ./mvnw -B verify
+
+      # Every built test case in a spec has a test, and every test ID exists in its spec. Runs even when the tests
+      # fail, so that both results show.
+      - name: Check that specs and tests match
+        if: ${{ !cancelled() }}
+        run: jshell -q scripts/check-traceability.jsh

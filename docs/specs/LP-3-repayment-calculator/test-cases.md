@@ -1,7 +1,7 @@
 # LP-3 Repayment calculator: test cases
 
-Each test case names the acceptance criterion it proves, and each test's display name starts with its test case ID
-(e.g. `TC-1.1 …`). Status and phasing: see [acceptance-criteria.md](acceptance-criteria.md).
+Each test case names the acceptance criterion it proves, and each test's display name starts with its feature and
+test case ID (e.g. `LP-3 TC-1.1 …`). Status and phasing: see [acceptance-criteria.md](acceptance-criteria.md).
 
 ## Worked examples
 
@@ -85,7 +85,7 @@ test, such as the `@MultipleOf` validator.
 | TC-16.1 | AC-16 | calc, web | 1.00 at 0% over 360 (was TC-6.4)                                       | 400, detail says too small for the term                                                               |
 | TC-16.2 | AC-16 | calc, web | 0.01 at 0% over 6 (was TC-6.5)                                         | 400, detail says too small for the term                                                               |
 
-## Part 2: totals and final repayment
+## Part 2: totals and final repayment (not built)
 
 | ID      | AC    | Level | Input                 | Expected                                                                                                        |
 |---------|-------|-------|-----------------------|-----------------------------------------------------------------------------------------------------------------|

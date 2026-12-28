@@ -103,7 +103,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-33.1 Reading the history of an unknown application throws not found")
+	@DisplayName("LP-2 TC-33.1 Reading the history of an unknown application throws not found")
 	void historyThrowsWhenApplicationDoesNotExist() {
 		given(this.repository.findById(999L)).willReturn(Optional.empty());
 
@@ -114,7 +114,7 @@ class LoanApplicationServiceTest {
 	// ---- Creating and changing (AC-1 to AC-3) ----
 
 	@Test
-	@DisplayName("TC-1.1 A new application is saved as a Draft, with a CREATE history row")
+	@DisplayName("LP-2 TC-1.1 A new application is saved as a Draft, with a CREATE history row")
 	void createSavesADraft() {
 		savesWithId(42L);
 
@@ -137,7 +137,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-2.1 A Draft's details can be changed, and its last change time moves")
+	@DisplayName("LP-2 TC-2.1 A Draft's details can be changed, and its last change time moves")
 	void updateChangesADraft() {
 		LoanApplication draft = existing(LoanStatus.DRAFT);
 		given(this.repository.findById(42L)).willReturn(Optional.of(draft));
@@ -151,13 +151,13 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-3.1 A Submitted application can't be changed, and the 409 names its status")
+	@DisplayName("LP-2 TC-3.1 A Submitted application can't be changed, and the 409 names its status")
 	void updateRejectsASubmittedApplication() {
 		assertNotEditable(LoanStatus.SUBMITTED);
 	}
 
 	@Test
-	@DisplayName("TC-3.2 A Declined application can't be changed")
+	@DisplayName("LP-2 TC-3.2 A Declined application can't be changed")
 	void updateRejectsADeclinedApplication() {
 		assertNotEditable(LoanStatus.DECLINED);
 	}
@@ -190,7 +190,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-31.1 The list asks the repository for every application except Expired ones")
+	@DisplayName("LP-2 TC-31.1 The list asks the repository for every application except Expired ones")
 	void listLeavesOutExpired() {
 		given(this.repository.findInStatuses(EnumSet.complementOf(EnumSet.of(LoanStatus.EXPIRED))))
 			.willReturn(List.of(existing(LoanStatus.DRAFT)));
@@ -207,7 +207,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-34.3 The list of On hold applications asks the repository for On hold, and is empty when there are none")
+	@DisplayName("LP-2 TC-34.3 The list of On hold applications asks the repository for On hold, and is empty when there are none")
 	void listByStatusAsksTheRepositoryForThatStatus() {
 		assertThat(this.service.listLoanApplications(com.example.loanportal.api.model.LoanStatus.ON_HOLD)).isEmpty();
 
@@ -215,7 +215,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-36.1 The list of Expired applications is empty, without asking the repository")
+	@DisplayName("LP-2 TC-36.1 The list of Expired applications is empty, without asking the repository")
 	void listOfExpiredIsEmptyWithoutAQuery() {
 		assertThat(this.service.listLoanApplications(com.example.loanportal.api.model.LoanStatus.EXPIRED)).isEmpty();
 
@@ -225,7 +225,7 @@ class LoanApplicationServiceTest {
 	// ---- Actions: the change and its history (AC-5 to AC-16, AC-25) ----
 
 	@Test
-	@DisplayName("TC-5.1 SUBMIT changes a Draft to Submitted and writes its history row")
+	@DisplayName("LP-2 TC-5.1 SUBMIT changes a Draft to Submitted and writes its history row")
 	void submit() {
 		LoanApplication draft = stored(LoanStatus.DRAFT, change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE));
 
@@ -244,7 +244,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-9.1 DECLINE stores its reason code and text in the history row")
+	@DisplayName("LP-2 TC-9.1 DECLINE stores its reason code and text in the history row")
 	void declineStoresTheReason() {
 		stored(LoanStatus.IN_ASSESSMENT, change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE),
 				change(LoanStatus.DRAFT, LoanStatus.SUBMITTED, StatusChangeAction.SUBMIT),
@@ -261,7 +261,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-11.1 RECORD_SIGNATURE checks the date against the SEND_CONTRACT row and stores the evidence")
+	@DisplayName("LP-2 TC-11.1 RECORD_SIGNATURE checks the date against the SEND_CONTRACT row and stores the evidence")
 	void recordSignature() {
 		stored(LoanStatus.CONTRACT_SENT, change(LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT,
 				StatusChangeAction.SEND_CONTRACT, Instant.parse("2026-12-10T03:00:00Z")));
@@ -276,7 +276,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-24.3 A signature dated before the SEND_CONTRACT row is rejected, and nothing is written")
+	@DisplayName("LP-2 TC-24.3 A signature dated before the SEND_CONTRACT row is rejected, and nothing is written")
 	void signatureBeforeTheContractWasSent() {
 		stored(LoanStatus.CONTRACT_SENT, change(LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT,
 				StatusChangeAction.SEND_CONTRACT, Instant.parse("2026-12-10T03:00:00Z")));
@@ -288,7 +288,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-38.3 The contract-sent date is the Sydney date, so a signature dated the UTC day before is rejected")
+	@DisplayName("LP-2 TC-38.3 The contract-sent date is the Sydney date, so a signature dated the UTC day before is rejected")
 	void contractSentDateIsTheSydneyDate() {
 		// Sent 23 Dec 08:00 in Sydney, which is 22 Dec 21:00 UTC; now 23 Dec 10:00 in Sydney (INC-37).
 		Clock sydney = Clock.fixed(Instant.parse("2026-12-22T23:00:00Z"), ZoneId.of("Australia/Sydney"));
@@ -307,7 +307,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-14.1 RELEASE_HOLD returns to the status in the PUT_ON_HOLD row")
+	@DisplayName("LP-2 TC-14.1 RELEASE_HOLD returns to the status in the PUT_ON_HOLD row")
 	void releaseHoldUsesTheHistory() {
 		LoanApplication onHold = stored(LoanStatus.ON_HOLD,
 				change(LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT, StatusChangeAction.SEND_CONTRACT),
@@ -319,7 +319,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-19.1 Repeating the action that made the latest change writes nothing")
+	@DisplayName("LP-2 TC-19.1 Repeating the action that made the latest change writes nothing")
 	void repeatWritesNothing() {
 		LoanApplication approved = stored(LoanStatus.CREDIT_APPROVED,
 				change(LoanStatus.IN_ASSESSMENT, LoanStatus.CREDIT_APPROVED, StatusChangeAction.APPROVE));
@@ -335,7 +335,7 @@ class LoanApplicationServiceTest {
 	// ---- Reinstating (AC-17, AC-19, AC-30) ----
 
 	@Test
-	@DisplayName("TC-17.1 REINSTATE expires the original and makes a new Draft linked to it, each with a history row")
+	@DisplayName("LP-2 TC-17.1 REINSTATE expires the original and makes a new Draft linked to it, each with a history row")
 	void reinstate() {
 		LoanApplication withdrawn = stored(LoanStatus.WITHDRAWN,
 				change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE),
@@ -363,7 +363,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-19.3 REINSTATE again returns the Draft it made and writes nothing")
+	@DisplayName("LP-2 TC-19.3 REINSTATE again returns the Draft it made and writes nothing")
 	void reinstateAgain() {
 		stored(LoanStatus.EXPIRED, change(LoanStatus.SUBMITTED, LoanStatus.WITHDRAWN, StatusChangeAction.WITHDRAW),
 				change(LoanStatus.WITHDRAWN, LoanStatus.EXPIRED, StatusChangeAction.REINSTATE));
@@ -380,7 +380,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-30.1 REINSTATE of an application withdrawn as a Draft is rejected, and nothing is written")
+	@DisplayName("LP-2 TC-30.1 REINSTATE of an application withdrawn as a Draft is rejected, and nothing is written")
 	void reinstateNeverSubmitted() {
 		stored(LoanStatus.WITHDRAWN, change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE),
 				change(LoanStatus.DRAFT, LoanStatus.WITHDRAWN, StatusChangeAction.WITHDRAW));
@@ -392,7 +392,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-17.4 A migrated Submitted application, withdrawn, counts as submitted, so it can be reinstated")
+	@DisplayName("LP-2 TC-17.4 A migrated Submitted application, withdrawn, counts as submitted, so it can be reinstated")
 	void reinstateMigrated() {
 		stored(LoanStatus.WITHDRAWN, change(null, LoanStatus.SUBMITTED, StatusChangeAction.MIGRATED),
 				change(LoanStatus.SUBMITTED, LoanStatus.WITHDRAWN, StatusChangeAction.WITHDRAW));
@@ -402,7 +402,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-19.4 The entry that made a reinstated Draft is not a change, so REINSTATE on it is no repeat")
+	@DisplayName("LP-2 TC-19.4 The entry that made a reinstated Draft is not a change, so REINSTATE on it is no repeat")
 	void reinstatedDraftIsNotARepeat() {
 		stored(LoanStatus.DRAFT, change(null, LoanStatus.DRAFT, StatusChangeAction.REINSTATE));
 
@@ -411,7 +411,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-22.1 The available actions for a Draft are SUBMIT and WITHDRAW")
+	@DisplayName("LP-2 TC-22.1 The available actions for a Draft are SUBMIT and WITHDRAW")
 	void availableActions() {
 		// LP-4 D-14 lists only the caller's actions: a caller with every role sees all of them, as LP-2 lists them.
 		// Lenient until the list asks for the roles (LP-4 task 13).
@@ -425,7 +425,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-26.1 An action on an application that doesn't exist is a 404")
+	@DisplayName("LP-2 TC-26.1 An action on an application that doesn't exist is a 404")
 	void actOnMissingApplication() {
 		given(this.repository.findById(999L)).willReturn(Optional.empty());
 
@@ -438,7 +438,7 @@ class LoanApplicationServiceTest {
 	// ---- Expiry (AC-28, D-16) ----
 
 	@Test
-	@DisplayName("TC-28.1 A Draft last changed at the cutoff is expired by the System, with its history row")
+	@DisplayName("LP-2 TC-28.1 A Draft last changed at the cutoff is expired by the System, with its history row")
 	void expiresADueDraft() {
 		LoanApplication draft = stored(LoanStatus.DRAFT, change(null, LoanStatus.DRAFT, StatusChangeAction.CREATE));
 
@@ -454,7 +454,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-28.5 An application changed after the job's search is left as it is")
+	@DisplayName("LP-2 TC-28.5 An application changed after the job's search is left as it is")
 	void leavesAnApplicationChangedSinceTheSearch() {
 		LoanApplication draft = existing(LoanStatus.DRAFT);
 		given(this.repository.findById(42L)).willReturn(Optional.of(draft));
@@ -466,7 +466,7 @@ class LoanApplicationServiceTest {
 	}
 
 	@Test
-	@DisplayName("TC-28.5 An application submitted after the job's search is left as it is")
+	@DisplayName("LP-2 TC-28.5 An application submitted after the job's search is left as it is")
 	void leavesAnApplicationSubmittedSinceTheSearch() {
 		LoanApplication submitted = existing(LoanStatus.SUBMITTED);
 		given(this.repository.findById(42L)).willReturn(Optional.of(submitted));

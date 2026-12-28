@@ -134,18 +134,19 @@ default handling.
 
 ## 6. Deployment
 
-| Where                             | How                                                                                                                   | Database                                                         |
-|-----------------------------------|-----------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| IDE or `mvnw.cmd spring-boot:run` | one JVM                                                                                                               | in-memory H2 (default) or PostgreSQL with the `postgres` profile |
-| Local containers                  | `compose.yaml`: app, PostgreSQL 16 and, since LP-4, Keycloak 26.8.4 (development mode); ports bound to 127.0.0.1 only | PostgreSQL, data in a named volume                               |
-| CI                                | GitHub Actions: `./mvnw -B verify`, Testcontainers PostgreSQL                                                         | throwaway                                                        |
-| Cloud                             | planned (AWS)                                                                                                         |                                                                  |
+| Where                             | How                                                                                                                                                                                                                      | Database                                                         |
+|-----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
+| IDE or `mvnw.cmd spring-boot:run` | one JVM                                                                                                                                                                                                                  | in-memory H2 (default) or PostgreSQL with the `postgres` profile |
+| Local containers                  | `compose.yaml`: app, PostgreSQL 16 and, since LP-4, Keycloak 26.8.4 (development mode); ports bound to 127.0.0.1 only. Optional, in the `mcp` profile: two read-only MCP servers for AI agents, with no ports (ADR 0010) | PostgreSQL, data in a named volume                               |
+| CI                                | GitHub Actions: `./mvnw -B verify`, Testcontainers PostgreSQL                                                                                                                                                            | throwaway                                                        |
+| Cloud                             | planned (AWS)                                                                                                                                                                                                            |                                                                  |
 
 ## 7. Cross-cutting concepts
 
 ### API
 
-- Contract-first ([ADR 0002](adr/0002-contract-first-api.md)): `api.yml` is changed first; the generated interface
+- Contract-first ([ADR 0002](adr/0002-contract-first-api.md)), in OpenAPI 3.0
+  ([ADR 0011](adr/0011-openapi-3-0.md)): `api.yml` is changed first; the generated interface
   makes any mismatch a compile error.
 - Value rules (ranges, lengths, decimal places) are written in `api.yml`, not in code, so clients see them too.
 - Every number and string in a request has an upper bound, so the work one request causes is bounded. A rule's own
@@ -256,6 +257,8 @@ its root ([ADR 0009](adr/0009-entities-reference-by-id.md)). Today no entity has
 | [0007](adr/0007-business-time-zone.md)             | Business dates and cron schedules in the lender's time zone; times stored and returned in UTC                     | Accepted      |
 | [0008](adr/0008-sign-in-with-keycloak-tokens.md)   | Sign-in with tokens from Keycloak; loan-portal checks them as an OAuth2 resource server                           | Accepted      |
 | [0009](adr/0009-entities-reference-by-id.md)       | Other aggregates by ID, read through repository queries; lazy JPA relations only to parts an aggregate owns       | Accepted      |
+| [0010](adr/0010-read-only-mcp-servers.md)          | AI agents read the local database and GitHub through MCP servers, with logins that can only read                  | Accepted      |
+| [0011](adr/0011-openapi-3-0.md)                    | The API contract uses OpenAPI 3.0, because the generator's 3.1 support is beta                                    | Accepted      |
 
 ## 9. Risks and technical debt
 

@@ -66,5 +66,59 @@ services:
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"
 
+  # The three services below are for AI agents reading the project (ADR 0010, .mcp.json). Their profile keeps them out
+  # of "docker compose up"; each runs only through "docker compose run". Their secrets are optional, so a deployment
+  # works without them: ":?" would stop every compose command, even one that doesn't use the service.
+
+  # Creates or updates the read-only database user: docker compose run --rm db-reader-setup
+  db-reader-setup:
+    image: postgres:16-alpine
+    profiles: ["mcp"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGDATABASE: loanportal
+      PGUSER: loanportal
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the environment or in .env (see .env.example)}
+      POSTGRES_READER_PASSWORD: ${POSTGRES_READER_PASSWORD:-}
+    volumes:
+      - ./mcp/create-db-reader.sql:/create-db-reader.sql:ro
+    command:
+      - sh
+      - -c
+      - |
+        if [ -z "$$POSTGRES_READER_PASSWORD" ]; then
+          echo "Set POSTGRES_READER_PASSWORD in the environment or in .env (see .env.example)" >&2
+          exit 1
+        fi
+        psql --no-psqlrc --quiet --file=/create-db-reader.sql && echo "loanportal_reader is ready"
+
+  # MCP server for the database: signs in as loanportal_reader. Talks over standard input and output, with no port.
+  dbhub:
+    image: bytebase/dbhub:2.9.0
+    profiles: ["mcp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_READER_PASSWORD: ${POSTGRES_READER_PASSWORD:-}
+    volumes:
+      - ./mcp/dbhub.toml:/app/dbhub.toml:ro
+    command: ["--transport", "stdio", "--config", "/app/dbhub.toml"]
+
+  # GitHub's MCP server: read tools only, and a token that can only read (see the README).
+  github-mcp:
+    image: ghcr.io/github/github-mcp-server:v2.4.2
+    profiles: ["mcp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      # With no token at all the server would offer a browser sign-in, whose access isn't limited to this repository.
+      GITHUB_PERSONAL_ACCESS_TOKEN: ${GITHUB_MCP_TOKEN:-not-set}
+      GITHUB_READ_ONLY: "1"
+      GITHUB_TOOLSETS: repos,pull_requests,actions
+      GITHUB_LOCKDOWN_MODE: "1" # tries to leave out text by people without push access (this repository is public)
+
 volumes:
   postgres-data:
