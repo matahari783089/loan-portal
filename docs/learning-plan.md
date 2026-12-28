@@ -726,7 +726,8 @@ Run `EXPLAIN ANALYZE` on it and check it uses an index rather than a sort.
 **After Day 26:** the work continues in the other application's private repository, which reads loan-portal's
 data through the ways in from Week 6.
 
-**Changed in the backlog on 17 Dec:**
+**Changed in the backlog on 17 Dec.** On 28 Dec, at your request, everything dropped or deferred here became Post-MVP:
+see the [backlog](backlog.md#post-mvp), and [post-mvp-plan.md](post-mvp-plan.md) for the steps that had been planned.
 - Dropped: LP-5, LP-7, LP-8, LP-9, LP-13, LP-19, LP-27 and the Gradle conversion.
 - Deferred: LP-24 (many lenders) and LP-26 (metering and billing), which belong with a product sold to several lenders.
 - Moved out of loan-portal: LP-12, LP-14 and LP-15. Document upload stays here, as LP-28.
