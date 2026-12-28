@@ -89,6 +89,10 @@ function request() {
 // again. Creating a directory is atomic, so two hooks can't both create it. A stale lock (its owner gone, or older
 // than any hook can run) is first renamed aside; only if the renamed lock is the stale one this hook read is it
 // deleted, otherwise it is a new lock taken in between, and it goes back.
+// Known limit, accepted (CHG-36): with a stale lock and three hooks within milliseconds, the put-back below can
+// fail or replace a fresh lock, and two builds can run on target/ at once. Nothing is lost: each build reports, and
+// the next edit compiles normally. Closing it would need a lock identity other than its path and owner file, which
+// costs more than this convenience is worth; the rules are enforced by the guard and the deny rules, not this hook.
 function acquire() {
 	for (let attempt = 0; attempt < 5; attempt++) {
 		fs.mkdirSync(stateDir, { recursive: true });
@@ -123,7 +127,7 @@ function acquire() {
 				fs.renameSync(aside, lockDir);
 			}
 			catch {
-				fs.rmSync(aside, { recursive: true, force: true }); // a third lock exists; its owner keeps it
+				fs.rmSync(aside, { recursive: true, force: true }); // a third lock exists: the known limit above
 			}
 			return false;
 		}
@@ -250,10 +254,14 @@ if (!acquire()) {
 }
 let result = null; // the last pass that finished
 let timedOut = false;
+let skipped = false; // an edit is waiting, but there was no time left to compile it
 try {
 	for (;;) {
+		// The loop comes back here only when an edit came after the last pass started, so stopping now leaves that
+		// edit uncompiled, and it is reported.
 		if (result !== null && deadline - Date.now() < LAST_PASS_MS) {
-			break; // no time for another pass: report the last one
+			skipped = true;
+			break;
 		}
 		const seen = readOrEmpty(requested);
 		let pass = await compile(true);
@@ -286,10 +294,14 @@ finally {
 	release();
 }
 
+const before = result !== null && result.status !== 0 ? `\nThe compile before it:\n${describe(result)}` : '';
 if (timedOut) {
-	const before = result !== null && result.status !== 0 ? `\nThe compile before it:\n${describe(result)}` : '';
 	fail(`Compile stopped after ${Math.round((Date.now() - started) / 1000)} s without a result: run mvnw.cmd`
 			+ ` test-compile yourself${before}`);
+}
+if (skipped) {
+	fail(`Compile time ran out after ${Math.round((Date.now() - started) / 1000)} s with an edit not yet compiled:`
+			+ ` run mvnw.cmd test-compile yourself${before}`);
 }
 if (result.status !== 0) {
 	fail(describe(result));
