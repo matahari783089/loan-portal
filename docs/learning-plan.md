@@ -306,11 +306,12 @@ time with that day's date is accepted.
 - [x] **20 min**: Write the LP-4 spec for roles.
   Done: approved on 22 Dec 2026 (`9257234`), with ADR 0008 (Keycloak, Proposed); `architecture.md` updated before
   any code (`6e9b9d8`). D-3 and D-2 were changed later with your approval.
-- [ ] **70 min**: Spring Security with Lending officer, Assessor and Manager roles, and a read-only role for other
+- [x] **70 min**: Spring Security with Lending officer, Assessor and Manager roles, and a read-only role for other
   systems: main agent implements, test-writer writes tests.
   Partly done on PR #43: LP-4 tasks 1 to 4 (`e1ee8e9`, `7c25155`, `cb841b5`, `4968180`); every endpoint checks the
-  token and the roles. Tasks 5 to 8 moved to Day 8.
-- [ ] **40 min**: Reviewer subagent reviews, then you do. Fix, build, merge. (Moved to Day 8.)
+  token and the roles. Finished on Day 8: tasks 5 to 8 on PR #43 (`d4eb470`) and PR #44 (`2df502c`).
+- [x] **40 min**: Reviewer subagent reviews, then you do. Fix, build, merge.
+  Finished on Day 8: the code-reviewer's review on PR #43, fixed and merged (`d4eb470`).
 - [x] **10 min**: Log
   Done: Day 7 in `docs/agent-log.md`, with `/eod`.
 
@@ -323,22 +324,28 @@ time with that day's date is accepted.
 
 **Where to work:** Hooks fire in both; set them up and test them in the desktop app, where you see the hook output. IntelliJ (Database tool window in Ultimate, or the H2 console) to check `audit_event` only ever gets inserts.
 
-- [ ] **10 min**: Plan
-- [ ] **90 min**: From Day 7: finish LP-4 part 1. On PR #43: task 5 (the action's role in the service, test-writer
+- [x] **10 min**: Plan
+- [x] **90 min**: From Day 7: finish LP-4 part 1. On PR #43: task 5 (the action's role in the service, test-writer
   first), then the reviewer subagent and you review; build and merge. Day 7's "Done when" is met when PR #43 merges.
   Split at your request on 23 Dec 2026: task 6 (Keycloak in compose and the runtime checks) and task 7 (docs) go
-  in a second LP-4 pull request on `lp-4-day-8`, with its own review.
-- [ ] **40 min**: Hooks: compile (or format) automatically after edits; block edits to `.env`, `target/` and generated code. Test both.
-- [ ] **70 min**: The read-only role can never change anything; manager-only approval above $250,000; audit log of sensitive actions in its own `audit_event` table, written only by inserts (no update or delete code paths).
-- [ ] **30 min**: Test-writer adds access-control tests (the read-only role changing an application, or a lending officer approving one, must fail).
-- [ ] **20 min**: Review, build, merge.
-- [ ] **10 min**: Log
+  in a second LP-4 pull request on `lp-4-day-8`, with its own review. (Done: PR #43 `d4eb470`, PR #44 `2df502c`.)
+- [x] **40 min**: Hooks: compile (or format) automatically after edits; block edits to `.env`, `target/` and generated code. Test both.
+  Done on Mon 28 Dec 2026: CHG-29, `.claude/hooks/`, tested by piped input and live edits (PR on `lp-1-day-8`).
+- [x] **70 min**: The read-only role can never change anything; manager-only approval above $250,000; audit log of sensitive actions in its own `audit_event` table, written only by inserts (no update or delete code paths).
+  (Done: PR #43 for the read-only role, TC-4.2; PR #45 `8326be1` for the limit and the audit log, TC-14.1 to TC-24.2.)
+- [x] **30 min**: Test-writer adds access-control tests (the read-only role changing an application, or a lending officer approving one, must fail).
+  (Done: `EndpointAccessTest`, `EndpointAccessPropertiesTest` and `LoanApplicationServiceRolesTest` in PR #43; task 11's tests in PR #45.)
+- [x] **20 min**: Review, build, merge. (Done: the code-reviewer's review on PR #45, 5 fixes in `4025b44`, merged.)
+- [x] **10 min**: Log
 
 **Done when:** hooks fire as expected and every access rule has a test.
 
 **SQL practice (20 min): ORM pitfalls.** Turn on Hibernate's SQL logging (`spring.jpa.show-sql` or the
 `org.hibernate.SQL` logger) for a test, list applications with their status history, and count the queries. Find
 the N+1, fix it with a fetch join or an entity graph, and check the log shows one query.
+Not done on Day 8: the code has no N+1 to find, because entities refer to each other by ID, not by JPA relations
+([ADR 0009](adr/0009-entities-reference-by-id.md)). Adapted and moved to "After this plan" at your request on 28
+Dec 2026, because it needs extra time.
 
 ### Day 9 · Using MCP servers
 **Skills:** MCP configuration and permissions
@@ -727,6 +734,70 @@ data through the ways in from Week 6.
 **Cut from the plan on 18 Dec:** the ABN Lookup MCP server (it stays in `integrations.md` for reference), the Spec Kit
 comparison, `/start-day`, LP-3's total interest and final repayment adjustment, the Maven mirror, and the Microburbs
 sandbox and issues from the backlog on the MCP day.
+
+**Note for the AI work (added 24 Dec):** the AI features (LP-12, LP-14, LP-15) moved out of loan-portal, so this
+applies wherever the first one is built. Checked 24 Dec 2026; check again on the day.
+- **The model is configuration, not code.** The LLM is chosen by a property, and nothing outside one adapter class
+  names a provider. For practice, one property switches between Claude and a free local model; both run the same
+  tests and the same evaluation set (LP-14), so the two can be compared.
+- **Free model: [Ollama](https://github.com/ollama/ollama) (MIT, v0.40.25 on 19 Dec, runs on Windows) with
+  [Qwen3](https://ollama.com/library/qwen3)** (Apache 2.0 on [Hugging Face](https://huggingface.co/Qwen/Qwen3-8B);
+  supports tools; `qwen3:4b` is a 2.5 GB download, `qwen3:8b` 5.2 GB). It runs locally, so no test data leaves the
+  machine and nothing is billed. Ollama also answers the
+  [Anthropic Messages API](https://docs.ollama.com/api/anthropic-compatibility) at `/v1/messages`, without prompt
+  caching, token counting, `tool_choice`, batches or PDF input. Run it from `compose.yaml` like every other container.
+- **Claude:** set the model ID explicitly: Spring AI's default, `spring.ai.anthropic.chat.model`, is the older
+  `claude-haiku-4-5`
+  ([Anthropic chat](https://docs.spring.io/spring-ai/reference/integrations/models/anthropic/chat.html), 2.1.1,
+  checked 28 Dec). The key comes from `ANTHROPIC_API_KEY` with a spending limit (see "Accounts to set up early").
+- **Framework: Spring AI rather than LangChain.** [LangChain](https://github.com/langchain-ai/langchain) (MIT) is
+  Python and JavaScript, with no official Java version. In Java the choice is:
+  - [Spring AI](https://docs.spring.io/spring-ai/reference/get-started/project-setup.html) (Apache 2.0, 2.1.1 on 17
+    Dec): Spring Boot starters for [Anthropic](https://docs.spring.io/spring-ai/reference/integrations/models/anthropic/chat.html)
+    and [Ollama](https://docs.spring.io/spring-ai/reference/integrations/models/ollama/chat.html), with
+    `spring.ai.model.chat=anthropic|ollama` as the switch. Spring AI 2.1 needs Spring Boot 4.2 and loan-portal is on
+    4.1.2, so check which Spring AI line supports the app's Boot version first, or upgrade Boot.
+  - [LangChain4j](https://github.com/langchain4j/langchain4j) (Apache 2.0, 1.25.0 on 10 Dec, Java 17+): Anthropic and
+    Ollama modules, with Spring Boot starters for 3.5+ and 4.
+  Recommended: Spring AI, because it works the Spring Boot way (properties, starters, auto-configuration) the app
+  already uses. LangChain4j is the fallback if Spring AI lags the Boot version.
+- **Caveat:** a common interface supports only what every provider supports. Claude features such as prompt caching,
+  structured outputs and the `refusal` stop reason may need the Anthropic SDK behind the same adapter:
+  [`com.anthropic:anthropic-java`](https://github.com/anthropics/anthropic-sdk-java) (Apache 2.0, 3.27.0 on 22 Dec,
+  Java 8+, released several times a week; checked 28 Dec). A framework can also reject a new model ID until it is
+  updated.
+
+**Added on 23 Dec 2026 at your request: a test coverage gate (about 40 min).** Checked 28 Dec 2026; check again on
+the day.
+- [ ] Add [JaCoCo](https://github.com/jacoco/jacoco/releases) to the Maven build: its `report` goal writes
+  `target/site/jacoco/index.html`, and its `check` goal, bound to `verify`, fails the build (locally and in CI) when
+  line or branch coverage falls below the threshold. On 28 Dec 2026: 0.8.16 of 24 Oct 2026, which supports Java up
+  to 27 ([change history](https://www.jacoco.org/jacoco/trunk/doc/changes.html)), under the Eclipse Public License
+  2.0 ([LICENSE.md](https://github.com/jacoco/jacoco/blob/master/LICENSE.md)).
+- [ ] Measure today's coverage, then set the threshold: about 80%, the coverage condition on new code in SonarQube's
+  default "Sonar way" gate
+  ([quality gates](https://docs.sonarsource.com/sonarqube-server/quality-standards-administration/managing-quality-gates/introduction-to-quality-gates)),
+  never above what the code reaches today.
+- [ ] Exceptions for code not worth testing on its own: generated code (`com.example.loanportal.api`, its `model`
+  package, `*MapperImpl`), plain getters and setters, and similar boilerplate. Prefer what JaCoCo filters itself
+  (check its documentation for which generated methods it skips) over excluding whole classes; never exclude a
+  class that holds business rules. List each exception and its reason in `pom.xml` next to the exclusion.
+- [ ] Record the rule (the threshold and how to add an exception) in `AGENTS.md`, with a CHG row.
+
+**Added on 28 Dec 2026 at your request, from Day 8, because each needs extra time:**
+- [ ] **45–60 min: feature prefix on test names.** LP-2, LP-3 and LP-4 each number their test cases from `TC-1.1`,
+  so `git grep "TC-14.1" src/test` finds tests of more than one feature. Start every test's display name with its
+  feature and ID (`LP-4 TC-14.1 …`, `LP-3 P-2 …`): about 250 names in 25 test classes, through `scripts/edit.jsh`.
+  The specs keep their IDs as they are. Update the rule in `AGENTS.md`, the `tests-from-acceptance-criteria` skill,
+  `test-writer.md` and `code-reviewer.md` item 5, with a CHG row; then run all tests in IntelliJ and check the count
+  is unchanged.
+- [ ] **30 min, SQL practice: ORM pitfalls, adapted.** Day 8's exercise assumed a JPA relation, but entities refer
+  to each other by ID ([ADR 0009](adr/0009-entities-reference-by-id.md)), so an N+1 can only be written by hand. In
+  a `@DataJpaTest` with the `org.hibernate.SQL` logger on, load the histories of N applications with one
+  call each to the existing `findByLoanApplicationIdOrderByIdAsc`, and count N queries in the log. Then write the
+  single query with `loanApplicationId IN (...)` in the test, through the `EntityManager`, group the rows in code,
+  and check the log shows one query. Test code only: in production the same query would be a derived `In` method
+  on the repository (ADR 0009), added with the first feature that needs it.
 
 Synthetic test data only: never real payslips, statements or personal details.
 

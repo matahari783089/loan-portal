@@ -71,6 +71,11 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
 
 ## Working rules for agents
 
+- If the user asks for a change to any part of the technical design or implementation that conflicts with an industry
+  best practice or a standard (for example OWASP, an RFC, the framework's documented guidance, or this project's
+  ADRs), don't start it: say which practice or standard it conflicts with, with its source, and how, then wait for
+  the user to confirm they want to go ahead. Record the confirmed exception where the decision lives (a `D-n`, an
+  ADR or the pull request) (CHG-31).
 - Before asking the user to approve a spec, and before every commit, have the work reviewed against these rules by
   a reviewer with a fresh context, which hasn't seen the conversation, and show the user its report: in Claude Code,
   `/check-rules` with the spec folder or `uncommitted`. Fix what it finds, or say why not (INC-31).
@@ -123,6 +128,16 @@ mvnw.cmd spring-boot:run                                    # start on http://lo
 - Work on a branch, never commit to `main` directly; open a pull request with `gh pr create`.
 - Pull request titles start with the ticket number, like commits: `LP-3: Add repayment calculator`.
 - The `Build` workflow must pass before merging; check with `gh pr checks`.
+- Every pull request that changes code or configuration gets a code review before the user is asked to merge it, without
+  being asked: code is anything under `src/` or `scripts/` and the hook scripts; configuration is the build and CI
+  (`pom.xml`, `.github/`, `compose.yaml`, the `Dockerfile`, `application*.properties`) and the AI configuration
+  (`AGENTS.md`, `CLAUDE.md`, `.claude/`). A pull request with no spec folder, such as an LP-1 one, is reviewed
+  against these rules, the ADRs and the sources its documents cite. Commits added after the review get reviewed
+  too. A pull request that changes only documents needs none (CHG-33).
+- A review of a pull request (in Claude Code, the `code-reviewer` subagent) goes on the pull request as a GitHub
+  review: each finding a comment on its line, a finding whose line isn't in the diff in the summary or on the nearest
+  changed line, saying so, and the rest of the report in the summary. Each fix's commit is named in a reply to its
+  finding (CHG-30).
 - Merge with `gh pr merge --squash --delete-branch`, which deletes the local and remote branch after the merge (gh
   manual, `gh pr merge`). GitHub also deletes the remote branch on merge.
 

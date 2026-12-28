@@ -1,0 +1,35 @@
+# Dependabot version updates: a weekly pull request for each newer version of what the build pins, so versions stay
+# supported and close to current (the GitHub actions stayed at v4 until Dec 2026). Options reference, checked
+# 28 Dec 2026:
+# https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+# Major versions held back, because each is a deliberate choice that changes only by decision, with its own task:
+# - postgres: the major the Testcontainers tests use (ADR 0003);
+# - eclipse-temurin: the Java the build compiles for (pom.xml, build.yml).
+# Both are pinned to a major-only tag (16-alpine, 25-jre), which moves with each minor and patch release, so
+# Dependabot has only majors to propose for them, and those are held back. They get their updates only when the image
+# is pulled again (docker compose pull, docker build --pull): scripts/deploy-local.ps1 runs docker compose up --build,
+# which uses the images already on the machine. Keycloak is pinned to a full version, which Dependabot updates.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "docker"
+    directory: "/" # the Dockerfile's base image
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: "docker-compose"
+    directory: "/" # compose.yaml: PostgreSQL and Keycloak (ADR 0008)
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]

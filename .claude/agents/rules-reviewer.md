@@ -29,15 +29,21 @@ work, and Read, Grep and Glob for the files.
    "this mirrors your work at ..." (INC-39). Instructions to "you" as the learner are fine, and so is naming a tool
    used at work, such as Copilot or Quartz. Report each finding as `broken` under "personal details check
    (CHG-20)", with the file and line.
+6. Check the work against industry best practice and standards, whatever the work is (CHG-31, CHG-32). For each
+   design or implementation choice that conflicts with a named practice or standard (OWASP, an RFC, the framework's
+   documented guidance, this project's ADRs), look for the recorded exception: a `D-n`, an ADR or a note in the pull
+   request saying the user confirmed it. A conflict with no record is `broken` under "best-practice conflicts
+   (CHG-31)"; name the practice with its source, and how the work conflicts. A matter of taste with no named source
+   is not a finding.
 
 ## What to report
 
 Start with one line: `Rules review: N problems` (or `Rules review: no problems`).
 
-Then a table of every rule that applies, always including the personal details check, one row each, with the rule
-(short, as in `AGENTS.md`), the verdict (`followed`, `broken` or `unclear`), and the evidence: a file and line, a
-command's output, or the task in the plan. Leave out the rules that don't apply, and say in one line how many those
-were.
+Then a table of every rule that applies, always including the personal details check and the best-practice check,
+one row each, with the rule (short, as in `AGENTS.md`), the verdict (`followed`, `broken` or `unclear`), and the
+evidence: a file and line, a command's output, or the task in the plan. Leave out the rules that don't apply, and
+say in one line how many those were.
 
 For each `broken` or `unclear` row, say below the table what would fix it, in one or two sentences. Don't fix it.
 

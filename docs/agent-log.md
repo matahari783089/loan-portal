@@ -493,3 +493,51 @@ Time: planned 3 h 45 min; active 5 h 47 min (from `scripts/session-time.jsh`). T
 (choosing Keycloak and writing ADR 0008, which weren't planned, and five review rounds), then putting the
 architecture before the code, and three review rounds on task 4. LP-4 tasks 5 to 8 move to Day 8.
 Cost: Pro subscription.
+
+## Day 8 – Wed 23 Dec – Hooks (LP-4 part 2: permissions and audit log)
+Goal / done when: hooks fire as expected and every access rule has a test. Done: every access rule has a test and
+LP-4 is merged (PRs #43, #44 and #45); the hooks were finished on Mon 28 Dec, on Day 8 (CHG-29).
+
+What I asked the agent to do:
+- Finish LP-4 part 1: task 5 (the action's role in the service), then the reviewer's pass on PR #43, merged.
+  At my request, Keycloak in compose and the docs went in a second pull request, PR #44, with its own review,
+  merged. I asked for signing keys of at least 2048 bits, configurable (`loanportal.security.min-key-length`).
+- Write and build LP-4 part 2 on PR #45: the approval limit as a setting (250000.00), who made each change
+  (`changedBy`), the actions list filtered by role, and an insert-only `audit_event` table for status changes,
+  403s and rejected tokens. Spec first (approved), then `test-writer`'s failing tests (4233, 714 failing as
+  predicted), then the code, until all 4234 passed.
+- Check it in the running app with real Keycloak users (W-14 to W-19), and prove `@Immutable` stops updates: I
+  ran TC-24.2 with and without it, and it failed without it.
+- Post the `code-reviewer`'s reports on the pull requests as line comments; I approved 5 of PR #45's 7 fixes.
+- On Mon 28 Dec: "no more moving around please, just finish day 7 and 8". The hooks (CHG-29): edits to `.env`,
+  `target/` and `*MapperImpl.java` are blocked, and a background `test-compile` after each Java edit wakes the
+  agent with the errors; tested by piping hook input and live (a blocked write, a broken probe file). Then the day's
+  LP-1 list: the review-on-the-PR rule (CHG-30), the coverage gate item, the GitHub actions bumped to their latest
+  majors (PR #44's build warned that Node.js 20 is deprecated), `dependabot.yml`, and a check of everything else
+  pinned. The plan's note for the AI work (Ollama, Spring AI or LangChain4j), written on 24 Dec and not yet
+  committed, goes in with its sources checked.
+- After the version check I first said "we do the upgrade only if our planned features require it or there are
+  vulnerabilities to fix", then asked for industry practice and chose "Keep dependencies supported and close to
+  current" instead: small steps through Dependabot's own pull requests, and upgrades before a line's end of support.
+  So `dependabot.yml` stays, and the bumps it finds come as their own pull requests, not in this one.
+- The SQL practice assumed an N+1 that this code can't have: no entity has a JPA relation. I asked whether that was
+  a bug or a feature (a feature, but undocumented), and had it recorded as ADR 0009. The adapted SQL practice and
+  the feature prefix on test names need extra time, so they went to the end of the plan at my request.
+
+What it got wrong (and how I caught it):
+- INC-41: error dispatches answered 403 or 401 instead of 500; it reached `main` and was fixed in PR #44. Caught
+  by the `code-reviewer` on PR #43.
+- INC-42: anyone can make it write an audit row per made-up token, so a flood can use up the database
+  connections. Caught by the `code-reviewer` on PR #45; recorded as a risk, for rate limiting at a gateway.
+- INC-40: the token check dropped Spring's `typ` check and accepted tokens without `exp` (PR #43, caught by the
+  reviewer before `main`).
+- Smaller slips caught on the way: a test case (TC-18.2) that contradicted the design, an unspecified field in
+  the 403 body, a stale settings class, and a wrong "LP-11" claim that `/check-rules` caught.
+
+Prompt or command worth keeping: "this is a greenfield project, how did we end up with such old libs?"
+
+Time: planned 3 h; active 5 h 45 min (from `scripts/session-time.jsh`). Planned work took longer: part 2's spec
+(three review rounds), task 15's running-app checks (three rounds of 5-minute tokens) and the review's 5 fixes.
+Not planned: splitting part 1 into PR #44, the key length setting, and the Postman, coverage and dependency
+questions. The hooks and the rest of the day's LP-1 list were finished on Mon 28 Dec (PR on `lp-1-day-8`).
+Cost: Pro subscription.
