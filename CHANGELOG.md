@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.0.3 – Unreleased
+- Build: Spring Boot 4.2.1, openapi-generator 7.29.0 (same generated code), Maven 3.10.3 and Maven Wrapper 3.4.0, from
+  Dependabot's updates
 - AI agents can read the local database and this repository's pull requests through two MCP servers, DBHub and GitHub's
   own, with logins that can only read (ADR 0010, CHG-37). Optional: they start only when an agent uses them.
   `scripts/new-password.ps1` puts a random password on the clipboard, and `.github/pull_request_template.md` lists
