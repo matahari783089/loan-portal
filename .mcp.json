@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "loan-portal-db": {
+      "command": "docker",
+      "args": ["compose", "-f", "${CLAUDE_PROJECT_DIR:-.}/compose.yaml", "run", "--rm", "--no-deps", "-T", "dbhub"]
+    },
+    "loan-portal-github": {
+      "command": "docker",
+      "args": ["compose", "-f", "${CLAUDE_PROJECT_DIR:-.}/compose.yaml", "run", "--rm", "--no-deps", "-T", "github-mcp"]
+    }
+  }
+}

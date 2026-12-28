@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.0.3 – Unreleased
+- AI agents can read the local database and this repository's pull requests through two MCP servers, DBHub and GitHub's
+  own, with logins that can only read (ADR 0010, CHG-37). Optional: they start only when an agent uses them
 - Architecture: ADR 0009 records that an entity refers to another aggregate by ID, read through repository queries,
   and allows a lazy JPA relation only to a part an aggregate owns; today no entity has a relation
 - Build: the GitHub actions move to `actions/checkout@v7`, `actions/setup-java@v6` and `actions/cache@v6`, which run

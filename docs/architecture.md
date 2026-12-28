@@ -134,12 +134,12 @@ default handling.
 
 ## 6. Deployment
 
-| Where                             | How                                                                                                                   | Database                                                         |
-|-----------------------------------|-----------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| IDE or `mvnw.cmd spring-boot:run` | one JVM                                                                                                               | in-memory H2 (default) or PostgreSQL with the `postgres` profile |
-| Local containers                  | `compose.yaml`: app, PostgreSQL 16 and, since LP-4, Keycloak 26.8.4 (development mode); ports bound to 127.0.0.1 only | PostgreSQL, data in a named volume                               |
-| CI                                | GitHub Actions: `./mvnw -B verify`, Testcontainers PostgreSQL                                                         | throwaway                                                        |
-| Cloud                             | planned (AWS)                                                                                                         |                                                                  |
+| Where                             | How                                                                                                                                                                                                                      | Database                                                         |
+|-----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
+| IDE or `mvnw.cmd spring-boot:run` | one JVM                                                                                                                                                                                                                  | in-memory H2 (default) or PostgreSQL with the `postgres` profile |
+| Local containers                  | `compose.yaml`: app, PostgreSQL 16 and, since LP-4, Keycloak 26.8.4 (development mode); ports bound to 127.0.0.1 only. Optional, in the `mcp` profile: two read-only MCP servers for AI agents, with no ports (ADR 0010) | PostgreSQL, data in a named volume                               |
+| CI                                | GitHub Actions: `./mvnw -B verify`, Testcontainers PostgreSQL                                                                                                                                                            | throwaway                                                        |
+| Cloud                             | planned (AWS)                                                                                                                                                                                                            |                                                                  |
 
 ## 7. Cross-cutting concepts
 

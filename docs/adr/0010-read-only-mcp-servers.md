@@ -111,14 +111,27 @@ Each is tried, not assumed (INC-14, INC-16):
 - Claude Code can talk to both servers through `docker compose run` on Windows.
 - `docker compose up` and `scripts/deploy-local.ps1` work with neither secret set, and start neither server.
 
+**Results so far,** from throwaway compose projects on Windows with PostgreSQL 16.16, 28 Dec 2026:
+
+- Passed: as `loanportal_reader`, each of the writes above, creating large objects and connecting to the `postgres`
+  database were refused by PostgreSQL; a table created after the user could be read.
+- Passed: through DBHub, schema and read queries worked, writes were refused, a 20-second query was stopped after 15,
+  and 1,000 rows were cut to 200. With no password, DBHub stops before it connects.
+- Passed: with no token, GitHub's server lists only read tools and every call gets a 401.
+- Passed: `docker compose config` lists only the usual three services without the `mcp` profile, and `up --remove-orphans`
+  leaves a running server alone. `scripts/deploy-local.ps1` itself wasn't run.
+- Open: the user's own database and token, a write refused by GitHub, reading checks, and Claude Code using both servers.
+
 ## Consequences
 
 - Everyday reading can't change data or the repository, whatever the agent is told or gets wrong.
 - Other agents that support MCP can use the same servers, though each has its own configuration file.
 - The user has two more secrets to create, and a token to renew when it expires.
 - Two more images to keep up to date. Dependabot already checks `compose.yaml` every week (`.github/dependabot.yml`).
-- To undo it: remove `.mcp.json` and the two services, drop the database user and revoke the token. The application
-  isn't affected.
+- To undo it: remove `.mcp.json`, the `mcp/` folder and the three services of the `mcp` profile, revoke the token, and
+  remove the database user. That needs `DROP OWNED BY loanportal_reader` before `DROP ROLE loanportal_reader`, because
+  the user holds permissions. The rights the script takes from `PUBLIC` can stay removed: the application doesn't use
+  them.
 
 ## Caveats
 
@@ -127,6 +140,10 @@ Each is tried, not assumed (INC-14, INC-16):
   close this: Claude Code's documentation says a Bash rule "isn't a security boundary around the program"
   ([permissions](https://code.claude.com/docs/en/permissions)). The real fix is to run the agent as a separate
   operating-system user or in a container, which Day 24 covers ([security-operations.md](../security-operations.md)).
+- **The database user can still do two small things.** PostgreSQL lets every user change its own password and its own
+  settings ([ALTER ROLE](https://www.postgresql.org/docs/16/sql-alterrole.html)). Neither changes data, DBHub refuses
+  both, and rerunning the set-up script puts them back. The code review of the set-up found this on 28 Dec 2026, and that
+  the user could create large objects and connect to the `postgres` database; the script now takes those rights away.
 - **Read-only mode is not a permission.** DBHub calls its own "a guardrail against accidental and agent-initiated
   writes, not a permission boundary" ([read-only mode](https://dbhub.ai/docs/config/read-only-mode)). The database
   user is the boundary, so it must never be given more than `SELECT`.

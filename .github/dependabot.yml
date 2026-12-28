@@ -27,7 +27,7 @@ updates:
       - dependency-name: "eclipse-temurin"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: "docker-compose"
-    directory: "/" # compose.yaml: PostgreSQL and Keycloak (ADR 0008)
+    directory: "/" # compose.yaml: PostgreSQL, Keycloak (ADR 0008) and the MCP servers (ADR 0010)
     schedule:
       interval: "weekly"
     ignore:

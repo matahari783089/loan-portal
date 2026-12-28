@@ -202,6 +202,40 @@ password in `.env`, recreate it: `docker compose up -d --force-recreate keycloak
 Flyway creates the tables from the migrations in `src/main/resources/db/migration` when the app starts. A database
 created before Flyway is marked as already at version 1 (a baseline), so only later migrations run on it.
 
+### MCP servers for AI agents
+
+Two optional MCP servers let an AI agent such as Claude Code read the project without being able to change it
+([ADR 0010](docs/adr/0010-read-only-mcp-servers.md)). `.mcp.json` names them, and each runs from `compose.yaml` only
+while an agent uses it. Only ever connect them to synthetic data: what they return is sent to the AI model's provider.
+
+| Server               | What it reads                                                           | Signs in as                                                | Limits                                                                                |
+|----------------------|-------------------------------------------------------------------------|------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| `loan-portal-db`     | The compose database: its schema, queries and query plans (DBHub)       | `loanportal_reader`, which can read tables and change none | Read-only mode, 15 seconds and 200 rows a query (`mcp/dbhub.toml`)                    |
+| `loan-portal-github` | Repository files, pull requests and workflow runs (GitHub's MCP server) | A fine-grained token with read permissions only            | Read-only mode; tries to leave out text by people without push access (lockdown mode) |
+
+To set them up:
+
+1. Set `POSTGRES_READER_PASSWORD` in `.env` to a password of letters and digits only: compose changes a value that
+   contains `$` or `#`.
+2. With the compose database running and the app deployed once, create the database user. Run this again after
+   changing the password, or after `docker compose down -v`:
+
+   ```powershell
+   docker compose run --rm db-reader-setup
+   ```
+
+3. On GitHub, create a [fine-grained token](https://github.com/settings/personal-access-tokens/new): an expiry date,
+   "Only select repositories" with this repository, and the repository permissions Actions, Contents and Pull requests,
+   each "Read-only". Put it in `.env` as `GITHUB_MCP_TOKEN`. Such a token can also read every public
+   repository on GitHub.
+4. Download the two servers' images, about 750 MB, so that their first start is quick:
+
+   ```powershell
+   docker compose --profile mcp pull dbhub github-mcp
+   ```
+
+5. Restart Claude Code in the project folder and approve the two servers when it asks.
+
 ## Conventions
 
 - Commit messages start with a ticket number, for example `LP-12: Add repayment calculator`.
@@ -216,5 +250,6 @@ created before Flyway is marked as already at version 1 (a baseline), so only la
 - [docs/adr/](docs/adr/): architecture decision records, one per significant decision
 - [docs/learning-plan.md](docs/learning-plan.md): the day-by-day plan (about 3 hours a day)
 - [docs/backlog.md](docs/backlog.md): features to build, written as business requirements
+- [docs/post-mvp-plan.md](docs/post-mvp-plan.md): the steps planned for features postponed until after the MVP
 - [docs/integrations.md](docs/integrations.md): free sandbox APIs for the third-party services
 - [docs/security-operations.md](docs/security-operations.md): what a SOC (and an agentic SOC) needs from this application, and the security events it logs
