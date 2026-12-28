@@ -9,6 +9,12 @@
 # Dependabot has only majors to propose for them, and those are held back. They get their updates only when the image
 # is pulled again (docker compose pull, docker build --pull): scripts/deploy-local.ps1 runs docker compose up --build,
 # which uses the images already on the machine. Keycloak is pinned to a full version, which Dependabot updates.
+# Beta versions are avoided (AGENTS.md, CHG-39). For Maven and the Dockerfile no setting is needed: Dependabot proposes
+# a pre-release only for a dependency already on one (its source, checked 28 Dec 2026:
+# https://github.com/dependabot/dependabot-core/blob/main/maven/lib/dependabot/maven/shared/base_version_finder.rb and
+# https://github.com/dependabot/dependabot-core/blob/main/docker/lib/dependabot/docker/update_checker.rb).
+# Not confirmed for the actions and compose.yaml, so check the version there. Dependabot can't see a beta feature in a
+# stable release: read the release notes before merging any of its pull requests.
 version: 2
 updates:
   - package-ecosystem: "github-actions"

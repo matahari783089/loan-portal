@@ -7,6 +7,8 @@
   what each pull request states and checks
 - Build: CI fails when a built test case in a spec has no test, or a test names an ID its spec doesn't have
   (`scripts/check-traceability.jsh`, CHG-38). Every ID in a test's name now follows its feature, such as `LP-4 TC-14.1`
+- API: `api.yml` moves from OpenAPI 3.1 to 3.0, because the code generator's 3.1 support is beta (ADR 0011). The
+  generated code and the API are unchanged
 - Architecture: ADR 0009 records that an entity refers to another aggregate by ID, read through repository queries,
   and allows a lazy JPA relation only to a part an aggregate owns; today no entity has a relation
 - Build: the GitHub actions move to `actions/checkout@v7`, `actions/setup-java@v6` and `actions/cache@v6`, which run

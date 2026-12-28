@@ -401,6 +401,17 @@ valuation integration, which is slow and asynchronous, becomes its own service: 
 service publishes events over ActiveMQ Artemis; one repository with a Maven module per service.
 
 - [ ] **10 min**: Plan
+- [ ] **30 min**: Whole-project review 1, before the restructure, while design problems are cheap to fix; its findings
+  feed ADR 0004. In a fresh session with Claude Fable 5.2, a different model from the Opus 5.6 used on Day 9
+  ([models](https://platform.claude.com/docs/en/models/overview), checked 28 Dec 2026; check again on the day). It
+  reports and changes nothing:
+  - design: do `docs/architecture.md`, the ADRs, the specs and the code agree, and which decisions will hurt later;
+  - code: duplication, patterns that differ between features, money, transactions, error handling, weak tests;
+  - defaults nobody chose, like OpenAPI 3.1 (ADR 0011).
+
+  The 30 minutes are for sorting the findings into fix now, later (with a backlog entry) or accept (with the reason).
+  Fixes come on top. This makes the day longer than 3 hours; the review can also be its own sitting between Days 10
+  and 11. (Added on 28 Dec 2026 at your request.)
 - [ ] **30 min**: Ask for 2–3 options and challenge each: how another system keeps an up-to-date copy of the
   applications (REST "changed since", a full XML export, events, or a mix) and what happens when it misses a change;
   where document files live (SeaweedFS is the candidate from 17 Dec); messaging versus REST callbacks for the valuation
@@ -614,6 +625,10 @@ unavailable, and the synthetic files load with their list of known characteristi
   and add an index where a plan shows a scan.
 - [ ] **40 min**: End to end: change an application in the UI, then find the change in "changed since", in the event
   stream, in the next export and in the change history. Fix what breaks; merge.
+- [ ] **30 min**: Whole-project review 2, once the day's work is merged and before the pause, while the code is still
+  fresh: the same scope, model choice and sorting as review 1 on Day 11, plus the front end, the valuation service and
+  the ways in for other systems. Check what became of review 1's findings. Fixes come on top, and the day is longer
+  than 3 hours. (Added on 28 Dec 2026 at your request.)
 - [ ] **10 min**: Log
 
 **Done when:** an outside developer could integrate from the guide alone, and one change is visible through every way

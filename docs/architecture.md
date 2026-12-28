@@ -145,7 +145,8 @@ default handling.
 
 ### API
 
-- Contract-first ([ADR 0002](adr/0002-contract-first-api.md)): `api.yml` is changed first; the generated interface
+- Contract-first ([ADR 0002](adr/0002-contract-first-api.md)), in OpenAPI 3.0
+  ([ADR 0011](adr/0011-openapi-3-0.md)): `api.yml` is changed first; the generated interface
   makes any mismatch a compile error.
 - Value rules (ranges, lengths, decimal places) are written in `api.yml`, not in code, so clients see them too.
 - Every number and string in a request has an upper bound, so the work one request causes is bounded. A rule's own
@@ -257,6 +258,7 @@ its root ([ADR 0009](adr/0009-entities-reference-by-id.md)). Today no entity has
 | [0008](adr/0008-sign-in-with-keycloak-tokens.md)   | Sign-in with tokens from Keycloak; loan-portal checks them as an OAuth2 resource server                           | Accepted      |
 | [0009](adr/0009-entities-reference-by-id.md)       | Other aggregates by ID, read through repository queries; lazy JPA relations only to parts an aggregate owns       | Accepted      |
 | [0010](adr/0010-read-only-mcp-servers.md)          | AI agents read the local database and GitHub through MCP servers, with logins that can only read                  | Proposed      |
+| [0011](adr/0011-openapi-3-0.md)                    | The API contract uses OpenAPI 3.0, because the generator's 3.1 support is beta                                    | Accepted      |
 
 ## 9. Risks and technical debt
 

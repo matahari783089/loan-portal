@@ -1,4 +1,4 @@
-openapi: 3.1.0
+openapi: 3.0.4
 info:
   title: Loan Portal API
   version: 0.0.3
@@ -425,7 +425,8 @@ components:
       properties:
         fromStatus:
           description: Empty for the change that created the application
-          $ref: '#/components/schemas/LoanStatus'
+          allOf:
+            - $ref: '#/components/schemas/LoanStatus'
         toStatus:
           $ref: '#/components/schemas/LoanStatus'
         action:

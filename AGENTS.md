@@ -87,6 +87,9 @@ project for agentic development. Features come from `docs/backlog.md`; the day-b
   source (its repository, release notes or project page): whether it is maintained, its licence and any usage
   terms, and that it supports this project's versions. Cite what you checked; leave out what you haven't checked,
   rather than listing it with a caveat (INC-27, INC-30).
+- Avoid beta, preview, milestone and release candidate versions, and features their own project calls beta or
+  experimental. Use one only when a feature needs it, and explain why in an ADR: what needs it, what could go wrong,
+  and when to look again (ADR 0011, CHG-39).
 - Back every claim about how running code behaves with the evidence that decides it: the log line, the HTTP response,
   the test result. A setting or profile that usually goes with it is not evidence (INC-16). Try a framework setting
   in the running app before recommending it (INC-14).
