@@ -92,10 +92,11 @@ function request() {
 // Known limit, accepted (CHG-36): with a stale lock and three hooks within milliseconds, the put-back below can
 // fail or replace a fresh lock, and two builds can run on target/ at once (whether two concurrent test-compiles on
 // target/ interfere was not tested). With a stale lock that has no owner file yet, a hook can also delete a lock
-// another hook created a moment ago, which then exits 1 with a stack trace instead of a report. In each case the
-// edit is still compiled by the other hook (all of this from reading the code, not tested). Closing it would need a
-// lock identity other than its path and owner file, which costs more than this convenience is worth; the rules are
-// enforced by the guard and the deny rules, not this hook.
+// another hook created a moment ago, which then exits 1 with a stack trace instead of a report. The edit is
+// still compiled by the other hook, unless the deletion came on its last attempt, when no hook compiles it (all of
+// this from reading the code, not tested). Closing it would need a lock identity other than its path and owner file,
+// which costs more than this convenience is worth; the rules are enforced by the guard and the deny rules, not this
+// hook.
 function acquire() {
 	for (let attempt = 0; attempt < 5; attempt++) {
 		fs.mkdirSync(stateDir, { recursive: true });
