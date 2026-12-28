@@ -352,7 +352,7 @@ Dec 2026, because it needs extra time.
 
 **Where to work:** Desktop app to connect and use the MCP servers. IntelliJ's Database tool window (Ultimate) to cross-check what the PostgreSQL server reports about the schema.
 
-- [ ] **10 min**: Plan
+- [x] **10 min**: Plan
 - [x] **35 min**: `compose.yaml` with PostgreSQL and a Spring profile that uses it. Later days add Artemis, the services and the log vault to the same file. (Done early on Fri 11 Dec, PR #8.)
 - [x] **35 min**: Connect MCP servers: PostgreSQL (read-only user) and GitHub. (Done: `ec431ba`; both connected in
   Claude Code on 28 Dec 2026.)
@@ -365,14 +365,14 @@ Dec 2026, because it needs extra time.
   Spec drift then breaks the build instead of waiting for a review. (Done on 28 Dec 2026, CHG-38.)
 - [x] **10 min**: Moved from Day 6: `.github/pull_request_template.md`: the kind of change (new feature, behaviour
   change, fix), spec updated, `CHANGELOG.md`, incident or CHG rows, and tests run in IntelliJ. (Done on 28 Dec 2026.)
-- [ ] **10 min**: Log
+- [x] **10 min**: Log
 
 **Done when:** both servers are connected and documented.
 
 **SQL practice (20 min): indexes and execution plans.** On the compose PostgreSQL, load a few thousand
 generated applications. Write the assessor's query (applications in a given status, oldest first), run
 `EXPLAIN (ANALYZE, BUFFERS)`, add a composite index, and compare the plans. Explain to yourself why the column order
-of the index matters.
+of the index matters. (Done on 28 Dec 2026, with 50,000 generated rows.)
 
 ## Week 4 – Financial details, architecture and documents
 

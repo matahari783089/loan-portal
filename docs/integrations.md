@@ -6,14 +6,14 @@ are postponed until after the MVP ([backlog](backlog.md#post-mvp)); their entrie
 Keep every key, secret and GUID in environment variables or a git-ignored `.env` file. Never commit them,
 and never paste them into a prompt.
 
-| Service | Provider | Free option | Use in loan-portal |
-|---|---|---|---|
-| Business verification | **ABN Lookup** (Australian Business Register) | Free web services, register for a GUID | Verify a business borrower's ABN, entity name and GST status |
-| E-signature | **DocuSign** | Free developer account in the demo environment; does not expire | Send the loan contract for signing; webhook (Connect) on completion |
-| E-signature (alternative) | **Dropbox Sign** | Free `test_mode` on every endpoint; documents are watermarked | Simpler second provider, behind the same interface |
-| Valuation / AVM | **Domain Developer API** | Self-serve sign-up; sandbox host published | Price estimate for the security property |
-| Property data (no sign-up) | **Microburbs** | Public sandbox, key is the word `test`; limited sample data | Quick start, and an MCP server to try on MCP day |
-| Title search | None self-serve | No free Australian title API (see below) | Contract-first stub with WireMock |
+| Service                    | Provider                                      | Free option                                                     | Use in loan-portal                                                  |
+|----------------------------|-----------------------------------------------|-----------------------------------------------------------------|---------------------------------------------------------------------|
+| Business verification      | **ABN Lookup** (Australian Business Register) | Free web services, register for a GUID                          | Verify a business borrower's ABN, entity name and GST status        |
+| E-signature                | **DocuSign**                                  | Free developer account in the demo environment; does not expire | Send the loan contract for signing; webhook (Connect) on completion |
+| E-signature (alternative)  | **Dropbox Sign**                              | Free `test_mode` on every endpoint; documents are watermarked   | Simpler second provider, behind the same interface                  |
+| Valuation / AVM            | **Domain Developer API**                      | Self-serve sign-up; sandbox host published                      | Price estimate for the security property                            |
+| Property data (no sign-up) | **Microburbs**                                | Public sandbox, key is the word `test`; limited sample data     | Quick start, and an MCP server to try on MCP day                    |
+| Title search               | None self-serve                               | No free Australian title API (see below)                        | Contract-first stub with WireMock                                   |
 
 ## ABN Lookup (free)
 
