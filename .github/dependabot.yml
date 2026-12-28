@@ -5,7 +5,10 @@
 # Major versions held back, because each is a deliberate choice that changes only by decision, with its own task:
 # - postgres: the major the Testcontainers tests use (ADR 0003);
 # - eclipse-temurin: the Java the build compiles for (pom.xml, build.yml).
-# Their minor and patch updates still come through.
+# Both are pinned to a major-only tag (16-alpine, 25-jre), which moves with each minor and patch release, so
+# Dependabot has only majors to propose for them, and those are held back. They get their updates only when the image
+# is pulled again (docker compose pull, docker build --pull): scripts/deploy-local.ps1 runs docker compose up --build,
+# which uses the images already on the machine. Keycloak is pinned to a full version, which Dependabot updates.
 version: 2
 updates:
   - package-ecosystem: "github-actions"

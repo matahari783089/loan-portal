@@ -18,7 +18,9 @@ if (!target) {
 
 const projectDir = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
 const relative = path.relative(projectDir, path.resolve(input.cwd || projectDir, target)).split(path.sep).join('/');
-const segments = relative.split('/');
+// Each part as Windows resolves it: without a data stream suffix (".env::$DATA" is .env) and without trailing dots
+// and spaces (".env." and "target " are .env and target). Names are then compared ignoring case.
+const segments = relative.split('/').map((part) => part.replace(/:.*$/, '').replace(/[. ]+$/, ''));
 const name = segments.at(-1);
 
 function block(reason) {
