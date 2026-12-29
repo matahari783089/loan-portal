@@ -16,8 +16,8 @@ Each small enough for one agent session, started with this spec and the task. Te
   "Access" and "Roles" tables and its P-1 test (D-4). Test TC-18.1 passes with task 5.
 - [x] 5. Mapper, `FinancialDetailsService` and controller (D-1, D-3, D-4, D-7); the two Jackson settings (D-9, D-12) and the
   text for a list that is too long (D-10). Tests TC-1.1 to TC-17.1, TC-19.1, TC-22.1, TC-22.2 and P-1 to P-3.
-- [ ] 6. Reinstating copies the details, with the notes in LP-2's AC-17 and D-8 (D-11). Tests TC-20.1, TC-21.1.
-- [ ] 7. The body size filter and its setting (D-13). Tests TC-23.1 to TC-23.4.
+- [x] 6. Reinstating copies the details, with the notes in LP-2's AC-17 and D-8 (D-11). Tests TC-20.1, TC-21.1.
+- [x] 7. The body size filter and its setting (D-13). Tests TC-23.1 to TC-23.4.
 - [ ] 8. README API table, Postman requests, `CHANGELOG.md`, and `docs/architecture.md` as the design's "Context and fit"
   says.
 
@@ -55,3 +55,12 @@ the log held none of three declared values searched for. TC-19.1 searches for ev
 and the employment, but not the household's numbers, 2 and 1, which any log line may hold. The user's full run: 4,351
 tests, 5 not passing, all in `RequestBodyLimitTest` (TC-23.1 and TC-23.2), which wait for task 7. After it, TC-19.1 gained
 three values and P-1 the smallest amount, 0.01.
+
+**Tasks 6 and 7 (29 Dec 2026).** `LoanApplicationService` now needs a `FinancialDetailsService`, so a test that builds or
+imports the first needs the second. `RequestBodyLimitFilter` isn't a bean: Spring Boot would also run it outside the security
+chain, before the token and role checks. Tried in a running copy on H2, where every caller was a lending officer: 65,536 bytes
+accepted and 65,537 refused, with and without a `Content-Length`; 1.4 MB and 20 MB refused in under 0.03 seconds, after
+Tomcat had taken at most 0.5 MB from the client; reinstating copied the details, and changing the copy left the original's. The
+user's full run: 4,353 tests, all passing. TC-20.1 was written
+before the copy but not run without it, so it was never seen failing; without the copy, reading the new Draft's details
+would be a 404.
