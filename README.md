@@ -29,16 +29,18 @@ The repository tests run against PostgreSQL in Testcontainers.
 
 ## API
 
-| Method | Path                                 | Description                                                                                                                           | Responses                         | Roles                                                                                           |
-|--------|--------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|-------------------------------------------------------------------------------------------------|
-| GET    | `/api/loanApplications`              | List loan applications newest first, except Expired ones; `?status=SUBMITTED` lists only that status                                  | 200, 400, 401, 403                | Lending officer, assessor, manager, read-only                                                   |
-| POST   | `/api/loanApplications`              | Create a loan application as a Draft                                                                                                  | 201, 400, 401, 403                | Lending officer                                                                                 |
-| GET    | `/api/loanApplications/{id}`         | Get a loan application                                                                                                                | 200, 401, 403, 404                | Lending officer, assessor, manager, read-only                                                   |
-| PUT    | `/api/loanApplications/{id}`         | Replace the details while it is still a Draft                                                                                         | 200, 400, 401, 403, 404, 409      | Lending officer                                                                                 |
-| GET    | `/api/loanApplications/{id}/actions` | List the actions its status allows that the caller may perform, with their conditions                                                 | 200, 401, 403, 404                | Lending officer, assessor, manager                                                              |
-| POST   | `/api/loanApplications/{id}/actions` | Perform an action, such as `SUBMIT` or `DECLINE`; `REINSTATE` creates a new Draft; `APPROVE` above the approval limit needs a manager | 200, 201, 400, 401, 403, 404, 409 | By the action: the applicant's for a lending officer, the assessor's for an assessor or manager |
-| GET    | `/api/loanApplications/{id}/history` | List every status change, newest first, with its action, role, reason, time and who made it (`changedBy`)                             | 200, 401, 403, 404                | Lending officer, assessor, manager                                                              |
-| GET    | `/api/repaymentEstimates`            | Estimate the monthly repayment for a loan                                                                                             | 200, 400, 401                     | Public                                                                                          |
+| Method | Path                                          | Description                                                                                                                           | Responses                              | Roles                                                                                           |
+|--------|-----------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------|-------------------------------------------------------------------------------------------------|
+| GET    | `/api/loanApplications`                       | List loan applications newest first, except Expired ones; `?status=SUBMITTED` lists only that status                                  | 200, 400, 401, 403                     | Lending officer, assessor, manager, read-only                                                   |
+| POST   | `/api/loanApplications`                       | Create a loan application as a Draft                                                                                                  | 201, 400, 401, 403, 413                | Lending officer                                                                                 |
+| GET    | `/api/loanApplications/{id}`                  | Get a loan application                                                                                                                | 200, 401, 403, 404                     | Lending officer, assessor, manager, read-only                                                   |
+| PUT    | `/api/loanApplications/{id}`                  | Replace the details while it is still a Draft                                                                                         | 200, 400, 401, 403, 404, 409, 413      | Lending officer                                                                                 |
+| GET    | `/api/loanApplications/{id}/actions`          | List the actions its status allows that the caller may perform, with their conditions                                                 | 200, 401, 403, 404                     | Lending officer, assessor, manager                                                              |
+| POST   | `/api/loanApplications/{id}/actions`          | Perform an action, such as `SUBMIT` or `DECLINE`; `REINSTATE` creates a new Draft; `APPROVE` above the approval limit needs a manager | 200, 201, 400, 401, 403, 404, 409, 413 | By the action: the applicant's for a lending officer, the assessor's for an assessor or manager |
+| GET    | `/api/loanApplications/{id}/history`          | List every status change, newest first, with its action, role, reason, time and who made it (`changedBy`)                             | 200, 401, 403, 404                     | Lending officer, assessor, manager                                                              |
+| GET    | `/api/loanApplications/{id}/financialDetails` | Get the financial details the applicant declared, in any status                                                                       | 200, 401, 403, 404                     | Lending officer, assessor, manager, read-only                                                   |
+| PUT    | `/api/loanApplications/{id}/financialDetails` | Record or replace all the financial details while the application is still a Draft                                                    | 200, 201, 400, 401, 403, 404, 409, 413 | Lending officer                                                                                 |
+| GET    | `/api/repaymentEstimates`                     | Estimate the monthly repayment for a loan                                                                                             | 200, 400, 401                          | Public                                                                                          |
 
 Every endpoint except the repayment estimate needs a bearer token from Keycloak, and the caller's role decides what
 they may do (LP-4, [ADR 0008](docs/adr/0008-sign-in-with-keycloak-tokens.md)); without a valid token the answer
@@ -66,6 +68,26 @@ Request body (POST and PUT):
 | `email`         | required, valid email      |
 | `amount`        | required, 1000 – 500000    |
 | `termMonths`    | required, 6 – 360          |
+
+Financial details (LP-20): `PUT /api/loanApplications/{id}/financialDetails` records the household, employment, incomes,
+living expenses, other loans, credit cards and assets, all together: 201 the first time, 200 when it replaces them.
+
+```json
+{
+  "household": { "adults": 2, "dependants": 1, "region": "NSW" },
+  "employment": "FULL_TIME",
+  "incomes": [ { "type": "SALARY", "amount": 3500.00, "frequency": "FORTNIGHTLY" } ],
+  "expenses": [ { "type": "GROCERIES", "amount": 280.50, "frequency": "WEEKLY" } ],
+  "loans": [ { "type": "CAR_LOAN", "balance": 12000.00, "repayment": 410.35, "frequency": "MONTHLY" } ],
+  "creditCards": [ { "limit": 5000.00 } ],
+  "assets": [ { "type": "SAVINGS", "value": 18250.75 } ]
+}
+```
+
+Every list is required, holds at most 20 entries and may be empty. An amount is from 0.01 to 100,000,000.00, with at most
+2 decimal places. Incomes are before tax. A reinstated application's new Draft gets a copy of the details.
+
+A request body larger than `loanportal.max-request-body` (`64KB` by default) is a 413 on every endpoint.
 
 Assessment workflow (LP-2): a new application is a Draft, and only a Draft can be changed with `PUT`. Every other
 change is an action, posted to `/api/loanApplications/{id}/actions`:
@@ -110,8 +132,8 @@ An amount too small for the term (the repayment would round to $0.00) is a 400. 
 
 Postman collections with tests for each endpoint are in `postman/`:
 [loan applications](postman/loan-applications.postman_collection.json), whose "Actions" folder follows the LP-2
-worked examples W-1 to W-7, and [repayment estimates](postman/repayment-estimates.postman_collection.json), named
-by their LP-3 test case IDs. Both have success and error cases. The loan applications collection signs in as
+worked examples W-1 to W-7 and whose "Financial details" folder follows LP-20's, and
+[repayment estimates](postman/repayment-estimates.postman_collection.json), named by their LP-3 test case IDs. Both have success and error cases. The loan applications collection signs in as
 `tester` (see "Signing in").
 
 On Windows PowerShell, `curl` is an alias for a different command. Use `curl.exe`, or:
@@ -127,14 +149,14 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/loanApplications `
 Both generators run on every build and write to `target/`, so generated code is never committed.
 
 - **OpenAPI Generator** reads `api.yml` and generates one interface per tag, such as
-  `com.example.loanportal.api.LoanApplicationsApi`, `LoanApplicationActionsApi` and `RepaymentEstimatesApi` (the
-  interfaces the controllers implement), and `com.example.loanportal.api.model.*` (request and response models).
+  `com.example.loanportal.api.LoanApplicationsApi`, `LoanApplicationActionsApi`, `FinancialDetailsApi` and
+  `RepaymentEstimatesApi` (the interfaces the controllers implement), and `com.example.loanportal.api.model.*` (request and response models).
   Parameters and model fields carry Bean Validation annotations taken from the limits in `api.yml`.
   To change the API, edit `api.yml` first, then update the controller to match the new interface.
 - `multipleOf` in `api.yml` becomes the project's own `@MultipleOf` constraint (`com.example.loanportal.validation`),
   through an override of one generator template in `src/main/openapi-templates/`. The file's header says what was
   changed; compare it with the original when upgrading the generator.
-- **MapStruct** generates `LoanApplicationMapperImpl` from the `LoanApplicationMapper` interface.
+- **MapStruct** generates each mapper's implementation, such as `LoanApplicationMapperImpl`, from its interface.
 
 In IntelliJ, if generated classes show as missing, run **Maven → Generate Sources and Update Folders**.
 

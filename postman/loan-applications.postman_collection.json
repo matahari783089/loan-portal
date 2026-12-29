@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Loan Portal - Loan Applications",
-    "description": "Requests for /api/loanApplications (see src/main/resources/api.yml).\n\nStart the app with `./mvnw spring-boot:run` or `scripts/deploy-local.ps1`, with Keycloak running from compose.yaml, then sign in: the collection's Authorization tab, Get New Access Token, as `tester` with the password `LOAN_PORTAL_TESTER_PASSWORD` from .env (LP-4; the token lasts 5 minutes, so get a new one when requests answer 401). Then run the whole collection in order (Run collection). \"Create loan application\" stores the new id in the `loanApplicationId` collection variable, which the later requests use. New applications are Drafts (LP-2).\n\nThe \"Actions\" folder follows the LP-2 worked examples W-1 to W-7 through `/api/loanApplications/{id}/actions`, then the errors.",
+    "description": "Requests for /api/loanApplications (see src/main/resources/api.yml).\n\nStart the app with `./mvnw spring-boot:run` or `scripts/deploy-local.ps1`, with Keycloak running from compose.yaml, then sign in: the collection's Authorization tab, Get New Access Token, as `tester` with the password `LOAN_PORTAL_TESTER_PASSWORD` from .env (LP-4; the token lasts 5 minutes, so get a new one when requests answer 401). Then run the whole collection in order (Run collection). \"Create loan application\" stores the new id in the `loanApplicationId` collection variable, which the later requests use. New applications are Drafts (LP-2).\n\nThe \"Actions\" folder follows the LP-2 worked examples W-1 to W-7 through `/api/loanApplications/{id}/actions`, then the errors.\n\nThe \"Financial details\" folder follows LP-20's worked examples through `/api/loanApplications/{id}/financialDetails`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -2695,6 +2695,656 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Financial details",
+      "description": "LP-20's worked examples (docs/specs/LP-20-serviceability/test-cases.md) on one new application, whose id is stored in `appId`, then reinstating it.",
+      "item": [
+        {
+          "name": "Create a Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('appId', pm.response.json().id);",
+                  "pm.test('The application is a DRAFT', () => pm.expect(pm.response.json().status).to.eql('DRAFT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicantName\": \"Ada King\",\n  \"email\": \"ada@example.com\",\n  \"amount\": 25000.00,\n  \"termMonths\": 48\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications"
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-11 None recorded yet (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('The problem detail says why', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json().detail).to.include('has no financial details');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/financialDetails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "financialDetails"
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-1 Recorded for the first time (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Amounts have 2 decimal places in the JSON text', () => {",
+                  "    pm.expect(pm.response.text()).to.include('\"amount\":3500.00').and.to.include('\"amount\":450.50');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"household\": {\n    \"adults\": 2,\n    \"dependants\": 1,\n    \"region\": \"NSW\"\n  },\n  \"employment\": \"FULL_TIME\",\n  \"incomes\": [\n    {\n      \"type\": \"SALARY\",\n      \"amount\": 3500,\n      \"frequency\": \"FORTNIGHTLY\"\n    },\n    {\n      \"type\": \"RENTAL\",\n      \"amount\": 450.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"expenses\": [\n    {\n      \"type\": \"GROCERIES\",\n      \"amount\": 280.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"loans\": [\n    {\n      \"type\": \"CAR_LOAN\",\n      \"balance\": 12000,\n      \"repayment\": 410.35,\n      \"frequency\": \"MONTHLY\"\n    }\n  ],\n  \"creditCards\": [\n    {\n      \"limit\": 5000\n    }\n  ],\n  \"assets\": [\n    {\n      \"type\": \"SAVINGS\",\n      \"value\": 18250.75\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/financialDetails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "financialDetails"
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-1 Read back, in the order recorded",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Every list is as recorded', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.incomes.map(i => i.type)).to.eql(['SALARY', 'RENTAL']);",
+                  "    pm.expect(body.creditCards).to.eql([{ limit: 5000 }]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/financialDetails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "financialDetails"
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-2 Replaced as a whole (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Only the rent is left, and no cards', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.incomes.map(i => i.type)).to.eql(['RENTAL']);",
+                  "    pm.expect(body.creditCards).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"household\": {\n    \"adults\": 2,\n    \"dependants\": 1,\n    \"region\": \"NSW\"\n  },\n  \"employment\": \"FULL_TIME\",\n  \"incomes\": [\n    {\n      \"type\": \"RENTAL\",\n      \"amount\": 450.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"expenses\": [\n    {\n      \"type\": \"GROCERIES\",\n      \"amount\": 280.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"loans\": [\n    {\n      \"type\": \"CAR_LOAN\",\n      \"balance\": 12000,\n      \"repayment\": 410.35,\n      \"frequency\": \"MONTHLY\"\n    }\n  ],\n  \"creditCards\": [],\n  \"assets\": [\n    {\n      \"type\": \"SAVINGS\",\n      \"value\": 18250.75\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/financialDetails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "financialDetails"
+              ]
+            }
+          }
+        },
+        {
+          "name": "A repayment with 3 decimal places (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('The problem detail says why', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json().detail).to.include('loans[0].repayment must be a multiple of 0.01');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"household\": {\n    \"adults\": 2,\n    \"dependants\": 1,\n    \"region\": \"NSW\"\n  },\n  \"employment\": \"FULL_TIME\",\n  \"incomes\": [\n    {\n      \"type\": \"SALARY\",\n      \"amount\": 3500,\n      \"frequency\": \"FORTNIGHTLY\"\n    },\n    {\n      \"type\": \"RENTAL\",\n      \"amount\": 450.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"expenses\": [\n    {\n      \"type\": \"GROCERIES\",\n      \"amount\": 280.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"loans\": [\n    {\n      \"type\": \"CAR_LOAN\",\n      \"balance\": 12000,\n      \"repayment\": 410.355,\n      \"frequency\": \"MONTHLY\"\n    }\n  ],\n  \"creditCards\": [\n    {\n      \"limit\": 5000\n    }\n  ],\n  \"assets\": [\n    {\n      \"type\": \"SAVINGS\",\n      \"value\": 18250.75\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/financialDetails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "financialDetails"
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-10 A null entry in a list (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('The problem detail says why', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json().detail).to.include('incomes has a value');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"household\": {\n    \"adults\": 2,\n    \"dependants\": 1,\n    \"region\": \"NSW\"\n  },\n  \"employment\": \"FULL_TIME\",\n  \"incomes\": [\n    null\n  ],\n  \"expenses\": [\n    {\n      \"type\": \"GROCERIES\",\n      \"amount\": 280.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"loans\": [\n    {\n      \"type\": \"CAR_LOAN\",\n      \"balance\": 12000,\n      \"repayment\": 410.35,\n      \"frequency\": \"MONTHLY\"\n    }\n  ],\n  \"creditCards\": [\n    {\n      \"limit\": 5000\n    }\n  ],\n  \"assets\": [\n    {\n      \"type\": \"SAVINGS\",\n      \"value\": 18250.75\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/financialDetails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "financialDetails"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.5 adults (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('The problem detail says why', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json().detail).to.include('household.adults has a value');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"household\": {\n    \"adults\": 2.5,\n    \"dependants\": 1,\n    \"region\": \"NSW\"\n  },\n  \"employment\": \"FULL_TIME\",\n  \"incomes\": [\n    {\n      \"type\": \"SALARY\",\n      \"amount\": 3500,\n      \"frequency\": \"FORTNIGHTLY\"\n    },\n    {\n      \"type\": \"RENTAL\",\n      \"amount\": 450.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"expenses\": [\n    {\n      \"type\": \"GROCERIES\",\n      \"amount\": 280.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"loans\": [\n    {\n      \"type\": \"CAR_LOAN\",\n      \"balance\": 12000,\n      \"repayment\": 410.35,\n      \"frequency\": \"MONTHLY\"\n    }\n  ],\n  \"creditCards\": [\n    {\n      \"limit\": 5000\n    }\n  ],\n  \"assets\": [\n    {\n      \"type\": \"SAVINGS\",\n      \"value\": 18250.75\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/financialDetails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "financialDetails"
+              ]
+            }
+          }
+        },
+        {
+          "name": "A list left out (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('The problem detail says why', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json().detail).to.include('assets must not be null');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"household\": {\n    \"adults\": 2,\n    \"dependants\": 1,\n    \"region\": \"NSW\"\n  },\n  \"employment\": \"FULL_TIME\",\n  \"incomes\": [\n    {\n      \"type\": \"SALARY\",\n      \"amount\": 3500,\n      \"frequency\": \"FORTNIGHTLY\"\n    },\n    {\n      \"type\": \"RENTAL\",\n      \"amount\": 450.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"expenses\": [\n    {\n      \"type\": \"GROCERIES\",\n      \"amount\": 280.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"loans\": [\n    {\n      \"type\": \"CAR_LOAN\",\n      \"balance\": 12000,\n      \"repayment\": 410.35,\n      \"frequency\": \"MONTHLY\"\n    }\n  ],\n  \"creditCards\": [\n    {\n      \"limit\": 5000\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/financialDetails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "financialDetails"
+              ]
+            }
+          }
+        },
+        {
+          "name": "A body over 64 KB (413)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('largeBody', '{}' + ' '.repeat(65536));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 413 Content Too Large', () => pm.response.to.have.status(413));",
+                  "pm.test('The problem detail says why', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json().detail).to.include('64 KB');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{largeBody}}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/financialDetails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "financialDetails"
+              ]
+            }
+          }
+        },
+        {
+          "name": "SUBMIT → SUBMITTED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"SUBMIT\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "actions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "W-3 Recording for a Submitted application (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('The problem detail says why', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json().detail).to.include('is SUBMITTED and can no longer be changed');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"household\": {\n    \"adults\": 2,\n    \"dependants\": 1,\n    \"region\": \"NSW\"\n  },\n  \"employment\": \"FULL_TIME\",\n  \"incomes\": [\n    {\n      \"type\": \"SALARY\",\n      \"amount\": 3500,\n      \"frequency\": \"FORTNIGHTLY\"\n    },\n    {\n      \"type\": \"RENTAL\",\n      \"amount\": 450.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"expenses\": [\n    {\n      \"type\": \"GROCERIES\",\n      \"amount\": 280.5,\n      \"frequency\": \"WEEKLY\"\n    }\n  ],\n  \"loans\": [\n    {\n      \"type\": \"CAR_LOAN\",\n      \"balance\": 12000,\n      \"repayment\": 410.35,\n      \"frequency\": \"MONTHLY\"\n    }\n  ],\n  \"creditCards\": [\n    {\n      \"limit\": 5000\n    }\n  ],\n  \"assets\": [\n    {\n      \"type\": \"SAVINGS\",\n      \"value\": 18250.75\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/financialDetails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "financialDetails"
+              ]
+            }
+          }
+        },
+        {
+          "name": "WITHDRAW → WITHDRAWN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"WITHDRAW\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "actions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "REINSTATE → 201, a new DRAFT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('reinstatedId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"REINSTATE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{appId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{appId}}",
+                "actions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "The new Draft has a copy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('The rent was copied', () => pm.expect(pm.response.json().incomes.map(i => i.type)).to.eql(['RENTAL']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/{{reinstatedId}}/financialDetails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "{{reinstatedId}}",
+                "financialDetails"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Financial details of an unknown id (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('The problem detail says why', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.json().detail).to.include('No loan application with id 999999');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/loanApplications/999999/financialDetails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loanApplications",
+                "999999",
+                "financialDetails"
+              ]
+            }
+          }
         }
       ]
     }

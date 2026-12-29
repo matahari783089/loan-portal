@@ -69,15 +69,15 @@ the free test options.
 
 **Now:** one Spring Boot application, the core, organised by feature:
 
-| Package           | Responsibility                                                                                                               |
-|-------------------|------------------------------------------------------------------------------------------------------------------------------|
-| `loan`            | Loan applications and their workflow. Controller, service, mapper, entity, repository, exceptions.                           |
-| `repayment`       | Repayment estimates (LP-3): a pure calculation, nothing stored.                                                              |
-| `validation`      | Constraints shared by features, such as `@MultipleOf`.                                                                       |
-| `audit`           | LP-4 part 2: the insert-only audit log of status changes and refused attempts (`AuditLog`, `audit_event`).                   |
-| `error`           | `ApiExceptionHandler`: problem details naming the invalid field; 409 for a concurrent change.                                |
-| `api` (generated) | Interfaces and DTOs generated from `api.yml` on every build.                                                                 |
-| root package      | Shared configuration: the `Clock`, scheduling and, since LP-4, security: `SecurityConfiguration`, `CurrentUser`, `UserRole`. |
+| Package           | Responsibility                                                                                                                                                                                                                                 |
+|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `loan`            | Loan applications, their workflow and the financial details an applicant declares (LP-20). Controller, service, mapper, entity, repository, exceptions.                                                                                        |
+| `repayment`       | Repayment estimates (LP-3): a pure calculation, nothing stored.                                                                                                                                                                                |
+| `validation`      | Constraints shared by features, such as `@MultipleOf`.                                                                                                                                                                                         |
+| `audit`           | LP-4 part 2: the insert-only audit log of status changes and refused attempts (`AuditLog`, `audit_event`).                                                                                                                                     |
+| `error`           | `ApiExceptionHandler`: problem details naming the invalid field; 409 for a concurrent change.                                                                                                                                                  |
+| `api` (generated) | Interfaces and DTOs generated from `api.yml` on every build.                                                                                                                                                                                   |
+| root package      | Shared configuration: the `Clock`, scheduling and, since LP-4, security: `SecurityConfiguration`, `CurrentUser`, `UserRole`. Since LP-20, how JSON is read (`JacksonConfiguration`) and the limit on a body's size (`RequestBodyLimitFilter`). |
 
 Features depend on `validation` and the generated `api`, never on each other's internals; a feature that needs
 another's data goes through that feature's service.
@@ -117,6 +117,8 @@ HTTP request
     recorded in `audit_event` (LP-4 part 2); a request that fails later is
     forwarded to the error page, which the chain lets through, so it answers 500 rather than 403 or 401; every
     error dispatch (the firewall's 400s too) answers with Spring Boot's error JSON, not yet a problem detail
+  → body size filter, last in the security chain (LP-20): a body over `loanportal.max-request-body` is a 413 problem
+    detail, so a caller without access gets the 401 or 403 instead
   → generated interface (from api.yml): binding and Bean Validation; invalid input is a 400 problem detail
   → controller (implements the interface, no mappings of its own)
   → service (transaction, business rules, Clock for time; the action's role and the approval limit against the
@@ -151,6 +153,8 @@ default handling.
 - Value rules (ranges, lengths, decimal places) are written in `api.yml`, not in code, so clients see them too.
 - Every number and string in a request has an upper bound, so the work one request causes is bounded. A rule's own
   check must not cost more as the value grows (LP-3 D-10).
+- A `null` entry in a list and a fraction in a whole-number field are refused with a 400, not dropped or cut (LP-20 D-9,
+  D-12).
 - Errors are `application/problem+json`.
 
 ### Money
@@ -168,12 +172,14 @@ default handling.
 | Secrets          | Environment variables or a git-ignored `.env`; GitHub secret scanning with push protection.                                                                                                                                                                                                                                                              | A secrets manager in the cloud.                                                                                                                                                                    |
 | Transport        | Local only; container ports bound to 127.0.0.1.                                                                                                                                                                                                                                                                                                          | TLS at the load balancer.                                                                                                                                                                          |
 | Dependencies     | Dependabot alerts and security updates.                                                                                                                                                                                                                                                                                                                  | LP-11: scanning, SBOM and an AI security review on every pull request.                                                                                                                             |
-| Abuse            | None.                                                                                                                                                                                                                                                                                                                                                    | Rate limiting at a gateway in front of loan-portal; not planned in loan-portal itself (LP-4 spec, out of scope).                                                                                   |
+| Abuse            | A request body over `loanportal.max-request-body` (64 KB) is refused with a 413 on every endpoint, before it is read or after at most one byte past the limit (LP-20 D-13).                                                                                                                                                                              | Rate limiting at a gateway in front of loan-portal; not planned in loan-portal itself (LP-4 spec, out of scope).                                                                                   |
 
 ### Personal data and privacy
 
-Loan applications hold personal data (name, email) and, later, financial data (income, expenses, statements, credit
-reports). Rules: collect only what a feature needs; never log personal data beyond ids
+Loan applications hold personal data (name, email) and, since LP-20, the financial details an applicant declares
+(household, employment, income, expenses, debts, assets), the most sensitive data so far; statements and credit reports
+come later. The financial details appear only in their own endpoints' answers, never in a log, an error's text or the audit
+log. Rules: collect only what a feature needs; never log personal data beyond ids
 ([security-operations.md](security-operations.md)); send a third party, or another system reading loan-portal, only the
 fields it needs (LP-29); delete data from a source when its consent ends (LP-21). Retention periods are decided on
 Day 24, with the tamper-proof audit log (LP-4 part 2 keeps audit events with no deletion).
@@ -222,7 +228,8 @@ stateDiagram-v2
 
 Not drawn: `PUT_ON_HOLD` from Submitted to Contract signed, and `RELEASE_HOLD` back to the status before the hold;
 `WITHDRAW` from any status that isn't final, Draft included, to Withdrawn; `REINSTATE`, which expires a Withdrawn
-application that was submitted and makes a new Draft with its details; and `EXPIRE` from Withdrawn after 30 days.
+application that was submitted and makes a new Draft with its details, financial details included; and `EXPIRE` from
+Withdrawn after 30 days.
 Expired applications are left out of lists. Every status change is recorded with before, after, action, role, reason
 and time.
 
@@ -242,7 +249,8 @@ JPA with Hibernate. Flyway creates and changes the schema from versioned SQL mig
 validates the entities against the schema at startup (`ddl-auto=validate`). `open-in-view` is off, so no lazy
 loading happens outside a transaction. An entity refers to another aggregate by ID, never by a JPA relation, and
 related rows are read with an explicit repository query; only a part an aggregate owns may be a lazy relation from
-its root ([ADR 0009](adr/0009-entities-reference-by-id.md)). Today no entity has a relation.
+its root ([ADR 0009](adr/0009-entities-reference-by-id.md)). The first such relations are the five lists
+`FinancialDetails` owns (LP-20 D-2), itself an aggregate that names its application by ID.
 
 ## 8. Decisions
 

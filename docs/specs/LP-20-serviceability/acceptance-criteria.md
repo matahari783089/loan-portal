@@ -1,6 +1,6 @@
 # LP-20 Serviceability, part 1, the applicant's financial details: acceptance criteria
 
-**Status:** Approved by the user on 29 Dec 2026 (Draft → Approved → Implemented). The status applies to all four files in this folder.
+**Status:** Implemented on 29 Dec 2026, approved by the user on 29 Dec 2026 (Draft → Approved → Implemented). The status applies to all four files in this folder.
 Related: [design.md](design.md) · [test-cases.md](test-cases.md) · [code.md](code.md) · backlog item LP-20.
 
 Part 1 of LP-20 records what the applicant declares. Part 2 (Day 13) uses it to check that they can afford the loan, and

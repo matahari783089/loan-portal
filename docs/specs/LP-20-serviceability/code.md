@@ -18,7 +18,7 @@ Each small enough for one agent session, started with this spec and the task. Te
   text for a list that is too long (D-10). Tests TC-1.1 to TC-17.1, TC-19.1, TC-22.1, TC-22.2 and P-1 to P-3.
 - [x] 6. Reinstating copies the details, with the notes in LP-2's AC-17 and D-8 (D-11). Tests TC-20.1, TC-21.1.
 - [x] 7. The body size filter and its setting (D-13). Tests TC-23.1 to TC-23.4.
-- [ ] 8. README API table, Postman requests, `CHANGELOG.md`, and `docs/architecture.md` as the design's "Context and fit"
+- [x] 8. README API table, Postman requests, `CHANGELOG.md`, and `docs/architecture.md` as the design's "Context and fit"
   says.
 
 ## Implementation notes
