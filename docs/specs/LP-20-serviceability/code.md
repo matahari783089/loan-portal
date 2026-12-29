@@ -11,7 +11,7 @@ Each small enough for one agent session, started with this spec and the task. Te
   check that the existing generated lists behave as before.
 - [x] 2. The failing web tests, against a compile skeleton: every case in [test-cases.md](test-cases.md) that isn't marked
   "not built". The others need the entities, so each is written, failing first, at the start of the task its row names.
-- [ ] 3. Migration `V4__financial_details.sql`, the entities and the repository (D-2, D-5). Tests TC-1.2, TC-2.2.
+- [x] 3. Migration `V4__financial_details.sql`, the entities and the repository (D-2, D-5). Tests TC-1.2, TC-2.2.
 - [ ] 4. The two access rules in `SecurityConfiguration`, before the endpoints because every other path is refused; LP-4's
   "Access" and "Roles" tables and its P-1 test (D-4). Test TC-18.1 passes with task 5.
 - [ ] 5. Mapper, `FinancialDetailsService` and controller (D-1, D-3, D-4, D-7); the two Jackson settings (D-9, D-12) and the
@@ -43,3 +43,8 @@ tests pass, which confirms task 1's note on `ActionOption`.
 
 When task 5 adds the controller, the four older `@WebMvcTest` classes that load every controller (`AuditFailureTest`,
 `AuditRefusalTest`, `EndpointAccessTest`, `EndpointAccessPropertiesTest`) need a mock of `FinancialDetailsService`.
+
+**Task 3 (29 Dec 2026).** `FinancialDetails` is the aggregate's root. A new recording calls `redeclare()`, which clears the
+lists, then adds the entries again; for a first one, the constructor does the same job. The entities have their own copies
+of the seven enums, mapped by name, so a new value goes in both places, as for `LoanStatus`. The user's full run: 4,325
+tests, TC-1.2 and TC-2.2 pass on PostgreSQL, and only task 2's 79 don't pass.
