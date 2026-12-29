@@ -20,6 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -86,6 +87,16 @@ public class FinancialDetailsService {
 		return this.repository.findByLoanApplicationId(loanApplicationId)
 			.map(this.mapper::toResponse)
 			.orElseThrow(() -> new FinancialDetailsNotFoundException(loanApplicationId));
+	}
+
+	/**
+	 * Copies an application's details, if it has any, to the Draft it is reinstated as (AC-20, AC-21, D-11). For
+	 * {@code LoanApplicationService}, inside the transaction that reinstates it.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void copy(long fromApplicationId, long toApplicationId) {
+		this.repository.findByLoanApplicationId(fromApplicationId)
+			.ifPresent(details -> this.repository.save(details.copyTo(toApplicationId)));
 	}
 
 	private LoanApplication find(long loanApplicationId) {

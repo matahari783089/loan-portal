@@ -83,7 +83,8 @@ class LoanApplicationServiceApprovalTest {
 		this.service = new LoanApplicationService(this.repository, this.history, new LoanWorkflow(List.of(), clock),
 				this.currentUser, Mappers.getMapper(LoanApplicationMapper.class), clock, this.auditLog,
 				new LoanPortalProperties(ZoneOffset.UTC,
-						new LoanPortalProperties.Approval(new BigDecimal("250000.00"))));
+						new LoanPortalProperties.Approval(new BigDecimal("250000.00"))),
+						org.mockito.Mockito.mock(FinancialDetailsService.class));
 	}
 
 	// ---- The approval limit (AC-14, AC-15) ----

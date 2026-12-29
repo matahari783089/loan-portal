@@ -90,6 +90,20 @@ public class FinancialDetails {
 		this.assets.clear();
 	}
 
+	/** The same details for another application, as rows of their own (AC-20, D-11). */
+	public FinancialDetails copyTo(Long otherApplicationId) {
+		FinancialDetails copy = new FinancialDetails(otherApplicationId, this.adults, this.dependants, this.region,
+				this.employment);
+		this.incomes.forEach(income -> copy.addIncome(income.getType(), income.getAmount(), income.getFrequency()));
+		this.expenses.forEach(
+				expense -> copy.addExpense(expense.getType(), expense.getAmount(), expense.getFrequency()));
+		this.loans.forEach(loan -> copy.addLoan(loan.getType(), loan.getBalance(), loan.getRepayment(),
+				loan.getFrequency()));
+		this.creditCards.forEach(card -> copy.addCreditCard(card.getLimit()));
+		this.assets.forEach(asset -> copy.addAsset(asset.getType(), asset.getValue()));
+		return copy;
+	}
+
 	public void addIncome(IncomeType type, BigDecimal amount, PaymentFrequency frequency) {
 		this.incomes.add(new FinancialIncome(this, type, amount, frequency));
 	}

@@ -71,9 +71,11 @@ public class LoanApplicationService {
 
 	private final LoanPortalProperties.Approval approval;
 
+	private final FinancialDetailsService financialDetails;
+
 	public LoanApplicationService(LoanApplicationRepository repository, LoanStatusChangeRepository history,
 			LoanWorkflow workflow, CurrentUser currentUser, LoanApplicationMapper mapper, Clock clock,
-			AuditLog auditLog, LoanPortalProperties properties) {
+			AuditLog auditLog, LoanPortalProperties properties, FinancialDetailsService financialDetails) {
 		this.repository = repository;
 		this.history = history;
 		this.workflow = workflow;
@@ -82,6 +84,7 @@ public class LoanApplicationService {
 		this.clock = clock;
 		this.auditLog = auditLog;
 		this.approval = properties.approval();
+		this.financialDetails = financialDetails;
 	}
 
 	/**
@@ -139,11 +142,11 @@ public class LoanApplicationService {
 
 	/**
 	 * Performs an action decided by {@link LoanWorkflow}: a repeat changes nothing; a change updates the status and
-	 * writes its history row; {@code REINSTATE} also makes the new Draft and returns it (D-4, D-8, D-11). A concurrent
-	 * change makes the commit fail with an optimistic locking error (D-5). The caller's role and the approval limit are
-	 * checked first, here, so no path reaches a transition without them; a 409's available actions leave out those
-	 * the caller may not perform; each change names the caller and writes its status change event (LP-4 D-12 to D-14,
-	 * D-16).
+	 * writes its history row; {@code REINSTATE} also makes the new Draft, with a copy of the financial details (LP-20
+	 * D-11), and returns it (D-4, D-8, D-11). A concurrent change makes the commit fail with an optimistic locking error
+	 * (D-5). The caller's role and the approval limit are checked first, here, so no path reaches a transition
+	 * without them; a 409's available actions leave out those the caller may not perform; each change names the caller
+	 * and writes its status change event (LP-4 D-12 to D-14, D-16).
 	 * @throws ActionNotPermittedException if the caller's roles don't cover the action's role (403)
 	 * @throws ApprovalLimitException if approving the amount needs the Manager role (403)
 	 */
@@ -176,6 +179,7 @@ public class LoanApplicationService {
 			return new ActionResult(this.mapper.toResponse(application), false);
 		}
 		LoanApplication draft = this.repository.save(application.reinstate(now));
+		this.financialDetails.copy(id, draft.getId());
 		record(draft.getId(), null, LoanStatus.DRAFT, StatusChangeAction.REINSTATE, decision.role(), null, now,
 				caller.username());
 		log.info("Loan application {} reinstated as DRAFT {}", id, draft.getId());

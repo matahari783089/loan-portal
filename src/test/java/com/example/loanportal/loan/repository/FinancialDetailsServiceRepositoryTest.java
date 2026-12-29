@@ -12,6 +12,7 @@ import com.example.loanportal.CurrentUser;
 import com.example.loanportal.FinancialDetailsExamples;
 import com.example.loanportal.LoanPortalProperties;
 import com.example.loanportal.UserRole;
+import com.example.loanportal.api.model.FinancialDetails;
 import com.example.loanportal.audit.service.AuditLog;
 import com.example.loanportal.loan.entity.LoanAction;
 import com.example.loanportal.loan.entity.LoanApplication;
@@ -20,6 +21,7 @@ import com.example.loanportal.loan.mapper.FinancialDetailsMapperImpl;
 import com.example.loanportal.loan.mapper.LoanApplicationMapperImpl;
 import com.example.loanportal.loan.service.ActionRequest;
 import com.example.loanportal.loan.service.ApplicationExpiryJob;
+import com.example.loanportal.loan.service.FinancialDetailsResult;
 import com.example.loanportal.loan.service.FinancialDetailsService;
 import com.example.loanportal.loan.service.LoanApplicationService;
 import com.example.loanportal.loan.service.LoanWorkflow;
@@ -62,6 +64,10 @@ class FinancialDetailsServiceRepositoryTest {
 	private static final Instant NOW = Instant.parse("2026-12-29T00:00:00Z");
 
 	private static final Caller OFFICER = new Caller(EnumSet.of(UserRole.LENDING_OFFICER), "tester");
+
+	private static final FinancialDetails W1 = FinancialDetailsExamples.details(FinancialDetailsExamples.W1_ANSWER);
+
+	private static final FinancialDetails W2 = FinancialDetailsExamples.details(FinancialDetailsExamples.W2);
 
 	@Container
 	@ServiceConnection
@@ -131,6 +137,38 @@ class FinancialDetailsServiceRepositoryTest {
 		assertThat(application(id).getStatus()).isEqualTo(LoanStatus.SUBMITTED);
 	}
 
+	@Test
+	@DisplayName("LP-20 TC-20.1 Reinstating copies W-1's details to the new Draft; changing them leaves the original's")
+	void reinstatingCopiesTheDetails() {
+		long original = draft(NOW.minus(Duration.ofDays(1)));
+		record(original);
+		submit(original);
+		act(original, LoanAction.WITHDRAW);
+
+		long reinstated = act(original, LoanAction.REINSTATE);
+
+		assertThat(reinstated).isNotEqualTo(original);
+		assertThat(this.service.get(reinstated)).isEqualTo(W1);
+
+		FinancialDetailsResult replaced = this.service.replace(reinstated, W2);
+		assertThat(replaced.created()).as("the copy counts as recorded, so this replaces it").isFalse();
+		assertThat(this.service.get(reinstated)).isEqualTo(W2);
+		assertThat(this.service.get(original)).isEqualTo(W1);
+	}
+
+	@Test
+	@DisplayName("LP-20 TC-21.1 Reinstating an application without financial details makes a Draft without any")
+	void reinstatingWithoutDetails() {
+		long original = draft(NOW.minus(Duration.ofDays(1)));
+		submit(original);
+		act(original, LoanAction.WITHDRAW);
+
+		long reinstated = act(original, LoanAction.REINSTATE);
+
+		assertThat(application(reinstated).getStatus()).isEqualTo(LoanStatus.DRAFT);
+		assertThat(this.repository.findByLoanApplicationId(reinstated)).isEmpty();
+	}
+
 	/** Reads the application in one transaction, commits {@code other} in a second, then goes on with the first. */
 	private void whileAnotherTransactionCommits(long id, Runnable other, Runnable first) {
 		TransactionTemplate separate = new TransactionTemplate(this.transactionManager);
@@ -147,7 +185,14 @@ class FinancialDetailsServiceRepositoryTest {
 	}
 
 	private void submit(long id) {
-		this.applicationService.act(id, new ActionRequest(LoanAction.SUBMIT, null, null, null, null), OFFICER);
+		act(id, LoanAction.SUBMIT);
+	}
+
+	/** @return the ID of the application in the answer, the new Draft for {@code REINSTATE} */
+	private long act(long id, LoanAction action) {
+		return this.applicationService.act(id, new ActionRequest(action, null, null, null, null), OFFICER)
+			.application()
+			.getId();
 	}
 
 	private LoanApplication application(long id) {

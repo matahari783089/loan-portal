@@ -123,7 +123,7 @@ stateDiagram-v2
   `EXPIRED`, with a history entry for `REINSTATE`, and creates a new application with the original's details, status
   `DRAFT` and `reinstated_from_id` pointing at the original; the new one's first history entry is `REINSTATE`, from
   none. The answer is 201 with the new Draft and its `Location`; a repeat answers 200 with that Draft. Conditions
-  start afresh on the new Draft: nothing is carried over but the details.
+  start afresh on the new Draft: nothing is carried over but the details, including the financial details (LP-20 D-11).
 - **D-16 Expiry** (AC-28, AC-29). `loan_application` gets `last_changed_at`, set when the application is created,
   when its details change and on every status change. An `ApplicationExpiryJob` in `loan.service` runs daily
   (`@Scheduled`, cron `loanportal.expiry.cron`, default 03:00 in the business time zone, D-20; until 22 Dec 2026,

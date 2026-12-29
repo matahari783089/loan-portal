@@ -21,8 +21,10 @@ import com.example.loanportal.loan.entity.LoanApplication;
 import com.example.loanportal.loan.entity.LoanStatus;
 import com.example.loanportal.loan.entity.LoanStatusChange;
 import com.example.loanportal.loan.entity.StatusChangeAction;
+import com.example.loanportal.loan.mapper.FinancialDetailsMapperImpl;
 import com.example.loanportal.loan.mapper.LoanApplicationMapperImpl;
 import com.example.loanportal.loan.service.ActionRequest;
+import com.example.loanportal.loan.service.FinancialDetailsService;
 import com.example.loanportal.loan.service.LoanApplicationService;
 import com.example.loanportal.loan.service.LoanWorkflow;
 import org.junit.jupiter.api.DisplayName;
@@ -61,7 +63,8 @@ import static org.mockito.BDDMockito.then;
 @DataJpaTest
 @Testcontainers
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ LoanApplicationService.class, LoanWorkflow.class, LoanApplicationMapperImpl.class, CurrentUser.class,
+@Import({ LoanApplicationService.class, FinancialDetailsService.class, FinancialDetailsMapperImpl.class,
+		LoanWorkflow.class, LoanApplicationMapperImpl.class, CurrentUser.class,
 		AuditLog.class, StatusChangeAuditFailureRepositoryTest.Settings.class })
 class StatusChangeAuditFailureRepositoryTest {
 

@@ -23,9 +23,11 @@ import com.example.loanportal.loan.entity.LoanStatus;
 import com.example.loanportal.loan.entity.LoanStatusChange;
 import com.example.loanportal.loan.entity.ReasonCode;
 import com.example.loanportal.loan.entity.StatusChangeAction;
+import com.example.loanportal.loan.mapper.FinancialDetailsMapperImpl;
 import com.example.loanportal.loan.mapper.LoanApplicationMapperImpl;
 import com.example.loanportal.loan.service.ActionRequest;
 import com.example.loanportal.loan.service.ApplicationExpiryJob;
+import com.example.loanportal.loan.service.FinancialDetailsService;
 import com.example.loanportal.loan.service.LoanApplicationService;
 import com.example.loanportal.loan.service.LoanWorkflow;
 import jakarta.persistence.OptimisticLockException;
@@ -63,7 +65,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @DataJpaTest
 @Testcontainers
-@Import({ LoanApplicationService.class, LoanWorkflow.class, LoanApplicationMapperImpl.class,
+@Import({ LoanApplicationService.class, FinancialDetailsService.class, FinancialDetailsMapperImpl.class,
+		LoanWorkflow.class, LoanApplicationMapperImpl.class,
 		ApplicationExpiryJob.class, CurrentUser.class, AuditLog.class, LoanApplicationRepositoryTest.FixedClock.class })
 class LoanApplicationRepositoryTest {
 
