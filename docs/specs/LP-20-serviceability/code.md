@@ -12,9 +12,9 @@ Each small enough for one agent session, started with this spec and the task. Te
 - [x] 2. The failing web tests, against a compile skeleton: every case in [test-cases.md](test-cases.md) that isn't marked
   "not built". The others need the entities, so each is written, failing first, at the start of the task its row names.
 - [x] 3. Migration `V4__financial_details.sql`, the entities and the repository (D-2, D-5). Tests TC-1.2, TC-2.2.
-- [ ] 4. The two access rules in `SecurityConfiguration`, before the endpoints because every other path is refused; LP-4's
+- [x] 4. The two access rules in `SecurityConfiguration`, before the endpoints because every other path is refused; LP-4's
   "Access" and "Roles" tables and its P-1 test (D-4). Test TC-18.1 passes with task 5.
-- [ ] 5. Mapper, `FinancialDetailsService` and controller (D-1, D-3, D-4, D-7); the two Jackson settings (D-9, D-12) and the
+- [x] 5. Mapper, `FinancialDetailsService` and controller (D-1, D-3, D-4, D-7); the two Jackson settings (D-9, D-12) and the
   text for a list that is too long (D-10). Tests TC-1.1 to TC-17.1, TC-19.1, TC-22.1, TC-22.2 and P-1 to P-3.
 - [ ] 6. Reinstating copies the details, with the notes in LP-2's AC-17 and D-8 (D-11). Tests TC-20.1, TC-21.1.
 - [ ] 7. The body size filter and its setting (D-13). Tests TC-23.1 to TC-23.4.
@@ -41,10 +41,17 @@ The user's full run on 29 Dec 2026: 4,323 tests, 79 not passing, all in `Financi
 setting refuses the rest. P-3 and TC-23.4 pass already: the contract and the access rules cover them. The existing actions
 tests pass, which confirms task 1's note on `ActionOption`.
 
-When task 5 adds the controller, the four older `@WebMvcTest` classes that load every controller (`AuditFailureTest`,
-`AuditRefusalTest`, `EndpointAccessTest`, `EndpointAccessPropertiesTest`) need a mock of `FinancialDetailsService`.
-
 **Task 3 (29 Dec 2026).** `FinancialDetails` is the aggregate's root. A new recording calls `redeclare()`, which clears the
 lists, then adds the entries again; for a first one, the constructor does the same job. The entities have their own copies
 of the seven enums, mapped by name, so a new value goes in both places, as for `LoanStatus`. The user's full run: 4,325
 tests, TC-1.2 and TC-2.2 pass on PostgreSQL, and only task 2's 79 don't pass.
+
+**Tasks 4 and 5 (29 Dec 2026).** `JacksonConfiguration` holds D-9's setting. Web slice tests don't load `@Configuration`
+classes, so a test that needs it imports it, as with `SecurityConfiguration`. Every `@WebMvcTest` that loads all controllers
+now needs a mock of `FinancialDetailsService`. Tried in a running copy on H2 with sign-in opened: the answers for the first
+recording, a replacement, a `null` entry, a fraction, a third decimal place, 21 entries, a missing list and an unknown
+application are the spec's; 5 rounds of 8 first recordings at once gave one 201 each, otherwise 200 or 409 and never a 500;
+the log held none of three declared values searched for. TC-19.1 searches for every amount, type and frequency, the region
+and the employment, but not the household's numbers, 2 and 1, which any log line may hold. The user's full run: 4,351
+tests, 5 not passing, all in `RequestBodyLimitTest` (TC-23.1 and TC-23.2), which wait for task 7. After it, TC-19.1 gained
+three values and P-1 the smallest amount, 0.01.

@@ -85,6 +85,11 @@ public class LoanApplication {
 		this.lastChangedAt = now;
 	}
 
+	/** Its financial details were recorded, which counts as a change to the application (LP-20 AC-5, D-3). */
+	public void detailsRecorded(Instant now) {
+		this.lastChangedAt = now;
+	}
+
 	/** Only for a change {@code LoanWorkflow} has decided, recorded in the history in the same transaction. */
 	public void changeStatus(LoanStatus status, Instant now) {
 		this.status = status;

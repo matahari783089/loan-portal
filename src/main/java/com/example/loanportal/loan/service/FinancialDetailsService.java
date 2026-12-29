@@ -1,24 +1,96 @@
 package com.example.loanportal.loan.service;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Optional;
+
 import com.example.loanportal.api.model.FinancialDetails;
+import com.example.loanportal.api.model.Household;
+import com.example.loanportal.loan.entity.Employment;
+import com.example.loanportal.loan.entity.LoanApplication;
+import com.example.loanportal.loan.entity.LoanStatus;
+import com.example.loanportal.loan.entity.Region;
+import com.example.loanportal.loan.exception.FinancialDetailsNotFoundException;
+import com.example.loanportal.loan.exception.LoanApplicationNotEditableException;
+import com.example.loanportal.loan.exception.LoanApplicationNotFoundException;
+import com.example.loanportal.loan.mapper.FinancialDetailsMapper;
+import com.example.loanportal.loan.repository.FinancialDetailsRepository;
+import com.example.loanportal.loan.repository.LoanApplicationRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The financial details an applicant declares (LP-20 part 1). Only a skeleton until LP-20 task 5, so that the tests
- * compile and fail.
+ * The financial details an applicant declares (LP-20 part 1). Never log a {@link FinancialDetails}: its
+ * {@code toString()} prints every value (AC-19).
  */
 @Service
 public class FinancialDetailsService {
 
-	/** Records the details of a Draft, replacing any it has (AC-1, AC-2). */
-	public FinancialDetailsResult replace(long loanApplicationId, FinancialDetails details) {
-		throw new UnsupportedOperationException("LP-20 task 5");
+	private static final Logger log = LoggerFactory.getLogger(FinancialDetailsService.class);
+
+	private final LoanApplicationRepository applications;
+
+	private final FinancialDetailsRepository repository;
+
+	private final FinancialDetailsMapper mapper;
+
+	private final Clock clock;
+
+	public FinancialDetailsService(LoanApplicationRepository applications, FinancialDetailsRepository repository,
+			FinancialDetailsMapper mapper, Clock clock) {
+		this.applications = applications;
+		this.repository = repository;
+		this.mapper = mapper;
+		this.clock = clock;
 	}
 
-	/** The details recorded for an application, in any status (AC-14). */
+	/**
+	 * Records the details of a Draft, replacing any it has (AC-1, AC-2); any other status is a 409 (AC-3). It counts as
+	 * a change to the application (AC-5).
+	 */
+	@Transactional
+	public FinancialDetailsResult replace(long loanApplicationId, FinancialDetails details) {
+		LoanApplication application = find(loanApplicationId);
+		if (application.getStatus() != LoanStatus.DRAFT) {
+			throw new LoanApplicationNotEditableException(loanApplicationId, application.getStatus());
+		}
+		application.detailsRecorded(Instant.now(this.clock));
+		// Before any detail is written: if someone else changed the application meanwhile, this fails here as a 409.
+		// Without it, two first recordings at once would break the unique constraint, a 500 (D-3).
+		this.applications.flush();
+
+		Household household = details.getHousehold();
+		Region region = this.mapper.toEntity(household.getRegion());
+		Employment employment = this.mapper.toEntity(details.getEmployment());
+		Optional<com.example.loanportal.loan.entity.FinancialDetails> existing = this.repository
+			.findByLoanApplicationId(loanApplicationId);
+		existing.ifPresent(
+				found -> found.redeclare(household.getAdults(), household.getDependants(), region, employment));
+		com.example.loanportal.loan.entity.FinancialDetails entity = existing
+			.orElseGet(() -> new com.example.loanportal.loan.entity.FinancialDetails(loanApplicationId,
+					household.getAdults(), household.getDependants(), region, employment));
+		this.mapper.addEntries(details, entity);
+		this.repository.save(entity);
+		log.info("Financial details of loan application {} {}", loanApplicationId,
+				existing.isPresent() ? "replaced" : "recorded");
+		return new FinancialDetailsResult(this.mapper.toResponse(entity), existing.isEmpty());
+	}
+
+	/** The details recorded for an application, in any status (AC-14); a 404 of its own if there are none (AC-16). */
+	@Transactional(readOnly = true)
 	public FinancialDetails get(long loanApplicationId) {
-		throw new UnsupportedOperationException("LP-20 task 5");
+		find(loanApplicationId);
+		return this.repository.findByLoanApplicationId(loanApplicationId)
+			.map(this.mapper::toResponse)
+			.orElseThrow(() -> new FinancialDetailsNotFoundException(loanApplicationId));
+	}
+
+	private LoanApplication find(long loanApplicationId) {
+		return this.applications.findById(loanApplicationId)
+			.orElseThrow(() -> new LoanApplicationNotFoundException(loanApplicationId));
 	}
 
 }

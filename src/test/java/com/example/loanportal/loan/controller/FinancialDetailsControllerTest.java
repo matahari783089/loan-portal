@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import com.example.loanportal.FinancialDetailsExamples;
+import com.example.loanportal.JacksonConfiguration;
 import com.example.loanportal.SecurityConfiguration;
 import com.example.loanportal.TestSecurityConfiguration;
 import com.example.loanportal.api.model.FinancialDetails;
@@ -57,7 +58,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * contract's rules and the text of each error. Who may call the endpoints is {@code FinancialDetailsAccessTest}'s.
  */
 @WebMvcTest
-@Import({ SecurityConfiguration.class, TestSecurityConfiguration.class, RepaymentCalculator.class })
+@Import({ SecurityConfiguration.class, JacksonConfiguration.class, TestSecurityConfiguration.class,
+		RepaymentCalculator.class })
 @WithMockUser(roles = "LENDING_OFFICER")
 class FinancialDetailsControllerTest {
 

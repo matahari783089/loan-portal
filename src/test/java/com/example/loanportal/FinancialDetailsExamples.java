@@ -116,14 +116,23 @@ public final class FinancialDetailsExamples {
 		return request.toString();
 	}
 
+	/** The base request with every amount replaced by this one. */
+	public static String withEveryAmount(String value) {
+		return withEveryAmount(base(), value).toString();
+	}
+
 	/** The largest valid details: 20 entries in every list, every amount the largest allowed. */
 	public static String largest() {
-		ObjectNode request = base();
-		for (String amount : AMOUNTS) {
-			parent(request, amount).put(name(amount), new BigDecimal("100000000.00"));
-		}
+		ObjectNode request = withEveryAmount(base(), "100000000.00");
 		LISTS.forEach(list -> repeat(request, list, 20));
 		return request.toString();
+	}
+
+	private static ObjectNode withEveryAmount(ObjectNode request, String value) {
+		for (String amount : AMOUNTS) {
+			parent(request, amount).put(name(amount), new BigDecimal(value));
+		}
+		return request;
 	}
 
 	private static void repeat(ObjectNode request, String list, int entries) {
