@@ -5,6 +5,7 @@ info:
 tags:
   - name: LoanApplications
   - name: LoanApplicationActions
+  - name: FinancialDetails
   - name: RepaymentEstimates
 security:
   - bearerAuth: []
@@ -65,6 +66,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/ContentTooLarge'
   /api/loanApplications/{id}:
     parameters:
       - name: id
@@ -123,6 +126,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+        '413':
+          $ref: '#/components/responses/ContentTooLarge'
   /api/loanApplications/{id}/actions:
     parameters:
       - name: id
@@ -210,6 +215,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+        '413':
+          $ref: '#/components/responses/ContentTooLarge'
   /api/loanApplications/{id}/history:
     parameters:
       - name: id
@@ -238,6 +245,76 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/loanApplications/{id}/financialDetails:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      operationId: getFinancialDetails
+      tags: [FinancialDetails]
+      summary: Get the financial details recorded for the application (LP-20 AC-14)
+      description: 'Roles: lending officer, assessor, manager, read-only (LP-20 AC-18).'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinancialDetails'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No loan application with this id, or it has no financial details; the detail says which
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+    put:
+      operationId: recordFinancialDetails
+      tags: [FinancialDetails]
+      summary: Record the financial details of an application that is still a Draft, replacing any it has
+      description: 'Roles: lending officer (LP-20 AC-18).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinancialDetails'
+      responses:
+        '200':
+          description: Replaced
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinancialDetails'
+        '201':
+          description: Recorded for the first time
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinancialDetails'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The application is no longer a Draft, or someone else changed it first
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '413':
+          $ref: '#/components/responses/ContentTooLarge'
   /api/repaymentEstimates:
     get:
       operationId: getRepaymentEstimate
@@ -317,6 +394,12 @@ components:
             $ref: '#/components/schemas/ProblemDetail'
     NotFound:
       description: No loan application with this id
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    ContentTooLarge:
+      description: The request body is larger than 64 KB (LP-20 AC-23)
       content:
         application/problem+json:
           schema:
@@ -475,6 +558,138 @@ components:
       type: string
       enum: [DRAFT, SUBMITTED, IN_ASSESSMENT, CREDIT_APPROVED, CONTRACT_SENT, CONTRACT_SIGNED, ON_HOLD, SETTLED,
              DECLINED, WITHDRAWN, EXPIRED]
+    FinancialDetails:
+      description: >-
+        What the applicant declares (LP-20), recorded and returned in the same form. Every list is required, so an
+        empty one declares that there are none; each is returned in the order it was recorded.
+      type: object
+      required: [household, employment, incomes, expenses, loans, creditCards, assets]
+      properties:
+        household:
+          $ref: '#/components/schemas/Household'
+        employment:
+          $ref: '#/components/schemas/Employment'
+        incomes:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/Income'
+        expenses:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/Expense'
+        loans:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ExistingLoan'
+        creditCards:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/CreditCard'
+        assets:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/Asset'
+    Household:
+      type: object
+      required: [adults, dependants, region]
+      properties:
+        adults:
+          description: The applicant and every other adult living with them
+          type: integer
+          minimum: 1
+          maximum: 10
+        dependants:
+          type: integer
+          minimum: 0
+          maximum: 20
+        region:
+          $ref: '#/components/schemas/Region'
+    Income:
+      description: One of the applicant's own incomes, before tax
+      type: object
+      required: [type, amount, frequency]
+      properties:
+        type:
+          $ref: '#/components/schemas/IncomeType'
+        amount:
+          $ref: '#/components/schemas/Money'
+        frequency:
+          $ref: '#/components/schemas/PaymentFrequency'
+    Expense:
+      description: One of the household's living expenses; loan and card repayments are commitments, not expenses
+      type: object
+      required: [type, amount, frequency]
+      properties:
+        type:
+          $ref: '#/components/schemas/ExpenseType'
+        amount:
+          $ref: '#/components/schemas/Money'
+        frequency:
+          $ref: '#/components/schemas/PaymentFrequency'
+    ExistingLoan:
+      description: >-
+        One of the applicant's other loans, not the one applied for: the balance still owed, and each repayment with
+        how often it is made
+      type: object
+      required: [type, balance, repayment, frequency]
+      properties:
+        type:
+          $ref: '#/components/schemas/ExistingLoanType'
+        balance:
+          $ref: '#/components/schemas/Money'
+        repayment:
+          $ref: '#/components/schemas/Money'
+        frequency:
+          $ref: '#/components/schemas/PaymentFrequency'
+    CreditCard:
+      description: One of the applicant's credit cards, by its limit, not what is owed on it
+      type: object
+      required: [limit]
+      properties:
+        limit:
+          $ref: '#/components/schemas/Money'
+    Asset:
+      description: Something the applicant owns, and what it is worth
+      type: object
+      required: [type, value]
+      properties:
+        type:
+          $ref: '#/components/schemas/AssetType'
+        value:
+          $ref: '#/components/schemas/Money'
+    Money:
+      description: An amount in dollars, up to 100,000,000.00, at most 2 decimal places; returned with exactly 2
+      type: number
+      minimum: 0.01
+      maximum: 100000000
+      multipleOf: 0.01
+    PaymentFrequency:
+      type: string
+      enum: [WEEKLY, FORTNIGHTLY, MONTHLY, YEARLY]
+    Region:
+      type: string
+      enum: [NSW, VIC, QLD, WA, SA, TAS, ACT, NT]
+    Employment:
+      description: The applicant's main work
+      type: string
+      enum: [FULL_TIME, PART_TIME, CASUAL, CONTRACTOR, SELF_EMPLOYED, NOT_EMPLOYED]
+    IncomeType:
+      type: string
+      enum: [SALARY, SELF_EMPLOYMENT, RENTAL, INVESTMENT, GOVERNMENT_BENEFIT, OTHER]
+    ExpenseType:
+      type: string
+      enum: [RENT, GROCERIES, UTILITIES, TRANSPORT, INSURANCE, HEALTH, EDUCATION, CHILDCARE, RECREATION, OTHER]
+    ExistingLoanType:
+      type: string
+      enum: [HOME_LOAN, INVESTMENT_LOAN, CAR_LOAN, PERSONAL_LOAN, STUDENT_LOAN, OTHER]
+    AssetType:
+      type: string
+      enum: [SAVINGS, PROPERTY, VEHICLE, SHARES, SUPERANNUATION, OTHER]
     ProblemDetail:
       type: object
       properties:
