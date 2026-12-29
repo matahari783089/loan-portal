@@ -8,6 +8,7 @@ import com.example.loanportal.audit.entity.AuditEventType;
 import com.example.loanportal.audit.service.AuditLog;
 import com.example.loanportal.loan.exception.ActionNotPermittedException;
 import com.example.loanportal.loan.exception.ApprovalLimitException;
+import com.example.loanportal.loan.service.FinancialDetailsService;
 import com.example.loanportal.loan.service.LoanApplicationService;
 import com.example.loanportal.repayment.service.RepaymentCalculator;
 import org.junit.jupiter.api.DisplayName;
@@ -72,6 +73,9 @@ class AuditRefusalTest {
 
 	@MockitoBean
 	private LoanApplicationService service;
+
+	@MockitoBean
+	private FinancialDetailsService financialDetailsService;
 
 	@MockitoBean
 	private AuditLog auditLog;

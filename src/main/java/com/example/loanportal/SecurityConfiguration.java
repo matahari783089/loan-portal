@@ -83,10 +83,13 @@ public class SecurityConfiguration {
 						// (500), not a 403 or 401 from checking it again; /error itself stays denied (D-5).
 						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/repaymentEstimates").permitAll()
-						.requestMatchers(HttpMethod.GET, "/api/loanApplications", "/api/loanApplications/*")
+						.requestMatchers(HttpMethod.GET, "/api/loanApplications", "/api/loanApplications/*",
+								"/api/loanApplications/*/financialDetails")
 						.hasAnyRole(everyRole)
 						.requestMatchers(HttpMethod.POST, "/api/loanApplications").hasRole(officer)
-						.requestMatchers(HttpMethod.PUT, "/api/loanApplications/*").hasRole(officer)
+						.requestMatchers(HttpMethod.PUT, "/api/loanApplications/*",
+								"/api/loanApplications/*/financialDetails")
+						.hasRole(officer)
 						.requestMatchers(HttpMethod.GET, "/api/loanApplications/*/actions",
 								"/api/loanApplications/*/history")
 						.hasAnyRole(staff)
