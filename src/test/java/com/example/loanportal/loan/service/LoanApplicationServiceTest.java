@@ -83,7 +83,8 @@ class LoanApplicationServiceTest {
 	void setUp() {
 		Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 		this.service = new LoanApplicationService(this.repository, this.history, new LoanWorkflow(List.of(), clock),
-				this.currentUser, Mappers.getMapper(LoanApplicationMapper.class), clock, org.mockito.Mockito.mock(AuditLog.class), new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(new BigDecimal("250000.00"))));
+				this.currentUser, Mappers.getMapper(LoanApplicationMapper.class), clock, org.mockito.Mockito.mock(AuditLog.class), new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(new BigDecimal("250000.00"))),
+				org.mockito.Mockito.mock(FinancialDetailsService.class));
 	}
 
 	// ---- Status history (AC-32, AC-33) ----
@@ -294,7 +295,8 @@ class LoanApplicationServiceTest {
 		Clock sydney = Clock.fixed(Instant.parse("2026-12-22T23:00:00Z"), ZoneId.of("Australia/Sydney"));
 		LoanApplicationService inSydney = new LoanApplicationService(this.repository, this.history,
 				new LoanWorkflow(List.of(), sydney), this.currentUser, Mappers.getMapper(LoanApplicationMapper.class),
-				sydney, org.mockito.Mockito.mock(AuditLog.class), new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(new BigDecimal("250000.00"))));
+				sydney, org.mockito.Mockito.mock(AuditLog.class), new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(new BigDecimal("250000.00"))),
+				org.mockito.Mockito.mock(FinancialDetailsService.class));
 		stored(LoanStatus.CONTRACT_SENT, change(LoanStatus.CREDIT_APPROVED, LoanStatus.CONTRACT_SENT,
 				StatusChangeAction.SEND_CONTRACT, Instant.parse("2026-12-22T21:00:00Z")));
 

@@ -350,7 +350,8 @@ class LoanActionRoleAndLimitPropertiesTest {
 		LoanApplicationService service() {
 			return new LoanApplicationService(this.repository, this.history, new LoanWorkflow(List.of(), CLOCK),
 					this.currentUser, Mappers.getMapper(LoanApplicationMapper.class), CLOCK, this.auditLog,
-					new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(LIMIT)));
+					new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(LIMIT)),
+					org.mockito.Mockito.mock(FinancialDetailsService.class));
 		}
 
 		/** Application 42 in the status, for the amount, with the history that took it there. */

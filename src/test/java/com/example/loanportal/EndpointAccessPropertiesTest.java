@@ -11,6 +11,8 @@ import java.util.Set;
 import com.example.loanportal.api.model.LoanApplicationResponse;
 import com.example.loanportal.api.model.LoanStatus;
 import com.example.loanportal.loan.service.ActionResult;
+import com.example.loanportal.loan.service.FinancialDetailsResult;
+import com.example.loanportal.loan.service.FinancialDetailsService;
 import com.example.loanportal.loan.service.LoanApplicationService;
 import com.example.loanportal.repayment.service.RepaymentCalculator;
 import org.junit.jupiter.api.BeforeEach;
@@ -77,6 +79,13 @@ class EndpointAccessPropertiesTest {
 					200, EnumSet.of(LENDING_OFFICER, ASSESSOR, MANAGER)),
 			new Endpoint("GET /api/loanApplications/{id}/history", () -> get("/api/loanApplications/1/history"), 200,
 					EnumSet.of(LENDING_OFFICER, ASSESSOR, MANAGER)),
+			new Endpoint("GET /api/loanApplications/{id}/financialDetails",
+					() -> get("/api/loanApplications/1/financialDetails"), 200,
+					EnumSet.of(LENDING_OFFICER, ASSESSOR, MANAGER, READ_ONLY)),
+			new Endpoint("PUT /api/loanApplications/{id}/financialDetails",
+					() -> put("/api/loanApplications/1/financialDetails").contentType(MediaType.APPLICATION_JSON)
+						.content(FinancialDetailsExamples.W1_REQUEST),
+					200, EnumSet.of(LENDING_OFFICER)),
 			new Endpoint("GET /api/repaymentEstimates",
 					() -> get("/api/repaymentEstimates?amount=25000&annualRate=6.5&termMonths=48"), 200, null));
 
@@ -85,6 +94,9 @@ class EndpointAccessPropertiesTest {
 
 	@MockitoBean
 	private LoanApplicationService service;
+
+	@MockitoBean
+	private FinancialDetailsService financialDetailsService;
 
 	@BeforeEach
 	void answerAsForAnAllowedCaller() {
@@ -97,6 +109,10 @@ class EndpointAccessPropertiesTest {
 		given(this.service.availableActions(anyLong())).willReturn(List.of());
 		given(this.service.perform(anyLong(), any())).willReturn(new ActionResult(application, false));
 		given(this.service.history(anyLong())).willReturn(List.of());
+		var details = FinancialDetailsExamples.details(FinancialDetailsExamples.W1_ANSWER);
+		given(this.financialDetailsService.get(anyLong())).willReturn(details);
+		given(this.financialDetailsService.replace(anyLong(), any()))
+			.willReturn(new FinancialDetailsResult(details, false));
 	}
 
 	@Test

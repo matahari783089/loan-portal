@@ -33,6 +33,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import java.lang.annotation.Annotation;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -192,6 +193,8 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 			case DecimalMax max -> (max.inclusive() ? "must be at most " : "must be less than ") + max.value();
 			case Min min -> "must be at least " + min.value();
 			case Max max -> "must be at most " + max.value();
+			case Size size when size.min() == 0 && violation.getInvalidValue() instanceof Collection<?> ->
+				"must have at most " + size.max() + " entries";
 			case Size size when size.min() == 0 -> "must be at most " + size.max() + " characters";
 			case Size size -> "must be " + size.min() + " to " + size.max() + " characters";
 			case MultipleOf multipleOf -> "must be a multiple of " + multipleOf.value();

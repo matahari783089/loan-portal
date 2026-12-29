@@ -114,6 +114,7 @@ the mechanism and shows them. There are none yet.
   Contract sent, Contract signed or On hold, the system shall change it to Withdrawn, with a reason if one is given.
 - **AC-17** When the applicant reinstates a Withdrawn application that was submitted before it was withdrawn, the
   system shall create a new Draft with the same details, linked to the original, and change the original to Expired.
+  (Since LP-20, AC-20: the original's financial details are copied too.)
 
 **Rules for every action**
 

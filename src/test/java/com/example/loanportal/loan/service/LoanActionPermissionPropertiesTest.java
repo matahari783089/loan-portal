@@ -75,7 +75,8 @@ class LoanActionPermissionPropertiesTest {
 		given(currentUser.roles()).willReturn(roles);
 		given(repository.findById(42L)).willReturn(Optional.empty());
 		LoanApplicationService service = new LoanApplicationService(repository, history,
-				new LoanWorkflow(List.of(), CLOCK), currentUser, Mappers.getMapper(LoanApplicationMapper.class), CLOCK, org.mockito.Mockito.mock(AuditLog.class), new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(new BigDecimal("250000.00"))));
+				new LoanWorkflow(List.of(), CLOCK), currentUser, Mappers.getMapper(LoanApplicationMapper.class), CLOCK, org.mockito.Mockito.mock(AuditLog.class), new LoanPortalProperties(ZoneOffset.UTC, new LoanPortalProperties.Approval(new BigDecimal("250000.00"))),
+				org.mockito.Mockito.mock(FinancialDetailsService.class));
 		String failure = action + " with roles " + roles;
 
 		Throwable thrown = catchThrowable(() -> service.perform(42L, new ActionRequest(action)));

@@ -43,6 +43,8 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.util.unit.DataSize;
 import org.springframework.security.web.access.AccessDeniedHandler;
 
 /**
@@ -68,8 +70,8 @@ public class SecurityConfiguration {
 	 * public, and every other request is denied (D-5). Bearer tokens only: no sessions, no cookies, so no CSRF (D-1).
 	 */
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, AuditLog auditLog, CurrentUser currentUser)
-			throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, AuditLog auditLog, CurrentUser currentUser,
+			@Value("${loanportal.max-request-body}") DataSize maxRequestBody) throws Exception {
 		String[] everyRole = names(UserRole.values());
 		String[] staff = names(UserRole.LENDING_OFFICER, UserRole.ASSESSOR, UserRole.MANAGER);
 		String officer = UserRole.LENDING_OFFICER.name();
@@ -83,15 +85,20 @@ public class SecurityConfiguration {
 						// (500), not a 403 or 401 from checking it again; /error itself stays denied (D-5).
 						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/repaymentEstimates").permitAll()
-						.requestMatchers(HttpMethod.GET, "/api/loanApplications", "/api/loanApplications/*")
+						.requestMatchers(HttpMethod.GET, "/api/loanApplications", "/api/loanApplications/*",
+								"/api/loanApplications/*/financialDetails")
 						.hasAnyRole(everyRole)
 						.requestMatchers(HttpMethod.POST, "/api/loanApplications").hasRole(officer)
-						.requestMatchers(HttpMethod.PUT, "/api/loanApplications/*").hasRole(officer)
+						.requestMatchers(HttpMethod.PUT, "/api/loanApplications/*",
+								"/api/loanApplications/*/financialDetails")
+						.hasRole(officer)
 						.requestMatchers(HttpMethod.GET, "/api/loanApplications/*/actions",
 								"/api/loanApplications/*/history")
 						.hasAnyRole(staff)
 						.requestMatchers(HttpMethod.POST, "/api/loanApplications/*/actions").hasAnyRole(staff)
 						.anyRequest().denyAll())
+				// After the role check, so a caller without access still gets a 401 or 403, not a 413 (LP-20 D-13).
+				.addFilterAfter(new RequestBodyLimitFilter(maxRequestBody), AuthorizationFilter.class)
 				.oauth2ResourceServer(server -> server
 						.jwt(jwt -> jwt.jwtAuthenticationConverter(roles))
 						.authenticationEntryPoint(unauthorized(auditLog))
@@ -191,7 +198,7 @@ public class SecurityConfiguration {
 	 * An RFC 9457 problem detail with fixed text, like the ones {@code ApiExceptionHandler} writes; nothing from the
 	 * token is echoed (D-7). Written here because these answers are sent before any controller is reached.
 	 */
-	private static void writeProblem(HttpServletRequest request, HttpServletResponse response, HttpStatus status,
+	static void writeProblem(HttpServletRequest request, HttpServletResponse response, HttpStatus status,
 			String detail) throws IOException {
 		response.setStatus(status.value());
 		response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

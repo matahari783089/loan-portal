@@ -23,27 +23,29 @@ someone probing for access.
 
 ## Roles
 
-| Role            | Token role name   | May                                                                                    |
-|-----------------|-------------------|----------------------------------------------------------------------------------------|
-| Lending officer | `LENDING_OFFICER` | Read applications; create and update them; perform the applicant's actions for them    |
-| Assessor        | `ASSESSOR`        | Read applications; perform the assessor's actions                                      |
-| Manager         | `MANAGER`         | Everything an assessor may do, and approve an application above the approval limit     |
-| Read-only       | `READ_ONLY`       | For other systems: read the list of applications and one application; never change one |
+| Role            | Token role name   | May                                                                                                                   |
+|-----------------|-------------------|-----------------------------------------------------------------------------------------------------------------------|
+| Lending officer | `LENDING_OFFICER` | Read applications; create and update them; perform the applicant's actions for them                                   |
+| Assessor        | `ASSESSOR`        | Read applications; perform the assessor's actions                                                                     |
+| Manager         | `MANAGER`         | Everything an assessor may do, and approve an application above the approval limit                                    |
+| Read-only       | `READ_ONLY`       | For other systems: read the list of applications, one application and its financial details (LP-20); never change any |
 
 ## Access
 
 Who may call each endpoint. "Public" needs no token. Every endpoint not in this table is refused to everyone.
 
-| Endpoint                                  | Lending officer | Assessor       | Manager        | Read-only |
-|-------------------------------------------|-----------------|----------------|----------------|-----------|
-| `GET /api/loanApplications`               | yes             | yes            | yes            | yes       |
-| `POST /api/loanApplications`              | yes             | no             | no             | no        |
-| `GET /api/loanApplications/{id}`          | yes             | yes            | yes            | yes       |
-| `PUT /api/loanApplications/{id}`          | yes             | no             | no             | no        |
-| `GET /api/loanApplications/{id}/actions`  | yes             | yes            | yes            | no        |
-| `POST /api/loanApplications/{id}/actions` | yes, see below  | yes, see below | yes, see below | no        |
-| `GET /api/loanApplications/{id}/history`  | yes             | yes            | yes            | no        |
-| `GET /api/repaymentEstimates`             | public          | public         | public         | public    |
+| Endpoint                                                  | Lending officer | Assessor       | Manager        | Read-only |
+|-----------------------------------------------------------|-----------------|----------------|----------------|-----------|
+| `GET /api/loanApplications`                               | yes             | yes            | yes            | yes       |
+| `POST /api/loanApplications`                              | yes             | no             | no             | no        |
+| `GET /api/loanApplications/{id}`                          | yes             | yes            | yes            | yes       |
+| `PUT /api/loanApplications/{id}`                          | yes             | no             | no             | no        |
+| `GET /api/loanApplications/{id}/actions`                  | yes             | yes            | yes            | no        |
+| `POST /api/loanApplications/{id}/actions`                 | yes, see below  | yes, see below | yes, see below | no        |
+| `GET /api/loanApplications/{id}/history`                  | yes             | yes            | yes            | no        |
+| `GET /api/loanApplications/{id}/financialDetails` (LP-20) | yes             | yes            | yes            | yes       |
+| `PUT /api/loanApplications/{id}/financialDetails` (LP-20) | yes             | no             | no             | no        |
+| `GET /api/repaymentEstimates`                             | public          | public         | public         | public    |
 
 Each action's role is LP-2's ([acceptance criteria](../LP-2-assessment-workflow/acceptance-criteria.md),
 "Actions"), and decides who may perform it:

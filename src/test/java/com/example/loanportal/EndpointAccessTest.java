@@ -9,6 +9,7 @@ import java.util.Objects;
 
 import com.example.loanportal.api.model.LoanApplicationResponse;
 import com.example.loanportal.api.model.LoanStatus;
+import com.example.loanportal.loan.service.FinancialDetailsService;
 import com.example.loanportal.loan.service.LoanApplicationService;
 import com.example.loanportal.repayment.service.RepaymentCalculator;
 import jakarta.servlet.DispatcherType;
@@ -68,6 +69,9 @@ class EndpointAccessTest {
 
 	@MockitoBean
 	private LoanApplicationService service;
+
+	@MockitoBean
+	private FinancialDetailsService financialDetailsService;
 
 	// ---- No token (AC-1, AC-3) ----
 

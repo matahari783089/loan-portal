@@ -86,9 +86,10 @@ Some borrowers, often investors, pay only interest for the first years of the lo
 Before a loan is approved, the lender must check the applicant can afford the repayments, even if interest rates rise. Builds on LP-3.
 - The lending officer records the applicant's declared income and employment, living expenses, existing commitments (other loans, credit card limits), assets and household.
 - Living expenses used in the check are the **greater** of the declared amount and a benchmark for the household (household type, number of dependants, income band and region). When the benchmark is used, the assessor sees that it was.
+- Income is recorded before tax. The check uses what is left after income tax, worked out with simplified resident tax rates that are clearly labelled as such.
 - Repayments are tested at the loan rate plus a serviceability buffer (currently 3 percentage points; check the current regulator guidance).
 - The result is the monthly surplus or shortfall, and an outcome: pass, fail, or refer to an assessor.
-- Benchmark tables and the buffer change over time. Each version has a date it takes effect from, and is checked before it is used. Every assessment records which version it used, so a decision can be explained later.
+- Benchmark tables, the buffer and the tax rates change over time. Each version has a date it takes effect from, and is checked before it is used. Every assessment records which version it used, so a decision can be explained later.
 - Real benchmark data (such as HEM) is licensed, so use a synthetic table that is clearly labelled as such.
 - After the MVP: expenses read from statements, shown next to these (see Post-MVP).
 

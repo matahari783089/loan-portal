@@ -205,6 +205,9 @@
 								<useSpringBoot4>true</useSpringBoot4>
 								<useJackson3>true</useJackson3>
 								<openApiNullable>false</openApiNullable>
+								<!-- A list starts as null, not empty, so @NotNull catches a required one that was left out
+								     (LP-20 D-8). -->
+								<containerDefaultToNull>true</containerDefaultToNull>
 								<!-- No @Validated on the interfaces: Spring MVC's own method validation then turns invalid query
 								     parameters into a 400 problem detail; with @Validated they became a 500. -->
 								<useSpringBuiltInValidation>true</useSpringBuiltInValidation>

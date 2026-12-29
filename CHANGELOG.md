@@ -1,6 +1,12 @@
 # Changelog
 
 ## 0.0.3 – Unreleased
+- Financial details (LP-20 part 1): `PUT` and `GET /api/loanApplications/{id}/financialDetails` record and read what the
+  applicant declares: household, employment, incomes before tax, living expenses, other loans, credit cards and assets.
+  They change only while the application is a Draft, and a reinstated application's new Draft gets a copy. Flyway `V4`
+  adds their tables
+- **Stricter requests, on every endpoint:** a body over 64 KB is a 413 (`loanportal.max-request-body`), a fraction in a
+  whole-number field is a 400, so a `termMonths` of `48.5` is no longer read as 48, and so is a `null` entry in a list
 - Build: Spring Boot 4.2.1, openapi-generator 7.29.0 (same generated code), Maven 3.10.3 and Maven Wrapper 3.4.0, from
   Dependabot's updates
 - AI agents can read the local database and this repository's pull requests through two MCP servers, DBHub and GitHub's
@@ -12,7 +18,7 @@
 - API: `api.yml` moves from OpenAPI 3.1 to 3.0, because the code generator's 3.1 support is beta (ADR 0011). The
   generated code and the API are unchanged
 - Architecture: ADR 0009 records that an entity refers to another aggregate by ID, read through repository queries,
-  and allows a lazy JPA relation only to a part an aggregate owns; today no entity has a relation
+  and allows a lazy JPA relation only to a part an aggregate owns; the first are the lists of the financial details (LP-20)
 - Build: the GitHub actions move to `actions/checkout@v7`, `actions/setup-java@v6` and `actions/cache@v6`, which run
   on Node.js 24: PR #44's build warned that Node.js 20 is deprecated on GitHub's runners
   ([GitHub changelog](https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/))
