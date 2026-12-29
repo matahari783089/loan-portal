@@ -9,7 +9,8 @@ Each small enough for one agent session, started with this spec and the task. Te
 - [x] 1. `api.yml`: the two operations and their schemas, the 413 answer on every operation with a body, and
   `containerDefaultToNull` in `pom.xml` (D-1, D-5, D-6, D-8, D-13); regenerate, and
   check that the existing generated lists behave as before.
-- [ ] 2. Failing tests from [test-cases.md](test-cases.md), taking "not built" out of its headings as they are written.
+- [x] 2. The failing web tests, against a compile skeleton: every case in [test-cases.md](test-cases.md) that isn't marked
+  "not built". The others need the entities, so each is written, failing first, at the start of the task its row names.
 - [ ] 3. Migration `V4__financial_details.sql`, the entities and the repository (D-2, D-5). Tests TC-1.2, TC-2.2.
 - [ ] 4. The two access rules in `SecurityConfiguration`, before the endpoints because every other path is refused; LP-4's
   "Access" and "Roles" tables and its P-1 test (D-4). Test TC-18.1 passes with task 5.
@@ -29,3 +30,16 @@ in the build. Until tasks 4 and 5, the new endpoints are in the contract but no 
 build doesn't report (ADR 0002, Caveats); `anyRequest().denyAll()` in `SecurityConfiguration` refuses them until then.
 
 The generated classes' `toString()` prints every value, so a `FinancialDetails` object must never be logged (AC-19).
+
+**Task 2 (29 Dec 2026).** The web tests mock the services, so TC-1.1, TC-1.3, TC-2.1, TC-3.1, TC-4.1, TC-16.1 and TC-17.1
+show only the HTTP half so far: task 5 adds a service test under the same ID for the rule itself. They expect a list that
+is too long to say "must have at most 20 entries", and a body that is too large to name "64 KB". `FinancialDetailsService`
+is a skeleton that throws until task 5, and `FinancialDetailsNotFoundException` is complete.
+
+The user's full run on 29 Dec 2026: 4,323 tests, 79 not passing, all in `FinancialDetailsControllerTest` (69),
+`FinancialDetailsAccessTest` (1) and `RequestBodyLimitTest` (9), because the endpoints answer 403 and no filter or Jackson
+setting refuses the rest. P-3 and TC-23.4 pass already: the contract and the access rules cover them. The existing actions
+tests pass, which confirms task 1's note on `ActionOption`.
+
+When task 5 adds the controller, the four older `@WebMvcTest` classes that load every controller (`AuditFailureTest`,
+`AuditRefusalTest`, `EndpointAccessTest`, `EndpointAccessPropertiesTest`) need a mock of `FinancialDetailsService`.
