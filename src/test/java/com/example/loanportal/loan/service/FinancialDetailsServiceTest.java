@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -146,6 +147,17 @@ class FinancialDetailsServiceTest {
 			.hasMessageContaining("No loan application with id 999");
 
 		assertThat(this.stored).isNull();
+	}
+
+	@Test
+	@DisplayName("LP-20 AC-5 Recording sets the last change to now, even after a clock that ran fast had put it in the future")
+	void recordingAfterTheClockWasCorrected() {
+		LoanApplication application = application(LoanStatus.DRAFT);
+		application.changeStatus(LoanStatus.DRAFT, NOW.plus(1, ChronoUnit.DAYS));
+
+		this.service.replace(1L, details(FinancialDetailsExamples.W1_REQUEST));
+
+		assertThat(application.getLastChangedAt()).isEqualTo(NOW);
 	}
 
 	@Test

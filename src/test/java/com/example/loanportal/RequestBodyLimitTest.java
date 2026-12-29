@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -22,10 +23,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.DelegatingServletInputStream;
+import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.util.unit.DataSize;
 
 import static com.example.loanportal.UserRole.ASSESSOR;
 import static com.example.loanportal.UserRole.LENDING_OFFICER;
@@ -58,30 +62,34 @@ class RequestBodyLimitTest {
 	@MockitoBean
 	private LoanApplicationService loanApplicationService;
 
-	@ParameterizedTest(name = "{0} {1} {2} with 65,537 declared bytes is a 413, and none of them is read")
+	@ParameterizedTest(name = "{0} {1} {2} with 65,537 declared bytes of {3} is a 413, and none of them is read")
 	@CsvSource(delimiter = '|', textBlock = """
-			LP-20 TC-23.1 | POST | /api/loanApplications                    | {"applicantName": "Ada King", "email": "ada@example.com", "amount": 25000.00, "termMonths": 48}
-			LP-20 TC-23.1 | PUT  | /api/loanApplications/1                  | {"applicantName": "Ada King", "email": "ada@example.com", "amount": 25000.00, "termMonths": 48}
-			LP-20 TC-23.1 | POST | /api/loanApplications/1/actions          | {"action": "SUBMIT"}
-			LP-20 TC-23.1 | PUT  | /api/loanApplications/1/financialDetails | {}
+			LP-20 TC-23.1 | POST | /api/loanApplications                    | application/json                  | {"applicantName": "Ada King", "email": "ada@example.com", "amount": 25000.00, "termMonths": 48}
+			LP-20 TC-23.1 | PUT  | /api/loanApplications/1                  | application/json                  | {"applicantName": "Ada King", "email": "ada@example.com", "amount": 25000.00, "termMonths": 48}
+			LP-20 TC-23.1 | PUT  | /api/loanApplications/1                  | application/x-www-form-urlencoded | {}
+			LP-20 TC-23.1 | POST | /api/loanApplications/1/actions          | application/json                  | {"action": "SUBMIT"}
+			LP-20 TC-23.1 | PUT  | /api/loanApplications/1/financialDetails | application/json                  | {}
+			LP-20 TC-23.1 | PUT  | /api/loanApplications/1/financialDetails | application/x-www-form-urlencoded | {}
 			""")
-	void aDeclaredBodyOverTheLimitIsRefusedUnread(String id, String method, String path, String json) throws Exception {
+	void aDeclaredBodyOverTheLimitIsRefusedUnread(String id, String method, String path, String contentType, String body)
+			throws Exception {
 		BodyRequest[] sent = new BodyRequest[1];
 
-		expectTooLarge(send(method, path, padded(json, LIMIT + 1), true, sent, LENDING_OFFICER));
+		expectTooLarge(send(method, path, contentType, padded(body, LIMIT + 1), true, sent, LENDING_OFFICER));
 
 		assertThat(sent[0].bytesRead).isZero();
 		then(this.service).shouldHaveNoInteractions();
 		then(this.loanApplicationService).shouldHaveNoInteractions();
 	}
 
-	@Test
-	@DisplayName("LP-20 TC-23.2 A 1 MB body without a Content-Length is a 413, read no further than 65,537 bytes")
-	void anUndeclaredBodyIsReadOnlyToTheLimit() throws Exception {
+	/** A form too: Spring Boot's {@code FormContentFilter} would read all of it before the security chain runs. */
+	@ParameterizedTest(name = "LP-20 TC-23.2 1 MB of {0} without a Content-Length is a 413, read no further than 65,537 bytes")
+	@ValueSource(strings = { MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_FORM_URLENCODED_VALUE })
+	void anUndeclaredBodyIsReadOnlyToTheLimit(String contentType) throws Exception {
 		BodyRequest[] sent = new BodyRequest[1];
 
-		expectTooLarge(send("PUT", FINANCIAL_DETAILS, padded(FinancialDetailsExamples.W1_REQUEST, 1_048_576), false, sent,
-				LENDING_OFFICER));
+		expectTooLarge(send("PUT", FINANCIAL_DETAILS, contentType,
+				padded(FinancialDetailsExamples.W1_REQUEST, 1_048_576), false, sent, LENDING_OFFICER));
 
 		assertThat(sent[0].bytesRead).isLessThanOrEqualTo(LIMIT + 1);
 		then(this.service).shouldHaveNoInteractions();
@@ -109,6 +117,19 @@ class RequestBodyLimitTest {
 		send("PUT", FINANCIAL_DETAILS, body, true, new BodyRequest[1], ASSESSOR).andExpect(status().isForbidden());
 	}
 
+	@ParameterizedTest(name = "LP-20 AC-23 A limit of {0} is named as {1}")
+	@CsvSource({ "64KB, 64 KB", "1500B, 1500 bytes" })
+	void theDetailNamesTheLimitExactly(String setting, String named) throws Exception {
+		MockHttpServletRequest request = new MockHttpServletRequest("PUT", FINANCIAL_DETAILS);
+		request.setContent(new byte[LIMIT + 1]);
+		MockHttpServletResponse response = new MockHttpServletResponse();
+
+		new RequestBodyLimitFilter(DataSize.parse(setting)).doFilter(request, response, new MockFilterChain());
+
+		assertThat(response.getStatus()).isEqualTo(413);
+		assertThat(response.getContentAsString()).contains("larger than the limit of " + named + "\"");
+	}
+
 	private static void expectTooLarge(ResultActions result) throws Exception {
 		result.andExpect(status().is(413))
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
@@ -127,8 +148,14 @@ class RequestBodyLimitTest {
 	 */
 	private ResultActions send(String method, String path, byte[] body, boolean declared, BodyRequest[] sent,
 			UserRole... roles) throws Exception {
+		return send(method, path, MediaType.APPLICATION_JSON_VALUE, body, declared, sent, roles);
+	}
+
+	private ResultActions send(String method, String path, String contentType, byte[] body, boolean declared,
+			BodyRequest[] sent, UserRole... roles) throws Exception {
 		return this.mvc.perform(servletContext -> {
 			BodyRequest request = new BodyRequest(servletContext, method, path, body, declared);
+			request.setContentType(contentType);
 			sent[0] = request;
 			return (roles.length > 0) ? EndpointAccessTest.roles(roles).postProcessRequest(request) : request;
 		});
@@ -149,7 +176,6 @@ class RequestBodyLimitTest {
 			super(servletContext, method, path);
 			this.body = body;
 			this.declared = declared;
-			setContentType(MediaType.APPLICATION_JSON_VALUE);
 			if (declared) {
 				addHeader(HttpHeaders.CONTENT_LENGTH, body.length);
 			}

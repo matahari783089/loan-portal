@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.example.loanportal.Caller;
 import com.example.loanportal.CurrentUser;
@@ -17,6 +18,7 @@ import com.example.loanportal.audit.service.AuditLog;
 import com.example.loanportal.loan.entity.LoanAction;
 import com.example.loanportal.loan.entity.LoanApplication;
 import com.example.loanportal.loan.entity.LoanStatus;
+import com.example.loanportal.loan.mapper.FinancialDetailsMapper;
 import com.example.loanportal.loan.mapper.FinancialDetailsMapperImpl;
 import com.example.loanportal.loan.mapper.LoanApplicationMapperImpl;
 import com.example.loanportal.loan.service.ActionRequest;
@@ -27,6 +29,8 @@ import com.example.loanportal.loan.service.LoanApplicationService;
 import com.example.loanportal.loan.service.LoanWorkflow;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -39,6 +43,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
@@ -47,6 +52,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.willAnswer;
 
 /**
  * Recording financial details beside the other changes to an application, on a real PostgreSQL (LP-20 D-3). The tests
@@ -69,12 +76,18 @@ class FinancialDetailsServiceRepositoryTest {
 
 	private static final FinancialDetails W2 = FinancialDetailsExamples.details(FinancialDetailsExamples.W2);
 
+	private static final FinancialDetails W12 = FinancialDetailsExamples.details(FinancialDetailsExamples.W12);
+
 	@Container
 	@ServiceConnection
 	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine");
 
 	@Autowired
 	private FinancialDetailsService service;
+
+	/** The real mapper; only the test that replaces details during a read changes what it does. */
+	@MockitoSpyBean
+	private FinancialDetailsMapper mapper;
 
 	@Autowired
 	private LoanApplicationService applicationService;
@@ -127,6 +140,43 @@ class FinancialDetailsServiceRepositoryTest {
 		assertThat(this.repository.findByLoanApplicationId(id)).isPresent();
 	}
 
+	/** A clock can give two changes the same time; the later one must still raise the version, or nothing stops it. */
+	@ParameterizedTest(name = "LP-20 AC-6 Details recorded at the very time of the last change fail if someone else {0} meanwhile")
+	@ValueSource(strings = { "submits", "records" })
+	void changedMeanwhileAtTheSameTime(String other) {
+		long id = draft(NOW);
+
+		assertThatThrownBy(() -> whileAnotherTransactionCommits(id,
+				other.equals("submits") ? () -> submit(id) : () -> record(id), () -> record(id)))
+			.isInstanceOf(OptimisticLockingFailureException.class);
+
+		// Only the other change is stored.
+		boolean submitted = other.equals("submits");
+		assertThat(application(id).getStatus()).isEqualTo(submitted ? LoanStatus.SUBMITTED : LoanStatus.DRAFT);
+		assertThat(this.repository.findByLoanApplicationId(id).isPresent()).isEqualTo(!submitted);
+	}
+
+	@Test
+	@DisplayName("LP-20 AC-14 Details read while they are replaced are all the old ones, never a mix of old and new")
+	void replacedWhileBeingRead() {
+		long id = draft(NOW.minus(Duration.ofDays(1)));
+		record(id);
+		AtomicBoolean replaced = new AtomicBoolean();
+		// The read has loaded the details and not yet their lists when another transaction commits a replacement.
+		willAnswer(call -> {
+			if (replaced.compareAndSet(false, true)) {
+				inSeparateTransaction(() -> this.service.replace(id, W12));
+			}
+			return call.callRealMethod();
+		}).given(this.mapper).toResponse(any());
+
+		FinancialDetails read = this.service.get(id);
+
+		assertThat(replaced).isTrue();
+		assertThat(read).isEqualTo(W1);
+		assertThat(this.service.get(id)).as("read afterwards").isEqualTo(W12);
+	}
+
 	@Test
 	@DisplayName("LP-20 TC-7.1 A Draft without financial details is submitted")
 	void submitsWithoutDetails() {
@@ -171,13 +221,17 @@ class FinancialDetailsServiceRepositoryTest {
 
 	/** Reads the application in one transaction, commits {@code other} in a second, then goes on with the first. */
 	private void whileAnotherTransactionCommits(long id, Runnable other, Runnable first) {
-		TransactionTemplate separate = new TransactionTemplate(this.transactionManager);
-		separate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 		new TransactionTemplate(this.transactionManager).executeWithoutResult(status -> {
 			assertThat(application(id).getStatus()).isEqualTo(LoanStatus.DRAFT);
-			separate.executeWithoutResult(inner -> other.run());
+			inSeparateTransaction(other);
 			first.run();
 		});
+	}
+
+	private void inSeparateTransaction(Runnable work) {
+		TransactionTemplate separate = new TransactionTemplate(this.transactionManager);
+		separate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+		separate.executeWithoutResult(status -> work.run());
 	}
 
 	private void record(long id) {

@@ -64,3 +64,21 @@ Tomcat had taken at most 0.5 MB from the client; reinstating copied the details,
 user's full run: 4,353 tests, all passing. TC-20.1 was written
 before the copy but not run without it, so it was never seen failing; without the copy, reading the new Draft's details
 would be a 404.
+
+**After the code review (29 Dec 2026).** Three defects fixed, INC-45 to INC-47:
+
+- A form-encoded `PUT` got past the size limit (AC-23), because Spring Boot's `FormContentFilter` read all of it before the
+  security chain. `spring.mvc.formcontent.filter.enabled=false` turns it off; TC-23.1 and TC-23.2 now send forms too.
+  In the running copy, a 20 MB form `PUT` was sent in full before the fix, even with an invalid token. After it, the answer
+  is a 413 (401 with the invalid token), with or without a `Content-Length`, after at most 0.5 MB.
+- Two changes at the same clock time didn't raise the version, so D-3's check missed them (AC-6). `detailsRecorded()` always
+  changes the time, by a microsecond when the clock hasn't moved.
+- A read during a replacement could mix old and new figures (AC-14), because each of its queries saw the latest commit.
+  `get` now reads one snapshot (`REPEATABLE_READ`).
+
+Measured on H2 with two clients replacing one Draft's details for 12 seconds: 2,552 mixed answers in 55,571 reads before the
+fixes, 1,342 in 46,335 with only the version fix, 179 in 46,671 with only the snapshot, and none in 48,163 with both.
+
+A second review, of the fixes, led to three more changes: a last-changed time in the future (a clock that ran fast) is set back
+to now by a recording (AC-5), the same-time test also checks what is stored, and `get`'s Javadoc warns callers that have their
+own transaction. The user's full run with all of it: 4,362 tests, all passing.

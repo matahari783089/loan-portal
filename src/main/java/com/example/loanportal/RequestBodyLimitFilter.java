@@ -35,7 +35,9 @@ class RequestBodyLimitFilter extends OncePerRequestFilter {
 
 	RequestBodyLimitFilter(DataSize limit) {
 		this.limit = Math.toIntExact(limit.toBytes());
-		this.detail = "The request body is larger than the limit of " + limit.toKilobytes() + " KB";
+		boolean wholeKilobytes = limit.equals(DataSize.ofKilobytes(limit.toKilobytes()));
+		this.detail = "The request body is larger than the limit of "
+				+ (wholeKilobytes ? limit.toKilobytes() + " KB" : limit.toBytes() + " bytes");
 	}
 
 	@Override

@@ -20,6 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -80,8 +81,14 @@ public class FinancialDetailsService {
 		return new FinancialDetailsResult(this.mapper.toResponse(entity), existing.isEmpty());
 	}
 
-	/** The details recorded for an application, in any status (AC-14); a 404 of its own if there are none (AC-16). */
-	@Transactional(readOnly = true)
+	/**
+	 * The details recorded for an application, in any status (AC-14); a 404 of its own if there are none (AC-16).
+	 * It takes several queries, so they all read one snapshot: at the default isolation level, a replacement committed
+	 * between two of them would give a mix of old and new figures that nobody declared. A caller with a
+	 * transaction of its own must start it at {@code REPEATABLE_READ} too: this method would join it, and its own level
+	 * would be ignored without an error.
+	 */
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	public FinancialDetails get(long loanApplicationId) {
 		find(loanApplicationId);
 		return this.repository.findByLoanApplicationId(loanApplicationId)
