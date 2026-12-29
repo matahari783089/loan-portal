@@ -464,17 +464,21 @@ sets the LVR, and an uploaded payslip is stored with its checksum, and replacing
 
 - [ ] **10 min**: Plan
 - [ ] **20 min**: Update the LP-20 spec for the check: the greater of declared and benchmark expenses, repayments at
-  the loan rate plus the buffer, the surplus or shortfall, and the outcome (pass, fail, refer). Stop for approval.
+  the loan rate plus the buffer, the surplus or shortfall, and the outcome (pass, fail, refer). Include the income tax
+  below, with worked examples, after checking the current rates at the ATO. Stop for approval.
 - [ ] **20 min**: `api.yml` first: the serviceability result on the application. Regenerate.
 - [ ] **30 min**: The benchmark table and the buffer as versioned data with the date each takes effect, in a
   migration. The benchmark is synthetic and labelled as such, because real benchmark data is licensed.
+- [ ] **30 min**: Simplified income tax, because incomes are recorded before tax (LP-20 part 1): resident income tax rates
+  only, labelled as simplified and versioned like the benchmark; the check uses the income left after tax. This makes
+  the day longer than 3 hours. (Added on 29 Dec 2026 at your request.)
 - [ ] **60 min**: The calculation, using LP-3's repayment calculator. Each result records its inputs, the benchmark
-  version and the buffer it used. Worked examples, and properties (`P-n`) such as "a higher buffer never turns a
+  version, the tax rates version and the buffer it used. Worked examples, and properties (`P-n`) such as "a higher buffer never turns a
   fail into a pass".
 - [ ] **30 min**: The result in the service and on the application; review, build, merge.
 - [ ] **10 min**: Log
 
-**Done when:** an application's serviceability result shows the surplus, the outcome and the benchmark version it
+**Done when:** an application's serviceability result shows the surplus, the outcome, and the benchmark and tax rates versions it
 used, and the worked examples pass.
 
 ### Day 14 · LP-30 lenders mortgage insurance: the quote trigger
